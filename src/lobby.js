@@ -5,7 +5,7 @@ import { townMaterial, night } from './build.js';
 import { kidScooter } from './kidscooter.js';
 import { setDetail } from './kit.js';
 import { makeMan, wear } from './man.js';
-import { FACES, MOVES, poseMan } from './manmoves.js';
+import { MOVES, manKit, poseMan } from './manmoves.js';
 import { Blend } from './moves.js';
 import { shapeOf } from './pieces.js';
 import { pictures } from './person.js';
@@ -15,7 +15,7 @@ import { tipped } from './scooter.js';
 import { poseOf } from './kidmoves.js';
 import { kidKit, makeKid, strike } from './youngrider.js';
 
-const FOV = 27, V = (x, y, z) => new THREE.Vector3(x, y, z), manKit = { MOVES, FACES };
+const FOV = 27, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const DAD = { at: [-0.42, 0, -0.12], turn: 2.08 }, SON = { at: [0.52, 0, 0.5], turn: 2.4 }, RT5 = { at: [-3.1, 0, 0.9], turn: 2.2 }; // where they are, and which way they face: 0 is away from you, a quarter turn is to the right
 const ALL = { at: V(0.1, 0.78, 0), half: 1.2, tall: 0.92 };
 export const VIEWS = { orbit: [0, 1.475], front: [0.5, 1.49], side: [-0.62, 1.5], top: [0, 0.5] }; // angle round them, angle down from straight above
