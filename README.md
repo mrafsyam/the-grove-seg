@@ -1,6 +1,6 @@
 # Ride Setia Eco Garden
 
-A browser game: pick a Cyclone RT5 maxi scooter or a three-wheeled kid scooter in the lobby, look round it in 3D, then ride around The Grove in Setia Eco Garden, Gelang Patah, Johor.
+A browser game: pick the father, on a Cyclone RT5 maxi scooter, or the son, on a three-wheeled kid scooter, then ride around The Grove in Setia Eco Garden, Gelang Patah, Johor.
 
 - **Free ride** anywhere inside The Grove, out through the guardhouse (the only entrance), and down Persiaran Laman Setia to Mercanto
 - **Timed loop**, 2.5 km from The Grove to Mercanto and back, with your best time saved in the browser
@@ -99,7 +99,7 @@ npm run map:build && npm run map:review
 | `src/sky.js`, `src/sky/`, `src/skies.json` | HDRI skies, and the light they give |
 | `src/fx.js` | Soft shadows, ambient occlusion, planar reflection and the final picture |
 | `tools/pack-sky.py` | Packs .hdr skies into small images (needs numpy and Pillow) |
-| `src/lobby.js` | Scooter picker: turn, zoom and preset views |
+| `src/lobby.js`, `src/plaza.js`, `src/axes.js`, `src/menu.css` | The start screen: father and son posed live in a garden square that follows the game's clock, the views, the pictures on the two buttons, and the look of the panel |
 | `src/rt5.js`, `src/kidscooter.js` | The two detailed scooters |
 | `src/kit.js` | Curved panels, tubes and materials used by those models |
 | `src/scooter.js` | The scooter you ride: a lighter copy of the lobby model, animated |

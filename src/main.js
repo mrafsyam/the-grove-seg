@@ -21,6 +21,7 @@ import { Cars, keepClear, makeWay } from './drive.js';
 import { KINDS } from './cars.js';
 import { PERSON, canMount, keepOff, slowEnough, stepOff } from './parked.js';
 import { VIEWS, makeLobby } from './lobby.js';
+import { drawAxes } from './axes.js';
 import { PAINTS } from './rt5.js';
 import { FLAT, makeFx, softShadows } from './fx.js';
 import { Sound } from './sound.js';
@@ -48,8 +49,8 @@ const opts = touch ? { far: 380, shadows: true, shadowMap: 2048, shade: 38, tree
 let ratio = Math.min(devicePixelRatio, touch ? 1.6 : 2);
 renderer.shadowMap.enabled = opts.shadows; softShadows(renderer, touch); renderer.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1700), fx = makeFx(renderer, touch ? { samples: 2, taps: 8, mirrorScale: 0.35, airSteps: 8, airScale: 0.34, streak: 5 } : {}), roads = new RoadIndex(W.roads);
-camera.layers.enable(FLAT); let shine = []; Object.assign(opts, { renderer, onSky: (...a) => { shine = a; for (const b of Object.values(bikes)) b.setSky(...a); } });
-const bikes = {}, world = buildWorld(scene, W, roads, opts), sound = new Sound(saved.sound ?? true);
+camera.layers.enable(FLAT); let shine = []; Object.assign(opts, { renderer, onSky: (...a) => { shine = a; for (const b of Object.values(bikes)) b.setSky(...a); lobby?.setSky(...a); } });
+let lobby; const bikes = {}, world = buildWorld(scene, W, roads, opts), sound = new Sound(saved.sound ?? true);
 
 // ---- which scooter ----
 let chosen = SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
@@ -69,7 +70,7 @@ function hop() { // off the scooter, or back on
   else { if (homes.inside || !canMount(s, parked)) return; const p = parked; kind = p.kind; parked = null; s = Object.assign(newRide(p.x, p.z, p.h), { y: p.y, climb: p.climb, tilt: p.tilt }); }
   useBike(); sound.thud(0.8); if (kind === 'walk') hintWalk();
 }
-const panel = $('#menu'), lobby = makeLobby(renderer, fx, $('#view'), () => { const r = panel.getBoundingClientRect(), bar = 72; return r.width < innerWidth * 0.9 ? { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight - bar } : { x: 0, y: 0, w: innerWidth, h: r.top - bar }; });
+const panel = $('#menu'); lobby = makeLobby(renderer, fx, $('#view'), () => { const r = panel.getBoundingClientRect(), bar = 72; return r.width < innerWidth * 0.9 ? { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight - bar } : { x: 0, y: 0, w: innerWidth, h: r.top - 92 }; }, world, scene.fog.color, touch);
 
 const G = W.grove, solids = townSolids(W), openRoads = new RoadIndex(W.roads.filter(r => !r.s)), zones = zonesOf(W), homes = world.homes; for (const h of homes.all) h.box = solids.houses[h.n];
 const cars = new Cars(W, solids, (x, z) => homes.all.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return h.car && d < (m ? Math.hypot(m.x - x, m.z - z) : 7) ? h : m; }, null)), clearCar = s => keepClear(s, s.long, (p, r) => { solids.resolve(p, r); homes.resolve(p, r, false); keepOff(p, parked, r); });
@@ -146,7 +147,7 @@ function ride(what) {
   if (kind === 'car') { stand(); leaveCar(); }
   kind = chosen; who = PERSON[kind] ?? 'kid'; parked = null; if (kind !== 'walk') build(who === 'adult' ? who : 'walk'); mode = what; paused = false; world.guide.visible = beam.visible = what === 'loop'; showTimer(what === 'loop');
   if (what === 'loop') { const [a, b] = W.route; placeAt(a[0], a[1], headingOf(b[0] - a[0], b[1] - a[1])); gateNo = 0; clock = 0; countdown = 3; showGate(); toast('Follow the yellow arrows'); } else { atGrove(); if (!(chosen === 'walk' ? hintWalk() : hint('ride', touch ? 'Hold Go. Slide your left thumb to steer.' : 'W to go, A and D to steer. Drag to look around.'))) toast('Go through the gate for Mercanto, or stay in The Grove', 3000); if (chosen === 'walk') { stand(); const [rx, rz] = right(s.h), p = newRide(s.x - rx * 1.1, s.z - rz * 1.1, s.h), me = s; s = p; stand(); s = me; leave('kid', p); } }
-  useBike(); settleIn();
+  useBike(); if (what === 'free' && chosen === 'rt5' && saved.foot) hop(); settleIn();
   sound.start(); resume();
 }
 function settleIn() { // everybody takes their place: the guard at the gate, the sweeper along your way, the others about the streets
@@ -160,10 +161,10 @@ function openLobby() { mode = 'menu'; world.guide.visible = beam.visible = false
 const resume = () => { paused = false; document.body.classList.remove('menu', 'lobby'); lobby.active(false); document.activeElement?.blur?.(); };
 function openMenu(title = 'Paused', lead) {
   press = null; aimOff(); sights.near = 0; paused = true; openDial(false); moves.open(false); for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); const inLobby = mode === 'menu', b = document.body.classList; b.add('menu'); b.toggle('lobby', inLobby); lobby.active(inLobby); $('#resume').hidden = $('#change').hidden = $('#road').hidden = inLobby; panel.scrollTop = 0;
-  $('h1').textContent = inLobby ? 'Ride Setia Eco Garden' : title; $('#lead').textContent = inLobby ? 'Pick a scooter or go on foot, then head from The Grove to Mercanto.' : lead ?? (mode === 'loop' ? `Timed loop, checkpoint ${gateNo + 1} of ${gates.length}` : $('#street').textContent);
-  $('#resume').textContent = kind === 'walk' ? 'Keep walking' : 'Keep riding'; $('#free').textContent = inLobby ? 'Start from The Grove' : 'Start again from The Grove'; $('#loop').textContent = !inLobby && mode === 'loop' ? 'Restart the timed loop' : 'Timed loop to Mercanto'; showBest(); if (!inLobby) $('#resume').focus({ preventScroll: true });
+  $('h1').textContent = inLobby ? 'The Grove -\nSetia Eco Garden' : title; $('#lead').textContent = inLobby ? 'Pick Father or Son, then head from The Grove to Mercanto.' : lead ?? (mode === 'loop' ? `Timed loop, checkpoint ${gateNo + 1} of ${gates.length}` : $('#street').textContent);
+  $('#resume').textContent = kind === 'walk' ? 'Keep walking' : 'Keep riding'; $('#free span').textContent = inLobby ? 'Start from The Grove' : 'Start again from The Grove'; $('#loop').textContent = !inLobby && mode === 'loop' ? 'Restart the timed loop' : 'Timed loop to Mercanto'; showBest(); if (!inLobby) $('#resume').focus({ preventScroll: true });
 }
-function showBest() { $('#best').textContent = `${(total / 1000).toFixed(1)} km` + (saved[best[chosen]] ? `, your best ${fmt(saved[best[chosen]])}` : ', no best time yet'); }
+function showBest() { $('#best').textContent = `${(total / 1000).toFixed(1)} km • Best time: ${saved[best[chosen]] ? fmt(saved[best[chosen]]) : '--:--'}`; }
 let party = 0; // seconds left of the celebration, which goes on behind the menu
 const showGate = () => { beam.position.x = gates[gateNo][0]; beam.position.z = gates[gateNo][1]; $('#timer span').textContent = `Checkpoint ${gateNo + 1} of ${gates.length}`; };
 function finish() {
@@ -181,7 +182,7 @@ const moves = (() => { // one list for whoever you are: in the lobby, and beside
   const turn = v => { if (kind !== 'car' && cam !== 2 && Math.abs(s.v) < 0.3) { view.yaw = v; view.pitch = 0; view.rest = 0; } }; // to see your own face
   return { get on() { return on; },
     open(v = !on) { if (v && !bike.kit) return; if (v === on) return; on = v; box.hidden = !on; knob.setAttribute('aria-expanded', on); turn(on ? 2.65 : 0); this.show(); },
-    show() { if (mode === 'menu') { fill(stage, lobby.kit, kind !== 'walk', 'lobby', id => { lobby.play(id); this.show(); }, id => { lobby.feel(id); this.show(); }); stage.hidden = !lobby.kit; return mark(stage, lobby.act, lobby.mood); }
+    show() { if (mode === 'menu') { fill(stage, lobby.kit, lobby.riding, 'lobby', id => { lobby.play(id); this.show(); }, id => { lobby.feel(id); this.show(); }); stage.hidden = !lobby.kit; return mark(stage, lobby.act, lobby.mood); }
       if (knob.hidden !== !bike.kit) knob.hidden = !bike.kit; if (on && !bike.kit) this.open(false); if (!on) return; view.rest = Math.min(view.rest, 0); fill(box, bike.kit, kind !== 'walk', 'game', id => { if (s.move?.still || held || sights.on) return; if (s.move?.id === id && !s.move.auto) end(s); else begin(s, bike.kit, id); }, feel); mark(box, s.move?.id, mood); } };
 })();
 
@@ -250,12 +251,17 @@ for (const b of document.querySelectorAll('[data-ride]')) b.addEventListener('cl
 for (const d of dials) { const r = d.querySelector('input'); let due = false; r.addEventListener('input', () => { if (!due) { due = true; requestAnimationFrame(() => { due = false; setTime(r.value / 60, false); }); } }); r.addEventListener('change', () => { setTime(r.value / 60); if (d.id === 'dial') r.blur(); }); }
 for (const b of document.querySelectorAll('[data-rate]')) b.addEventListener('click', () => { setRate(b.dataset.rate); if (b.closest('#hud')) b.blur(); }); setRate(rate);
 $('#road').addEventListener('click', () => { sound.start(); resume(); DO.reset(); }); $('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', openLobby);
-const showPerson = v => { $('#person').textContent = v ? 'Shown' : 'Hidden'; $('#person').setAttribute('aria-pressed', v); lobby.rider(v); }; $('#person').addEventListener('click', () => { save({ person: !(saved.person ?? true) }); showPerson(saved.person); }); showPerson(saved.person ?? true);
-const pick = k => { chosen = kind = k; save({ kind: k }); for (const b of document.querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed', b.dataset.kind === k); document.body.classList.toggle('kid', k !== 'rt5'); document.body.classList.toggle('walk', k === 'walk'); showBest(); lobby.show(k, paint); moves.show(); };
-for (const b of document.querySelectorAll('[data-kind]')) b.addEventListener('click', () => pick(b.dataset.kind));
-for (const v in VIEWS) { const b = document.createElement('button'); b.dataset.view = v; b.textContent = { angle: 'Angle', front: 'Front', side: 'Side', back: 'Back', top: 'Top', rider: 'Seat' }[v]; b.addEventListener('click', () => lobby.view(v)); $('#angles').append(b); }
-lobby.onView = v => { for (const b of $('#angles').children) b.setAttribute('aria-pressed', b.dataset.view === v); }; $('#closer').addEventListener('click', () => lobby.zoom(0.72)); $('#further').addEventListener('click', () => lobby.zoom(1.4));
-const mute = $('#mute'), showMute = () => { mute.textContent = sound.on ? 'On' : 'Off'; mute.setAttribute('aria-pressed', sound.on); }; mute.addEventListener('click', () => { sound.set(!sound.on); save({ sound: sound.on }); showMute(); }); showMute();
+const pick = k => { // `kid` and `walk` are both the son: on the scooter, or on foot beside it
+  chosen = kind = k; save({ kind: k }); const son = k !== 'rt5', foot = k === 'walk' || !son && !!saved.foot; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', (b.dataset.who === 'son') === son); for (const b of document.querySelectorAll('[data-foot]')) b.setAttribute('aria-pressed', (b.dataset.foot === '1') === foot);
+  document.body.classList.toggle('kid', son); showBest(); lobby.show(k, paint); moves.show();
+}, pickWho = (son, foot) => { save({ foot }); pick(!son ? 'rt5' : foot ? 'walk' : 'kid'); };
+for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => pickWho(b.dataset.who === 'son', chosen === 'walk' || chosen === 'rt5' && !!saved.foot));
+for (const b of document.querySelectorAll('[data-foot]')) b.addEventListener('click', () => pickWho(chosen !== 'rt5', b.dataset.foot === '1'));
+for (const v in VIEWS) { const b = document.createElement('button'); b.dataset.view = v; b.textContent = { orbit: 'Orbit', front: 'Front', side: 'Side', top: 'Top' }[v]; b.addEventListener('click', () => lobby.view(v)); $('#angles').append(b); }
+lobby.onView = v => { for (const b of $('#angles').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.view === v); }; $('#closer').addEventListener('click', () => lobby.zoom(0.76)); $('#further').addEventListener('click', () => lobby.zoom(1.3));
+const mute = $('#mute'), showMute = () => { mute.querySelector('span').textContent = `Sound: ${sound.on ? 'ON' : 'OFF'}`; mute.setAttribute('aria-checked', sound.on); }; mute.addEventListener('click', () => { sound.set(!sound.on); save({ sound: sound.on }); showMute(); }); showMute();
+$('#timebtn').addEventListener('click', () => { const on = $('#time').classList.toggle('open'); $('#timebtn').setAttribute('aria-expanded', on); });
+let rated = 0, counted = 0; const badge = $('#badge span'); function overlay(ms) { counted++; if (ms - rated > 700) { if (rated) badge.textContent = `WebGL • ${Math.round(counted * 1000 / (ms - rated))} FPS`; rated = ms; counted = 0; } drawAxes($('#axes'), lobby.where); } // the frame rate is the real one
 PAINTS.forEach(([name, hex], i) => { const b = document.createElement('button'); b.style.setProperty('--c', hex); b.setAttribute('aria-label', name); b.title = name; b.addEventListener('click', () => { paint = i; lobby.paint(i); for (const b of Object.values(bikes)) b.setPaint(i); save({ paint: i }); showPaint(i); }); $('#paints').append(b); });
 const showPaint = i => [...$('#paints').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); showPaint(paint);
 
@@ -352,7 +358,7 @@ const tagOf = (n, name) => awake(n) ? name : `${name ? name + ', s' : 'S'}tunned
 let last = 0, acc = 0, n = 0, slow = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (ms - last) / 1000 || 0.016); last = ms; n++; if (toastLeft > 0 && (toastLeft -= dt) <= 0) $('#toast').classList.remove('on');
-  if (mode === 'menu') { sound.update(s, false); return lobby.render(dt); }
+  if (mode === 'menu') { sound.update(s, false); lobby.render(dt); return overlay(ms); }
   gamepad(dt); if (!paused) { acc += dt; while (acc >= 1 / 120 && !paused) { sim(1 / 120); acc -= 1 / 120; } hud(n); if (n % 2) drawMap();
     slow += ((dt > 1 / 42 ? 1 : 0) - slow) * 0.02; if (slow > 0.6 && easier.length) { easier.shift()(); slow = 0; } else if (slow > 0.6 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; size(); } } // drop resolution if the device struggles
   if (!paused) { passTime(dt); chat(dt); } const still = n => n.act?.stop && n.act.t > 0 && !homes.inside && !sidestep(n, s);
@@ -373,5 +379,5 @@ const manReady = loadMan(); // starts now, awaited below
 // the lettering on the scooters is drawn with the web font, so give it a moment to arrive
 await manReady; loadNeighbour().then(() => { her.body = Object.assign(makeNeighbour(), { tall: 1.6 }); her.body.root.visible = false; scene.add(her.body.root); }).catch(() => console.warn('The neighbour could not come today.')).then(async () => { for (const p of passers) try { p.body = makeWalkerBody(await loadWalker(p), p.swing, p.pace || 1, p.long, p.name === 'knit' ? '' : p.swing, ['jeans', 'tracksuit', 'turban'].includes(p.name)); p.body.root.visible = false; scene.add(p.body.root); } catch { console.warn(`${p.name} could not come today.`); } }); // the game does not wait for her
 await Promise.race([Promise.allSettled(['800 90px', 'italic 800 90px', '600 44px'].map(f => document.fonts.load(`${f} "Barlow Condensed"`))), new Promise(r => setTimeout(r, 1800))]);
-pick(kind); document.body.classList.add('ready'); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
+pick(kind); lobby.portraits([...document.querySelectorAll('[data-who]')].map(b => [b.dataset.who, b.querySelector('canvas')])); document.body.classList.add('ready'); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
 if (import.meta.env.DEV) window.game = { flock, cats, extras, sights, aiming, aimOn, aimOff, aimedShot, look3: look, cross, facing, view, get parked() { return parked; }, everybody, blaster, laser, shoot, shots, cars, get kind() { return kind; }, get s() { return s; }, get mode() { return mode; }, get gate() { return gateNo; }, get clock() { return clock; }, gates, W, renderer, keys, ride, setTime, placeAt, sim, finish, solids, set cam(c) { cam = c; }, cam3: camera, setCam(h) { camH = h; }, fx, world, scene, lobby, pick, get bike() { return bike; }, get pal() { return her.n; }, town, flock, cats, names, DOit: DO, get held() { return held; }, get crows() { return crows; }, get hour() { return hour; }, social, DO, get pace() { return pace; }, get neighbour() { return her.body; }, passers, streets, ground, get kind() { return kind; }, get parked() { return parked; }, hop, pushing: push, look: view };
