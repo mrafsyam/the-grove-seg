@@ -45,10 +45,10 @@ const FOOT = {
 };
 const at = (on, id, label, face, more) => ({ id, label, on, face, ...more }), hold = { hold: true };
 export const MOVES = [
-  at('ride', 'run', 'Run beside it', 'joy', hold), at('ride', 'speed', 'Speeding', 'firm', hold), at('ride', 'jump', 'Jump', 'joy', { len: 0.95 }), at('ride', 'crash', 'Fall over', 'sad', { len: 3, still: true }), at('ride', 'cheer', 'Celebrate', 'joy', { len: 3.2 }),
-  at('ride', 'rest', 'Rest', 'sleepy', hold), at('ride', 'back', 'Look back and wave', 'joy', hold), at('ride', 'push', 'Push', 'neutral', hold), at('ride', 'peek', 'Hide and peek', 'scared', hold), at('ride', 'balance', 'One-foot balance', 'firm', { len: 4 }),
-  at('foot', 'idle', 'Stand and look', undefined, hold), at('foot', 'walk', 'Walk on the spot', undefined, hold), at('foot', 'sprint', 'Sprint on the spot', 'firm', hold), at('foot', 'jump', 'Jump', 'joy', { len: 0.92 }), at('foot', 'crouch', 'Crouch', 'firm', hold),
-  at('foot', 'climb', 'Climb', 'firm', hold), at('foot', 'pick', 'Pick up', undefined, { len: 1.8 }), at('foot', 'stumble', 'Stumble', 'wow', { len: 1.3 }), at('foot', 'balance', 'Balance', 'silly', hold), at('foot', 'cheer', 'Celebrate', 'joy', { len: 3.2 }),
+  at('ride', 'run', 'Run beside it', 'joy', hold), at('ride', 'speed', 'Speeding', 'firm', hold), at('ride', 'jump', 'Jump', 'joy', { len: 0.95, stay: true }), at('ride', 'crash', 'Fall over', 'sad', { len: 3, still: true }), at('ride', 'cheer', 'Celebrate', 'joy', { len: 3.2 }),
+  at('ride', 'rest', 'Rest', 'sleepy', hold), at('ride', 'back', 'Look back and wave', 'joy', hold), at('ride', 'push', 'Push', 'neutral', hold), at('ride', 'peek', 'Hide and peek', 'scared', hold), at('ride', 'balance', 'One-foot balance', 'firm', { len: 4, stay: true }),
+  at('foot', 'idle', 'Stand and look', undefined, hold), at('foot', 'walk', 'Walk on the spot', undefined, hold), at('foot', 'sprint', 'Sprint on the spot', 'firm', hold), at('foot', 'jump', 'Jump', 'joy', { len: 0.92, stay: true }), at('foot', 'crouch', 'Crouch', 'firm', hold),
+  at('foot', 'climb', 'Climb', 'firm', hold), at('foot', 'pick', 'Pick up', undefined, { len: 1.8 }), at('foot', 'stumble', 'Stumble', 'wow', { len: 1.3, stay: true }), at('foot', 'balance', 'Balance', 'silly', hold), at('foot', 'cheer', 'Celebrate', 'joy', { len: 3.2 }),
 ];
 // The pose of a move, `on` the scooter or on foot, t seconds after it began. walk and sprint have none: they use the gait itself.
 export const poseOf = (on, id, t) => (on === 'foot' ? FOOT : RIDE)[id]?.(t) ?? null;

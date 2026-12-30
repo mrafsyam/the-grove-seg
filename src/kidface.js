@@ -10,7 +10,7 @@ const MOUTHS = {
 };
 // Lids: turned down (+) or up (-), in radians; under: the lower lid raised; tilt: the inner ends of lids and brows down (+) or up (-); brow: raised, in metres
 const LOOK = {
-  neutral: {}, joy: { lid: 0.1, under: 0.42, brow: 0.0035 }, angry: { lid: 0.24, under: 0.1, tilt: 0.36, brow: -0.0042 }, wow: { lid: -0.3, under: -0.12, brow: 0.0085 }, sad: { lid: 0.24, under: 0.2, tilt: -0.34, brow: 0.0015, tears: 1 },
+  neutral: { lid: -0.1 }, joy: { lid: 0.1, under: 0.42, brow: 0.0035 }, angry: { lid: 0.24, under: 0.1, tilt: 0.36, brow: -0.0042 }, wow: { lid: -0.3, under: -0.12, brow: 0.0085 }, sad: { lid: 0.24, under: 0.2, tilt: -0.34, brow: 0.0015, tears: 1 },
   silly: { lid: 0.2, under: 0.36, brow: 0.0045 }, firm: { lid: 0.2, under: 0.16, tilt: 0.27, brow: -0.003 }, yuck: { lid: 0.36, under: 0.4, tilt: 0.34, brow: -0.0045 }, sleepy: { lid: 1.06, under: 0.12, brow: 0.004 }, scared: { lid: -0.16, under: 0.04, tilt: -0.36, brow: 0.0055 },
 };
 const IDS = Object.keys(MOUTHS);
@@ -21,7 +21,7 @@ export const faceJoints = (ez, bz, mz, drop) => { const p = (x, y, z) => [x, y -
 const geo = (P, I, C) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
 const col = hex => new THREE.Color(hex).toArray(), blendTo = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 export function buildMouths(fig, front, bone, fine) { // front(x, y): the face's surface
-  const INSIDE = col('#3b1113'), TEETH = col('#f4efe4'), TONGUE = col('#d06a6c'), LIP = col('#b4685c'), nu = fine ? 26 : 16, nv = fine ? 14 : 8;
+  const INSIDE = col('#3b1113'), TEETH = col('#f4efe4'), TONGUE = col('#d06a6c'), LIP = col('#b87a66'), nu = fine ? 26 : 16, nv = fine ? 14 : 8;
   for (const id of IDS) {
     const m = MOUTHS[id], tie = [bone('mouth_' + id)], Y = MID + (m.y ?? 0), arch = u => m.round ? Math.sqrt(Math.max(0, 1 - u * u)) : (1 - u * u) ** 0.8, bend = u => m.corner * (u * u - 0.35), upper = u => Y + bend(u) + m.top * arch(u), lower = u => Y + bend(u) - m.low * arch(u), sit = (x, y, lift) => [x, y, front(x, y) - lift];
     if (m.top + m.low > 0.004) { const P = [], C = [], I = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, v = j / nv, a = upper(u), b = lower(u), y = a + (b - a) * v; P.push(...sit(u * m.w, y, 0.0006)); // v 0 at the upper lip

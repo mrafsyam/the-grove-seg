@@ -181,9 +181,15 @@ const moves = (() => { // one list for whoever you are: in the lobby, and beside
   const mark = (where, m, f) => { for (const b of where.querySelectorAll('button')) { const v = String(b.dataset.move ? b.dataset.move === m : b.dataset.face === f); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); } };
   const turn = v => { if (kind !== 'car' && cam !== 2 && Math.abs(s.v) < 0.3) { view.yaw = v; view.pitch = 0; view.rest = 0; } }; // to see your own face
   return { get on() { return on; },
+<<<<<<< HEAD
     open(v = !on) { if (v && !bike.kit) return; if (v === on) return; on = v; box.hidden = !on; knob.setAttribute('aria-expanded', on); turn(on ? 2.65 : 0); this.show(); },
     show() { if (mode === 'menu') { fill(stage, lobby.kit, lobby.riding, 'lobby', id => { lobby.play(id); this.show(); }, id => { lobby.feel(id); this.show(); }); stage.hidden = !lobby.kit; return mark(stage, lobby.act, lobby.mood); }
       if (knob.hidden !== !bike.kit) knob.hidden = !bike.kit; if (on && !bike.kit) this.open(false); if (!on) return; view.rest = Math.min(view.rest, 0); fill(box, bike.kit, kind !== 'walk', 'game', id => { if (s.move?.still || held || sights.on) return; if (s.move?.id === id && !s.move.auto) end(s); else begin(s, bike.kit, id); }, feel); mark(box, s.move?.id, mood); } };
+=======
+    open(v = !on) { if (v && !bike.kit) return; if (v === on) return; on = v; box.hidden = !on; document.body.classList.toggle('choosing', on); if (!on) camera.clearViewOffset(); knob.setAttribute('aria-expanded', on); turn(on ? 2.65 : 0); this.show(); },
+    show() { if (mode === 'menu') { fill(stage, lobby.kit, kind !== 'walk', 'lobby', id => { lobby.play(id); this.show(); }, id => { lobby.feel(id); this.show(); }); stage.hidden = !lobby.kit; return mark(stage, lobby.act, lobby.mood); }
+      stage.hidden = true; if (knob.hidden !== !bike.kit) knob.hidden = !bike.kit; if (on && !bike.kit) this.open(false); if (!on) return; view.rest = Math.min(view.rest, 0); fill(box, bike.kit, kind !== 'walk', 'game', id => { if (s.move?.still || held || sights.on) return; if (s.move?.id === id && !s.move.auto) end(s); else begin(s, bike.kit, id); }, feel); mark(box, s.move?.id, mood); } };
+>>>>>>> origin/claude/project-thread-gd442c
 })();
 
 // ---- controls ----
@@ -301,6 +307,7 @@ function look(dt, t) {
   if (sights.near > 0) { // in over your shoulder, and closer
     const k = sights.near, e = k * k * (3 - 2 * k); if (sights.on) scope.p.set(sights.eye.x, sights.eye.y, sights.eye.z), scope.d.set(Math.sin(sights.h) * Math.cos(sights.tilt), Math.sin(sights.tilt), -Math.cos(sights.h) * Math.cos(sights.tilt)); scope.q.copy(camera.quaternion); camera.position.lerp(scope.p, e); camera.up.set(0, 1, 0); aim.copy(camera.position).add(scope.d); camera.lookAt(aim); camera.quaternion.slerpQuaternions(scope.q, scope.r.copy(camera.quaternion), e); camera.fov = 2 / Math.PI * 180 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / (1 + (sights.zoom - 1) * e));
   }
+  if (moves.on) camera.setViewOffset(innerWidth, innerHeight, Math.min(182, innerWidth * 0.24), 0, innerWidth, innerHeight); // you stand beside the list
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(); cross.draw(sights, dt, camera, sights.target && (NAMES[sights.target.name] ?? sights.target.label) || '', sights.target?.n.stun ?? 0);
 }
 let edgeT = 0, hitT = 0, asked = false, stuck = false; // asked: you want to go somewhere; stuck: something is in the way

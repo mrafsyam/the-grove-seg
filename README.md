@@ -12,6 +12,7 @@ A browser game: pick the father, on a Cyclone RT5 maxi scooter, or the son, on a
 - A delivery rider who now and then comes in through the guardhouse, stops in front of a house, sounds the horn and leaves; stand in the way and the rider waits a moment, then rides round you
 - At night, three werewolves with glowing eyes that hide behind trees and parked cars, dash from one to the next and run from people, and one ghost, who stands still on a tree, a street lamp or a roof, or in the air, and is somewhere else after 15 to 30 minutes
 - A stun blaster, on foot only: X or a click, the Laser button on a phone, RB on a gamepad. To aim, hold X, the right mouse button, the Laser button or the left trigger: the camera moves in over your shoulder, a crosshair and a thin beam show where the shot goes, and whoever you are on is framed with a name and distance. The mouse wheel zooms from 1.5 to 4 times. You can aim almost straight up, at the sky and the trees, and almost straight down, at a cat by your feet. Your hand is steadiest when you stand still. Every living thing that is hit cannot move for 60 seconds: neighbours, awake or in bed, players, the delivery rider, werewolves, cats, which topple over, and crows, which drop to the grass. Shots go through the ghost
+- The kid has ten moves on the scooter, ten on foot and ten expressions: M or the smiley button opens the list, J jumps, Z crouches, and 1 to 0 change the face. Some start by themselves: running beside the scooter to set off, leaning in at speed, falling over after a hard knock, sitting down for a rest, stumbling, climbing at a wall, bending down for a cat and cheering at the finish
 - Three cameras; keyboard, touch and gamepad controls. On a gamepad, press the right stick to name the cat you hold
 
 Other roads are blocked off and other housing is only a backdrop.
@@ -72,7 +73,10 @@ npm run map:build && npm run map:review
 | `src/blaster.js`, `src/laser.js`, `src/blaster/` | The stun blaster: whom a shot meets and how long they are stunned; the blaster in your hand, the bolts and the sparks. Packed by `tools/pack-blaster.py`; checked by `tests/blaster.test.js` |
 | `src/person.js` | Shared by all: turns a packed model into a person with bones |
 | `tools/rig.py` | Shared by the newer packing scripts: reads a model, gives it bones, and draws eyes and other parts of a face on its picture |
-| `src/youngrider.js` | The kid, on the scooter or on foot, with bones for walking and pushing |
+| `src/youngrider.js` | The kid, on the scooter or on foot: the body, its bones, and how a pose finds them |
+| `src/kidmoves.js` | The kid's ten moves on the scooter and ten on foot, each a few points through time. Checked by `tests/kid.test.js` |
+| `src/kidface.js` | The kid's ten expressions: mouths, eyelids, brows and tears |
+| `src/moves.js` | Moves for everybody you can be: easing from one pose into the next, and which move starts by itself |
 | `src/input.js` | Thumb stick, looking around, gamepad feel |
 | `src/parked.js` | Getting off a scooter or out of a car, the scooter you leave behind, getting back on |
 | `src/crows.js` | The ten house crows of the main park: where they fly and sit, and what they look like |
