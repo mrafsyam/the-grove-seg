@@ -5,13 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] Redesign the grown-up: heavier build, new face, charcoal T-shirt, jeans, trainers, backpack, short dark hair
-- [ ] His 20 poses, such as jump, happy, sleep, sniping, crouch, climb and swim
-- [ ] His 10 facial expressions
-- [ ] Redesign the kid from Raf's pictures: red T-shirt, light grey shorts, sandals, swept hair, and a scooter to match (built and tested, not in the live game yet)
-- [ ] Ten moves on the scooter and ten on foot for the kid (built and tested, not in the live game yet)
-- [ ] Ten expressions for the kid (built and tested, not in the live game yet)
-- [ ] New start screen like Raf's picture: panel on the left with Father and Son, start, timed loop, time and sound; both of them live in 3D in a garden square, Father behind a scoped rifle and Son squatting at his scooter, at 2:24 pm (built and tested, not in the live game yet)
+- [ ] Redo the postures on the start screen so that both follow Raf's picture exactly: Father low on his heel behind the rifle, Son in a deep squat with both hands on the pole
 
 ## Next
 
@@ -39,6 +33,13 @@ Nothing waiting.
 - [x] Sky, shadows, reflections, materials and other picture effects
 
 ### You
+- [x] Redesign the grown-up: heavier build, new face, charcoal T-shirt, jeans, trainers, backpack, short dark hair
+- [x] His 20 poses, such as jump, happy, sleep, sniping, crouch, climb and swim
+- [x] His 10 facial expressions
+- [x] Redesign the kid from Raf's pictures: red T-shirt, light grey shorts, sandals, swept hair, and a scooter to match
+- [x] Ten moves on the scooter and ten on foot for the kid
+- [x] Ten expressions for the kid
+- [x] New start screen like Raf's picture: panel on the left with Father and Son, start, timed loop, time and sound; both of them live in 3D in a garden square, Father behind a scoped rifle and Son squatting at his scooter, at 2:24 pm
 - [x] Menu to choose RT5, kid scooter or walking, with zoom and angles
 - [x] Get off, walk, and get back on
 - [x] New grown-up rider; better kid with and without scooter (cartoon face, not a real likeness)
