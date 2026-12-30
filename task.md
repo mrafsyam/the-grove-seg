@@ -5,7 +5,9 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-Nothing open.
+- [ ] Redesign the kid from Raf's pictures: red T-shirt, light grey shorts, sandals, swept hair, and a scooter to match (built and tested, not in the live game yet)
+- [ ] Ten moves on the scooter and ten on foot for the kid (built and tested, not in the live game yet)
+- [ ] Ten expressions for the kid (built and tested, not in the live game yet)
 
 ## Next
 
