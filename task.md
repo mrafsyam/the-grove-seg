@@ -5,11 +5,11 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-Nothing open.
+- [ ] **Aim anywhere**: high at the sky and trees, low at cats and the ground
 
 ## Next
 
-Nothing waiting.
+- [ ] **Every living thing gets stunned when hit**: also cats and crows
 
 ## Needs something from you
 
