@@ -3,14 +3,13 @@
 // Metres, facing -z, feet at y = 0.056 (the height of the scooter's deck). The face is a simple cartoon one.
 import * as THREE from 'three';
 import { townMaterial } from './build.js';
-import { SKIN } from './glow.js';
 import { EYE, FACE_BONES, FACES, MID, buildMouths, faceJoints, makeFace } from './kidface.js';
 import { MOVES, REST, mixPose, onTheSpot, poseOf, pushing } from './kidmoves.js';
 import { ball, blend, carve, clamp, column, ease, egg, limb, sculpt, settle, slope, soft } from './sculpt.js';
 
 export const DECK = 0.056;
 const rgb = hex => new THREE.Color(hex).toArray(), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const TONE = rgb(SKIN), ROSE = rgb('#c97f62'), HAIR = rgb('#1d1510'), SHIRT = rgb('#cb2a2b'), PRINT = rgb('#efd2ae'), GREY = rgb('#c3c4c8'), KHAKI = rgb('#958c76'), STRAP = rgb('#aaa294'), YELLOW = rgb('#d8ae34'), ASH = rgb('#b4b3ad'), SOLE = rgb('#6d6757');
+const TONE = rgb('#cc9d76'), ROSE = rgb('#c97f62'), HAIR = rgb('#1d1510'), SHIRT = rgb('#cb2a2b'), PRINT = rgb('#efd2ae'), GREY = rgb('#c3c4c8'), KHAKI = rgb('#958c76'), STRAP = rgb('#aaa294'), YELLOW = rgb('#d8ae34'), ASH = rgb('#b4b3ad'), SOLE = rgb('#6d6757');
 export const BONES = ['body', 'head', 'armL', 'foreL', 'armR', 'foreR', 'thighL', 'shinL', 'thighR', 'shinR', 'footL', 'footR', 'handL', 'handR', 'otherL', 'otherR', ...FACE_BONES]; // other: the hand in its second shape, a fist or open, which takes the place of the first // L is x < 0
 const B = Object.fromEntries(BONES.map((n, i) => [n, i])), MATS = ['skin', 'cloth', 'hair', 'eye'];
 const HIP = [0.046, 0.4, 0.045], KNEE = [0.043, 0.25, 0.037], ANKLE = [0.038, 0.1, 0.045];
@@ -138,7 +137,7 @@ function eyes(fig) {
     const lid = (from, to, tilt) => new THREE.SphereGeometry(R * 1.055, 36, 14, 0, Math.PI * 2, from, to - from).rotateX(tilt); fig.put('skin', place(lid(0, 0.92, -0.1)), mix(TONE, ROSE, 0.25), [s ? B.lidL : B.lidR], s); fig.put('skin', place(lid(2.12, Math.PI, 0.06)), mix(TONE, ROSE, 0.2), [s ? B.lowL : B.lowR], s);
     const lash = new THREE.TorusGeometry(R * 1.055 * Math.sin(0.92), 0.0009, 6, 40, Math.PI * 0.8).rotateZ(Math.PI * 1.1).rotateX(Math.PI / 2).translate(0, R * 1.055 * Math.cos(0.92), 0); lash.rotateX(-0.1); fig.put('hair', place(lash), HAIR.map(v => v * 0.6), [s ? B.lidL : B.lidR], s);
     // brow: short strokes along a gentle arch
-    const r = rand(31); for (let i = 0; i < 60; i++) { const t = i / 59, bx = 0.0135 + t * 0.0285 + (r() - 0.5) * 0.001, by = 0.8785 + 0.0032 * Math.sin(t * 2.6) - 0.0036 * t + (r() - 0.5) * 0.0026 * (1 - t * 0.6), pts = [0, 1, 2].map(k => settle(headShape, [bx + k * 0.0023, by + k * 0.0008 * (0.5 - t * 1.4), front(bx, by)], 0.0004 + 0.0003 * k, 2)); fig.put('hair', lock(pts, headShape, 0.0013 * (1.2 - 0.5 * t)), HAIR.map(v => v * 1.5), [s ? B.browL : B.browR], s); }
+    const r = rand(31); for (let i = 0; i < 60; i++) { const t = i / 59, bx = 0.0135 + t * 0.0285 + (r() - 0.5) * 0.001, by = 0.8785 + 0.0032 * Math.sin(t * 2.6) - 0.0036 * t + (r() - 0.5) * 0.0026 * (1 - t * 0.6), pts = [0, 1, 2].map(k => settle(headShape, [bx + k * 0.0023, by + k * 0.0008 * (0.5 - t * 1.4), front(bx, by)], 0.0004 + 0.0003 * k, 2)); fig.put('hair', lock(pts, headShape, 0.0017 * (1.2 - 0.5 * t)), HAIR.map(v => v * 1.5), [s ? B.browL : B.browR], s); }
   }
 }
 
@@ -150,8 +149,8 @@ export function kidGeometry(pose = 'ride', detail = 1) { // detail 1 for the lob
   fig.put('cloth', sculpt(shirt.shape, [[-0.2, 0.4, -0.07], [0.2, 0.765, 0.135]], h), SHIRT, (x, y, z) => [B.body, sided(x, B.armL, B.armR), shirt.share(x, y, z)]);
   collar(fig, detail < 0.5 ? 40 : 240, detail < 0.5 ? 5 : 10);
   fig.put('cloth', sculpt(shortsShape, [[-0.118, 0.216, -0.05], [0.118, 0.445, 0.125]], h * 0.85), shortsColour, knee); marks(fig, shirt.shape, detail < 0.5 ? 0.0016 : 0.0008);
-  const lo = A.elbow.map((q, i) => Math.min(q, A.wrist[i], A.shoulder[i]) - 0.035), hi = A.elbow.map((q, i) => Math.max(q, A.wrist[i], A.shoulder[i]) + 0.035), limbS = sculpt(blend(0.008, arm, hand), [lo.map((q, i) => pose === 'ride' ? q - [0.02, 0, 0.045][i] : q - [0, 0.06, 0.02][i]), hi], h * 0.56), legS = sculpt(legShape, [[-0.01, 0.07, -0.02], [0.1, 0.43, 0.1]], h * 0.9), up = sculpt(upper, [[0.0, 0.055, -0.09], [0.076, 0.125, 0.082]], h * (detail < 0.5 ? 0.62 : 0.45)), feet = sculpt(footShape, [[0.0, 0.06, -0.09], [0.076, 0.12, 0.082]], h * (detail < 0.5 ? 0.62 : 0.45)), band = strap(), so = sculpt(sole, [[0.0, 0.05, -0.09], [0.076, 0.08, 0.084]], h * 0.6);
-  const other = otherHand(pose, h * (detail < 0.5 ? 0.72 : 0.56));
+  const lo = A.elbow.map((q, i) => Math.min(q, A.wrist[i], A.shoulder[i]) - 0.035), hi = A.elbow.map((q, i) => Math.max(q, A.wrist[i], A.shoulder[i]) + 0.035), limbS = sculpt(blend(0.008, arm, hand), [lo.map((q, i) => pose === 'ride' ? q - [0.02, 0, 0.045][i] : q - [0, 0.06, 0.02][i]), hi], h * 0.56), legS = sculpt(legShape, [[-0.01, 0.07, -0.02], [0.1, 0.43, 0.1]], h * 0.9), up = sculpt(upper, [[0.0, 0.055, -0.09], [0.076, 0.125, 0.082]], h * (detail < 0.5 ? 0.7 : 0.45)), feet = sculpt(footShape, [[0.0, 0.06, -0.09], [0.076, 0.12, 0.082]], h * (detail < 0.5 ? 0.7 : 0.45)), band = strap(), so = sculpt(sole, [[0.0, 0.05, -0.09], [0.076, 0.08, 0.084]], h * 0.6);
+  const other = otherHand(pose, h * (detail < 0.5 ? 0.9 : 0.56));
   for (const s of [false, true]) { fig.put('skin', other, TONE, [s ? B.otherL : B.otherR], s); fig.put('skin', limbS, TONE, elbow, s); fig.put('skin', legS, legColour, knee, s); const shoe = [s ? B.footL : B.footR]; fig.put('cloth', up, patch, shoe, s); fig.put('skin', feet, footColour, shoe, s); fig.put('cloth', band, STRAP, shoe, s); fig.put('cloth', so, SOLE, shoe, s); }
   return cache[key] = fig.geometry();
 }

@@ -1,6 +1,7 @@
 // Moves and expressions, shared by everybody you can be. A character brings { MOVES, FACES, pose(body, id, t, k), wear(id) };
 // here is what is the same for all: easing from one pose into the next, and which move starts by itself.
-// MOVES: [{ id, label, on: 'foot' | 'ride', face, hold: until you move off, len: or seconds }], FACES: [{ id, label }].
+// MOVES: [{ id, label, on: 'foot' | 'ride', face, hold: until you move off, len: or seconds,
+// stay: goes on while you move, still: you cannot move during it }], FACES: [{ id, label }].
 import * as THREE from 'three';
 
 const smooth = t => t * t * (3 - 2 * t);
@@ -15,11 +16,11 @@ export class Blend {
 }
 // ---- which move is on: s.move = { id, t }. No rendering from here on. ----
 export const has = (kit, id) => !!kit?.MOVES.some(m => m.id === id);
-export function begin(s, kit, id, auto = false) { const m = kit?.MOVES.find(m => m.id === id); if (!m) return false; s.move = { id, t: 0, len: m.hold ? Infinity : m.len ?? 2.5, stay: !m.hold, face: m.face, still: !!m.still, auto }; return true; }
+export function begin(s, kit, id, auto = false) { const m = kit?.MOVES.find(m => m.id === id); if (!m) return false; s.move = { id, t: 0, len: m.hold ? Infinity : m.len ?? 2.5, stay: m.stay ?? !!m.still, face: m.face, still: !!m.still, auto }; return true; }
 export const end = s => { s.move = null; };
 // One frame. now: { moving: you are asked to go somewhere, back: backwards, wall: walking against something, off: hands needed for something else }
 export function tickMove(s, kit, dt, now) {
-  const m = s.move, q = s.idle ??= { still: 0, wall: 0, fresh: false }, ride = now.ride, start = id => { if (s.move?.id !== id) begin(s, kit, id, true); }, stop = id => { if (s.move?.id === id && s.move.auto) end(s); };
+  const m = s.move, q = s.idle ??= { still: 0, wall: 0, fresh: true }, ride = now.ride, start = id => { if (s.move?.id !== id) begin(s, kit, id, true); }, stop = id => { if (s.move?.id === id && s.move.auto) end(s); };
   if (m) { m.t += dt; if (m.t >= m.len || now.off || now.moving && !m.auto && !m.stay) end(s); }
   q.still = now.moving || s.move && !s.move.auto || Math.abs(s.v) > 0.05 ? 0 : q.still + dt; q.wall = now.wall ? q.wall + dt : 0;
   if (s.move && !s.move.auto) return;
