@@ -65,7 +65,7 @@ mix(edge(np.maximum(np.maximum(np.abs(Z + .045) - .042, .066 - Y), 0 * Y - 1)) *
 band = lambda x0, y0, x1, y1, r: (lambda t: np.hypot(Z - x0 - t * (x1 - x0), Y - y0 - t * (y1 - y0)) - r * (1.1 - .7 * t))(np.clip(((Z - x0) * (x1 - x0) + (Y - y0) * (y1 - y0)) / ((x1 - x0) ** 2 + (y1 - y0) ** 2), 0, 1))
 mix(edge(np.maximum(oval(Z, Y, .085, .094, .034, .032), .06 - Y)), '#2fa6d8'); mix(edge(band(.062, .104, .012, .05, .008)), '#f0418f'); mix(edge(band(.035, .058, -.012, .044, .0035)), '#a8e04a')
 sole = .031 + .01 * step(-.11, -.18, Z) + .004 * step(.07, .11, Z); mix(edge(Y - sole), '#232327'); mix(edge(np.maximum(Y - sole, np.minimum(Z + .085 + (Y - .015) * 1.2, .045 - Z + (Y - .015) * .8))), '#f1f1ee'); mix(edge(Y - .004), '#3a3a3e')
-sheet[at] = o; rough[at] = 165
+sheet[at] = o; rough[at] = 165; sheet[1792:1850, 384:1024] = hexa('#2c2c30') # nothing white bleeds in from below
 
 img = Image.fromarray(np.clip(sheet, 0, 255).astype('u1')); img.save('src/man/man.webp', quality=90, method=6)
 r = Image.fromarray(rough.astype('u1')).resize((512, 512)); Image.merge('RGB', (Image.new('L', r.size, 255), r, Image.new('L', r.size, 0))).save('src/man/man-r.webp', quality=80, method=6)
