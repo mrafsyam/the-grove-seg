@@ -1,4 +1,5 @@
 import { PLANS } from './plans.js';
+import { broken, flicker, flickering, nightOf } from './streetlights.js';
 import * as THREE from 'three';
 import { lit, night, townMaterial } from './build.js';
 import { windowsOf } from './windows.js';
@@ -20,7 +21,7 @@ import { makePark } from './park.js';
 import { crownTops } from './crows.js';
 import { makeScatter } from './scatter.js';
 import * as M from './models.js';
-import { forward, headingOf, right } from './geo.js';
+import { inPolygon, forward, headingOf, right } from './geo.js';
 
 export const SIGNS = [['KEDAI KARI', '#b3261e'], ['KEDAI RUNCIT', '#0e6b45'], ['KEDAI 24 JAM', '#d9581c'], ['DOBI 29', '#1f5fa8'], ['RESTORAN', '#8a1f3d'], ['PASAR MINI', '#1b7a6e'], ['KLINIK', '#0f7f9c'], ['KOPITIAM', '#6b3f22'], ['FARMASI', '#2d8a3e'], ['BAKERI', '#c4802a'], ['MANIS BAGUS', '#a83a6b'], ['ROTI CANAI', '#d08a12'], ['GUNTING RAMBUT', '#39414a'], ['ALAT TULIS', '#3b4fa0'], ['TOM YAM', '#c23a22']];
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -117,14 +118,16 @@ export function buildWorld(scene, W, roadIndex, opts) {
   for (const [x, z, h, w] of W.fence) put('railing', x, z, h, [w / 2.5, 1, 1]);
   for (const b of W.shops) put('shop', b.x, b.z, b.h, [1, 1, b.d / 14], pick(['#efe3c8', '#dfe6e2', '#f0d9c4', '#e9e7e0'], rand(b.x, b.z)));
   for (const b of W.blocks) { const [rx, rz] = right(b.h), n = Math.round(b.w) + 2; for (let i = 0; i < n; i++) { const o = i - (n - 1) / 2; put('block', b.x + rx * o, b.z + rz * o, b.h, 1, i % 2 ? '#d6322a' : '#f4f2ea'); } }
-  for (const [x, z, h] of W.lamps) put('lamp', x, z, h);
+  W.lamps.forEach(([x, z, h], i) => { put('lamp', x, z, h); put('lampHead', x, z, h, 1, '#ffffff'); });
   const byOpen = (x, z) => roadIndex.nearest(x, z, 60, r => !r.s && r.k !== 'track') !== null;
   for (const [t, x, z, s] of W.trees) if (t !== 3 && t !== 5) put(t !== 4 && !byOpen(x, z) ? 'far' : ['tree', 'oil', 'coco', , 'shade'][t], x, z, rand(x, z) * 6.28, s, pick(['#ffffff', '#e4efd8', '#f7f3d6', '#d6e8cf'], rand(x, z, 2)));
-  const geo = { grove0: M.grove(0, 1), grove1: M.grove(0, -1), grove2: M.grove(1, 1), grove3: M.grove(1, -1), endL: M.groveSide(-1), endR: M.groveSide(1), long0A: M.longRoof(1, PLANS[1]), long1A: M.longRoof(-1, PLANS[1]), long0B: M.longRoof(1, PLANS[2]), long1B: M.longRoof(-1, PLANS[2]), ...Object.fromEntries([0, 1].flatMap(f => ['gate', 'wall'].flatMap(e => ['M', 'P'].map((t, i) => [`end${f}${e}${t}`, M.yardEnd(PLANS[i], e === 'gate', f ? -1 : 1)])))), longL: M.longRoofSide(-1), longR: M.longRoofSide(1), fence: M.fence(), railing: M.railing(), block: M.block(), shop: M.shop(), semi: M.semi(), lamp: M.lamp(), tree: M.rainTree(), shade: M.shadeTree(), far: M.farTree(), oil: M.palm(true), coco: M.palm(false), terrace0: M.terrace(0), terrace1: M.terrace(1), terrace2: M.terrace(2), kampung0: M.kampung(0), kampung1: M.kampung(1), kampung2: M.kampung(2) };
+  const geo = { grove0: M.grove(0, 1), grove1: M.grove(0, -1), grove2: M.grove(1, 1), grove3: M.grove(1, -1), endL: M.groveSide(-1), endR: M.groveSide(1), long0A: M.longRoof(1, PLANS[1]), long1A: M.longRoof(-1, PLANS[1]), long0B: M.longRoof(1, PLANS[2]), long1B: M.longRoof(-1, PLANS[2]), ...Object.fromEntries([0, 1].flatMap(f => ['gate', 'wall'].flatMap(e => ['M', 'P'].map((t, i) => [`end${f}${e}${t}`, M.yardEnd(PLANS[i], e === 'gate', f ? -1 : 1)])))), longL: M.longRoofSide(-1), longR: M.longRoofSide(1), fence: M.fence(), railing: M.railing(), block: M.block(), shop: M.shop(), semi: M.semi(), lamp: M.lamp(), lampHead: M.lampHead(), tree: M.rainTree(), shade: M.shadeTree(), far: M.farTree(), oil: M.palm(true), coco: M.palm(false), terrace0: M.terrace(0), terrace1: M.terrace(1), terrace2: M.terrace(2), kampung0: M.kampung(0), kampung1: M.kampung(1), kampung2: M.kampung(2) };
   const pool = new THREE.CircleGeometry(9, 24); pool.rotateX(-Math.PI / 2);
   const poolMat = new THREE.MeshBasicMaterial({ map: canvas(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.45, '#9a9a9a'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }), color: '#ffc983', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false });
   const dummy = new THREE.Object3D(), c = new THREE.Color(), pools = [], haunts = [], perches = [], crowns = crownTops(geo.shade, [[0, 0], [1.9, 0.6], [-1.8, -0.8], [0.4, -2], [-0.5, 1.9]]); // perches: where the crows of the main park sit
   const highest = g => { const p = g.attributes.position; let k = 0; for (let i = 1; i < p.count; i++) if (p.getY(i) > p.getY(k)) k = i; return [p.getX(k), p.getY(k), p.getZ(k)]; }, roofs = {}, lampTop = highest(geo.lamp), on = (kind, { x, y, z }) => ({ kind, x, y, z }); // haunts: where the ghost sits at night
+  const bulbs = W.lamps.map(() => ({ power: 1, head: null, pool: null })), bulbAt = new Map(W.lamps.map(([x, z], i) => [`${x},${z}`, i])), ours = W.lamps.flatMap(([x, z], i) => inPolygon(x, z, W.outline) ? [i] : []); let night_ = null, shaky = []; // the street lights: see streetlights.js
+  const shineAt = (i, power) => { const b = bulbs[i]; if (Math.abs(b.power - power) < 0.02) return; b.power = power; const k = 0.35 + 0.65 * power; for (const [part, v] of [[b.head, k], [b.pool, power]]) if (part) { part[0].setColorAt(part[1], c.setRGB(v, v, v)); part[0].instanceColor.needsUpdate = true; } };
   const dressed = (g, list) => { // the same shape, with each home's own curtains and bulbs
     const q = new THREE.BufferGeometry(), cloth = [], bulb = []; for (const n in g.attributes) q.setAttribute(n, g.attributes[n]);
     for (const [,,,,, home] of list) { if (!home) { cloth.push(0, 0, 0, 0); bulb.push(0, 0, 0, 0); continue; } const o = windowsOf(home.n); c.set(o.cloth); cloth.push(c.r, c.g, c.b, o.blinds ? 2 : 1); c.set(o.bulb).multiplyScalar(o.power); bulb.push(c.r, c.g, c.b, o.seed); }
@@ -134,8 +137,8 @@ export function buildWorld(scene, W, roadIndex, opts) {
     for (const [kind, list] of g.userData.kinds) {
       const leafy = ['tree', 'oil', 'coco', 'far', 'shade'].includes(kind), im = new THREE.InstancedMesh(geo[kind].attributes.aPane && list.some(q => q[5]) ? dressed(geo[kind], list) : geo[kind], leafy ? leafMat : mat, list.length);
       list.forEach(([x, z, h, s, tint, home], i) => { dummy.position.set(x, hill.at(x, z), z); dummy.rotation.y = -h; Array.isArray(s) ? dummy.scale.set(...s) : dummy.scale.setScalar(s); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); if (kind === 'shade' && toEdge(x, z, W.mound.p) > -8) perches.push(...crowns.map(q => new THREE.Vector3(...q).applyMatrix4(dummy.matrix).toArray())); if (roofs[kind] ??= home && /^(grove|long)/.test(kind) && highest(geo[kind])) haunts.push(on('roof', new THREE.Vector3(...roofs[kind]).applyMatrix4(dummy.matrix))); if (kind === 'lamp') haunts.push(on('lamp', new THREE.Vector3(...lampTop).applyMatrix4(dummy.matrix))); if (kind === 'shade') haunts.push(on('tree', new THREE.Vector3(...crowns[0]).applyMatrix4(dummy.matrix))); if (home) (home.parts ??= []).push({ im, i, matrix: dummy.matrix.clone() }); if (tint) im.setColorAt(i, c.set(tint)); });
-      im.castShadow = im.receiveShadow = true; im.userData.small = ['lamp', 'fence', 'railing'].includes(kind); g.add(im);
-      if (kind === 'lamp') { const p = new THREE.InstancedMesh(pool, poolMat, list.length); list.forEach(([x, z, h], i) => { const [rx, rz] = right(h); dummy.position.set(x + rx * 2, 0.03, z + rz * 2); dummy.rotation.y = 0; dummy.scale.setScalar(1); dummy.updateMatrix(); p.setMatrixAt(i, dummy.matrix); }); p.visible = false; p.layers.set(FLAT); pools.push(p); g.add(p); }
+      im.castShadow = im.receiveShadow = true; im.userData.small = ['lamp', 'lampHead', 'fence', 'railing'].includes(kind); g.add(im); if (kind === 'lampHead') list.forEach(([x, z], i) => { bulbs[bulbAt.get(`${x},${z}`)].head = [im, i]; });
+      if (kind === 'lamp') { const p = new THREE.InstancedMesh(pool, poolMat, list.length); list.forEach(([x, z, h], i) => { const [rx, rz] = right(h); dummy.position.set(x + rx * 2, 0.03, z + rz * 2); dummy.rotation.y = 0; dummy.scale.setScalar(1); dummy.updateMatrix(); p.setMatrixAt(i, dummy.matrix); p.setColorAt(i, c.set('#ffffff')); bulbs[bulbAt.get(`${x},${z}`)].pool = [p, i]; }); p.visible = false; p.layers.set(FLAT); pools.push(p); g.add(p); }
     }
     delete g.userData.kinds;
   }
@@ -191,10 +194,12 @@ export function buildWorld(scene, W, roadIndex, opts) {
   { const tops = PLANT.map(v => crownTops(streetTree(v, false), [[0, 0]])[0]?.[1] ?? 0); for (const [i, t] of streetTrees.list.entries()) { const [, x, z, s] = W.trees.filter(t => t[0] === 3)[i]; if (tops[t.kind]) haunts.push({ kind: 'tree', x, y: hill.at(x, z) + tops[t.kind] * s - 0.02, z }); if (tops[t.kind] && toEdge(x, z, W.mound.p) > -8) perches.push([x, hill.at(x, z) + tops[t.kind] * s - 0.01, z]); } }
   return {
     guide, hill, perches, haunts, cells, scatter, streetTrees, parkTrees, particles, air, homes: indoors, carpark,
-    setTime(hour) { // cheap enough to call many times a second: the photographs are only mixed again when it shows
+    lights: bulbs, get shaky() { return shaky; },
+    setTime(hour, day = 0) { // cheap enough to call many times a second: the photographs are only mixed again when it shows
       const { a, b, k } = lookAt(hour), T = blend(TIMES[a], TIMES[b], k), haze = blend(hazeOf(a), hazeOf(b), k), { az, el } = sunAt(hour), A = blend(AIR[a], AIR[b], k), power = T.shade; T.dark = T.night > 0.8;
       skyUniforms.uTop.value.copy(T.top); skyUniforms.uLow.value.setRGB(...haze); skyUniforms.uSkyTurn.value = az / (2 * Math.PI); scene.fog.color.setRGB(...haze); dir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)); air.dir.copy(dir); air.color.copy(T.sunC).multiplyScalar(T.light * A.sun); air.glow = A.lamps; air.grade = blend(GRADE[a], GRADE[b], k); particles.setTime(T, dir);
       const from = n => turned(skyLight(n, TIMES[n].shade, TIMES[n].bounce), az - SKIES[n].sun[0]), L = from(a), M = b === a ? L : from(b); shade.uShade.value.forEach((v, i) => v.copy(L[i]).lerp(M[i], k)); sun.color.copy(T.sunC); sun.intensity = T.light; night.value = T.night; lit.value = litAt(hour); poolMat.opacity = T.night * 0.2;
+      { const n = nightOf(day, hour); if (n !== night_) { night_ = n; shaky = flickering(ours, n); bulbs.forEach((_, i) => shineAt(i, broken(i, n) ? 0 : 1)); } }
       for (const p of pools) p.visible = T.night > 0.02; for (const m of signMats) m.color.setScalar(T.sign); water.material.color.copy(T.water);
       const key = `${a}${b}${Math.round(k * 24)}`, shine = shineOf(a, power) + (shineOf(b, power) - shineOf(a, power)) * k, soon = lookAt(hour + 0.8), reflect = () => { const old = env; mirrored = az; env = skyMirror(opts.renderer, haze.map(v => v * 0.3), old); carpark.setSky(env.texture, shine); opts.onSky?.(env.texture, shine); };
       if (key !== painted) { painted = key; paintSky(opts.renderer, { a, b, k }, [soon.a, soon.b], () => { painted = ''; }); reflect(); } else if (Math.abs(az - mirrored) > 0.12) reflect();
@@ -203,8 +208,9 @@ export function buildWorld(scene, W, roadIndex, opts) {
     update(x, z, cam, t) {
       sky.position.copy(cam.position); time.value = t % 3600; scatter.update(cam); streetTrees.update(x, z); parkTrees.update(x, z); park.update(x, z); carpark.update(x, z);
       const s = 2 * opts.shade / opts.shadowMap * 4; sun.target.position.set(Math.round(x / s) * s, 0, Math.round(z / s) * s); sun.position.copy(sun.target.position).addScaledVector(dir, 150);
+      if (night.value > 0.02) for (const i of shaky) shineAt(i, flicker(i, t));
       if (snap++ % 10) return;
-      if (air.glow) heads.filter(p => Math.abs(p[0] - x) < 70 && Math.abs(p[2] - z) < 70).sort((a, b) => Math.hypot(a[0] - x, a[2] - z) - Math.hypot(b[0] - x, b[2] - z)).slice(0, 6).forEach((p, i) => air.lamps[i].set(...p));
+      if (air.glow) heads.filter((p, i) => bulbs[i].power > 0.6 && Math.abs(p[0] - x) < 70 && Math.abs(p[2] - z) < 70).sort((a, b) => Math.hypot(a[0] - x, a[2] - z) - Math.hypot(b[0] - x, b[2] - z)).slice(0, 6).forEach((p, i) => air.lamps[i].set(...p));
       for (const g of cells.values()) { const d = Math.hypot(g.userData.x - x, g.userData.z - z) - CELL * 0.71; g.visible = d < opts.far; const near = d < 60; if (g.visible) for (const m of g.children) { m.castShadow = near && !m.material.transparent; if (m.userData.small) m.visible = d < opts.far * 0.6; } }
     },
   };

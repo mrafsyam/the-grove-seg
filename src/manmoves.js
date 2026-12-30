@@ -46,6 +46,6 @@ export function poseMan(man, id, t, k = 1) {
   for (const s of 'LR') for (const z of [rig.toe, rig.heel]) see('foot' + s, -rig.ground, z, 0); for (const n in TOUCH) for (const q of TOUCH[n]) for (const s of b[n] ? [''] : ['L', 'R']) see(n + s, ...q); at.y = mix(was, J.hips.y - low + (p.air ?? 0), k);
 }
 export const FACES = [['smile', 'Smile'], ['neutral', 'Neutral'], ['joyful', 'Joyful'], ['angry', 'Angry'], ['surprised', 'Surprised'], ['sad', 'Sad'], ['wink', 'Wink'], ['terrified', 'Terrified'], ['disgusted', 'Disgusted'], ['smug', 'Smug'], ['exhausted', 'Exhausted']].map(([id, label]) => ({ id, label }));
-const show = (man, face) => wear(face);
+const show = (man, face) => man.wear(face);
 export const manKit = { MOVES, FACES, pose: poseMan, wear: show }, seatedKit = { MOVES: [], FACES, wear: show }; // on foot; on the scooter, where only the face is free
 export { wear };

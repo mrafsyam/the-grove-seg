@@ -27,11 +27,11 @@ export class Extras {
     { const r = this.delivery; if (r.n?.stun > 0) r.n.v = 0; else if (dt && r.step(dt, hour, you, sight, facing) === 'horn' && B.rider) sound.beep(loud(r.n.x, r.n.z, 14)); if (r.n) r.n.y = this.at(r.n.x, r.n.z); if (B.rider && show(B.rider, r.n)) B.rider.pose(r.n, r.n.stun > 0 ? 0 : dt, night); }
     if (dt) for (const w of this.pack.step(dt, hour, you, facing, ground, { sight, people, inRoad: this.inRoad })) if (B.wolves[w.i]) sound.howl(Math.max(0.05, loud(w.n.x, w.n.z, 20)) * (indoors ? 0.3 : 1), 0.86 + w.i * 0.12);
     this.pack.all.forEach((w, i) => { if (w.n) w.n.y = this.at(w.n.x, w.n.z); const b = B.wolves[i]; if (b && show(b, w.n)) b.pose(w.n, w.n.stun > 0 ? 0 : dt); });
-    { const g = this.ghosts, b = B.ghosts[0]; if (dt) g.step(dt, hour, you); if (b && show(b, g.n, Math.max(sight, 90))) b.pose(g.n, dt, g.fade); }
+    { const g = this.ghosts, b = B.ghosts[0]; if (dt) g.step(dt, hour, you); if (b && show(b, g.n, Math.max(sight, 90))) b.pose(g.n, g.n.stun > 0 ? 0 : dt, g.fade * (g.n.stun > 0 ? 0.45 + 0.4 * Math.abs(Math.sin(g.n.stun * 9) * Math.sin(g.n.stun * 2.3)) : 1)); }
   }
   near() { return [...this.game.folk.filter(p => !p.gone && this.game.phase !== 'off'), ...this.pack.all.map(w => w.n), this.delivery.n].filter(Boolean); }
-  // whom the stun blaster can hit; a shot goes straight through the ghost
-  targets() { const { game, bodies: B, delivery: d } = this, on = b => () => !!b?.root.visible; return [...game.folk.map((p, i) => ({ n: p, tall: p.tall, shown: on(B.folk[i]), label: p.say })), { n: d.n, tall: 1.6, shown: on(B.rider), label: 'Delivery rider' }, ...this.pack.all.map((w, i) => ({ n: w.n, tall: 1.9, shown: on(B.wolves[i]), label: 'Werewolf', wild: true }))].filter(t => t.n && t.shown()); }
+  // whom the stun blaster can hit. The ghost sits high up and can be seen from afar, so she can be hit from further away
+  targets() { const { game, bodies: B, delivery: d } = this, on = b => () => !!b?.root.visible; return [...game.folk.map((p, i) => ({ n: p, tall: p.tall, shown: on(B.folk[i]), label: p.say })), { n: d.n, tall: 1.6, shown: on(B.rider), label: 'Delivery rider' }, ...this.pack.all.map((w, i) => ({ n: w.n, tall: 1.9, shown: on(B.wolves[i]), label: 'Werewolf', wild: true })), { n: this.ghosts.fade > 0.3 && !this.ghosts.going ? this.ghosts.n : null, tall: 1.68, shown: on(B.ghosts[0]), label: 'Ghost', wild: true, far: 90 }].filter(t => t.n && t.shown()); }
   // who has a name over the head, or something to say
   seen() { const { game, bodies: B, delivery: d } = this; return [...game.folk.filter((p, i) => B.folk[i]?.root.visible).map(p => ({ n: p, tall: p.tall, name: p.say, far: 26 })), ...(B.rider?.root.visible ? [{ n: d.n, tall: 1.72, name: 'Delivery' }] : [])]; }
 }

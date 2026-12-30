@@ -72,7 +72,10 @@ export function townMaterial(Type = THREE.MeshLambertMaterial, params = {}, nois
         // only some windows are lit, chosen by where the building and window are
         lit = step(1.0 - uLit, fract(sin(dot(instanceMatrix[3].xz + floor(position.yy * 0.4), vec2(12.99, 78.23))) * 43758.5));
       #endif
-      vGlow = aGlow > 1.5 ? 1.0 : aGlow > 0.75 ? uNight : aGlow * uNight * lit * 1.6;${homely ? '\nvPane = aPane; vCloth = aCloth; vBulb = aBulb;' : ''}`);
+      vGlow = aGlow > 1.5 ? 1.0 : aGlow > 0.75 ? uNight : aGlow * uNight * lit * 1.6;
+      #ifdef USE_INSTANCING_COLOR
+        if (abs(aGlow - 1.0) < 0.01) vGlow *= smoothstep(0.35, 1.0, instanceColor.r); // a street light that is out is grey, see streetlights.js
+      #endif${homely ? '\nvPane = aPane; vCloth = aCloth; vBulb = aBulb;' : ''}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow * mix(vec3(1.0, 0.72, 0.36), diffuseColor.rgb, step(0.95, vGlow)) * 1.1;');
     if (homely) s.fragmentShader = s.fragmentShader.replace('varying float vGlow;', `varying float vGlow; varying vec4 vPane, vCloth, vBulb; ${SHADER}`) // aCloth: colour, 1 for curtains and 2 for a blind (0: not a home). aBulb: colour, seed

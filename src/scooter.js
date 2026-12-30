@@ -26,7 +26,7 @@ function onLegs(who, body, step, kid, kit) { // you, off the scooter: standing, 
       const g = strength(s.act); if (g > 0 && s.act.wave) wave(bones, 'R', g, t, s.act.high);
     } };
 }
-const TAU = Math.PI * 2, onFoot = () => { const kid = makeKid('stand', KID); return onLegs('kid', kid, (far, much, run) => walk(kid, far, much, 'stand', run), true, kidKit); }, grownUp = () => { const man = makeMan(); return onLegs('man', man, man.walk, false, manKit); };
+const TAU = Math.PI * 2, onFoot = () => { const kid = makeKid('stand', KID); return onLegs('kid', kid, (far, much, run) => walk(kid, far, much, 'stand', run), true, kidKit); }, grownUp = apart => { const man = makeMan(undefined, apart); return onLegs('man', man, man.walk, false, manKit); };
 // A soft dark patch under each foot that fades as the foot leaves the ground, so that you stand on the road and do not hover over it.
 let blot; function footShadows(size) {
   blot ??= (() => { const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + 0.5) / n * 2 - 1, (Math.floor(i / n) + 0.5) / n * 2 - 1); d[i * 4 + 3] = 255 * Math.max(0, 1 - r) ** 1.4; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
@@ -35,16 +35,17 @@ let blot; function footShadows(size) {
 }
 
 const moodOf = s => s.move?.face ?? (s.act?.smile ? 'joy' : s.face); // what the face shows: the move's own look comes first
-export function makeWalker(who) { return who === 'adult' ? grownUp() : onFoot(); }
+// apart: for another player, who has a face of their own and no beam of light
+export function makeWalker(who, apart = false) { return who === 'adult' ? grownUp(apart) : onFoot(); }
 export const tipped = (tip, [x, y, z, nose, over]) => { tip.position.set(x, y, z); tip.rotation.set(nose, 0, over); };
-export function makeScooter(kind, paint, renderer) {
+export function makeScooter(kind, paint, renderer, apart = false) {
   setDetail(0.5); let v; try { v = kind === 'kid' ? kidScooter() : rt5(); } finally { setDetail(1); } v.setPaint(paint); if (v.stand) v.stand.visible = false;
   const env = studioLight(renderer), person = new THREE.Group();
   for (const m of Object.values(v.mats)) if ('envMapIntensity' in m) { m.envMap = env; }
   v.root.traverse(o => { if (o.name === 'chrome' || o.name === 'dark') o.castShadow = false; });
   (kind === 'kid' ? v.root : v.body).add(person); let blend, kid, man, beam, push = 0, far = 0;
   if (kind === 'kid') { kid = makeKid('ride', KID); person.add(kid.root); blend = new Blend([...Object.values(kid.bones).slice(0, 14), v.tip]); }
-  else { man = makeMan(); person.add(man.root); beam = new THREE.SpotLight('#fff1d6', 0, 70, 0.5, 0.65, 1.1); beam.position.set(0, 0.95, -1.2); beam.target.position.set(0, -0.2, -14); v.root.add(beam, beam.target); }
+  else { man = makeMan(undefined, apart); person.add(man.root); if (!apart) { beam = new THREE.SpotLight('#fff1d6', 0, 70, 0.5, 0.65, 1.1); beam.position.set(0, 0.95, -1.2); beam.target.position.set(0, -0.2, -14); v.root.add(beam, beam.target); } }
   const barsZ = v.bars.rotation.z;
   return { root: v.root, person, kind, kit: kid ? kidKit : seatedKit, setPaint: v.setPaint,
     park(on) { person.visible = !on; if (v.stand) v.stand.visible = on; if (beam) beam.visible = !on; },
