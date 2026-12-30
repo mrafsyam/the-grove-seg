@@ -1,8 +1,8 @@
-// The grown-up who rides the RT5: a CC0 model (see tools/pack-man.py) with bones, seated with hands on the grips or walking.
+// The grown-up who rides the RT5: shaped by tools/sculpt-man.mjs and painted by tools/paint-man.py, with bones, seated with hands on the grips or walking.
 import * as THREE from 'three';
 import { assemble, clothes, geometryOf, pictures } from './person.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), url = { map: new URL('./man/man.webp', import.meta.url).href, normalMap: new URL('./man/man-n.webp', import.meta.url).href, roughnessMap: new URL('./man/man-r.webp', import.meta.url).href };
+const V = (x, y, z) => new THREE.Vector3(x, y, z), url = { map: new URL('./man/man.webp', import.meta.url).href, roughnessMap: new URL('./man/man-r.webp', import.meta.url).href };
 let shape, geometry, material, pics;
 export async function loadMan() { const p = pictures(url); shape ??= (await import('./man/shape.js')).default; pics = await p; } // awaited before the first frame, so that he is never seen half dressed
 export const manGeometry = () => geometry ??= geometryOf(shape);
@@ -15,8 +15,14 @@ export function reach(a, b, l0, l1, pole) {
   const to = b.clone().sub(a), d = Math.min(to.length(), (l0 + l1) * 0.999), u = to.normalize(), side = pole.clone().addScaledVector(u, -pole.dot(u)).normalize(), c = (l0 * l0 + d * d - l1 * l1) / (2 * d); return { mid: a.clone().addScaledVector(u, c).addScaledVector(side, Math.sqrt(Math.max(0, l0 * l0 - c * c))), end: a.clone().addScaledVector(u, d) };
 }
 // His trouser cuffs and the hem of his shirt lag a little behind: loose.value is how far, for the left cuff, the right one and the hem.
-const loose = { value: V(0, 0, 0) };
-function hang(m) { const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? ''; m.onBeforeCompile = (s, r) => { before?.call(m, s, r); s.uniforms.uLoose = loose; s.vertexShader = 'uniform vec3 uLoose;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+const loose = { value: V(0, 0, 0) }, mood = { value: new THREE.Vector2(0, 0) };
+// The faces painted beside each other in man.webp, four in a row (tools/paint-man.py)
+export const FACES = ['smile', 'neutral', 'joyful', 'angry', 'surprised', 'sad', 'wink', 'terrified', 'disgusted', 'smug', 'exhausted', 'asleep'];
+export function wear(face) { const i = Math.max(0, FACES.indexOf(face)); mood.value.set(i % 4 / 4, Math.floor(i / 4) / 4); }
+function hang(m) { const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? ''; m.onBeforeCompile = (s, r) => { before?.call(m, s, r); s.uniforms.uLoose = loose; s.uniforms.uMood = mood; s.vertexShader = 'uniform vec3 uLoose; uniform vec2 uMood;\n' + s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+  #ifdef USE_MAP
+    if (uv.x < 0.25 && uv.y < 0.25) vMapUv += uMood;
+  #endif`).replace('#include <begin_vertex>', `#include <begin_vertex>
   { float y = position.y, cuff = smoothstep(0.1, 0.14, y) * (1.0 - smoothstep(0.14, 0.44, y)), hem = smoothstep(0.76, 0.82, y) * (1.0 - smoothstep(0.84, 1.0, y)) * step(abs(position.x), 0.21); transformed.z += cuff * (position.x < 0.0 ? uLoose.x : uLoose.y) + hem * uLoose.z; }`); }; m.customProgramCacheKey = () => key + 'loose'; return m; }
 export function makeMan(mat = material ??= hang(clothes(pics))) {
   const { root, mesh, bones, J } = assemble(shape, manGeometry(), mat);
@@ -33,9 +39,9 @@ export function makeMan(mat = material ??= hang(clothes(pics))) {
   }
   // Walking: `far` is how far through the stride, `much` how much of a stride it is.
   function walk(far, much, run = 0) { // run: 0 walking, 0.5 jogging, 1 running
-    const w = Math.sin(far), c = Math.cos(far); bones.hips.position.copy(J.hips); bones.hips.position.y += much * (0.05 * run * w * w - 0.022 * (1 - Math.abs(c)) * (1 - run)); bones.hips.rotation.set(-0.04 * much - 0.12 * run, 0.06 * w * much, 0.02 * c * much, 'YXZ'); bones.chest.rotation.set(-0.02 * much, -0.13 * w * much, 0, 'YXZ'); bones.head.rotation.set(0.05 * much + 0.1 * run, 0.07 * w * much, 0, 'YXZ');
+    mesh.geometry.setDrawRange(0, Infinity); const w = Math.sin(far), c = Math.cos(far); bones.hips.position.copy(J.hips); bones.hips.position.y += much * (0.05 * run * w * w - 0.022 * (1 - Math.abs(c)) * (1 - run)); bones.hips.rotation.set(-0.04 * much - 0.12 * run, 0.06 * w * much, 0.02 * c * much, 'YXZ'); bones.chest.rotation.set(-0.02 * much, -0.13 * w * much, 0, 'YXZ'); bones.head.rotation.set(0.05 * much + 0.1 * run, 0.07 * w * much, 0, 'YXZ');
     for (const [s, k] of [['L', -1], ['R', 1]]) { const a = w * k, q = c * k, knee = 0.08 + 0.16 * run + (0.85 + 0.75 * run) * Math.max(0, q) ** 1.5; bones['thigh' + s].rotation.x = much * (a * (0.46 + 0.32 * run) + 0.07 + 0.2 * run); bones['shin' + s].rotation.x = -much * knee; bones['foot' + s].rotation.x = much * (Math.max(0, q) * 0.25 - a * 0.18 + 0.03); bones['arm' + s].rotation.set(-a * (0.42 + 0.3 * run) * much, 0, -k * 0.09); bones['fore' + s].rotation.set(0.1 + much * (0.28 + 1.15 * run - a * 0.12), 0, 0); bones['hand' + s].rotation.x = 0; bones['grip' + s].rotation.z = -k * 0.15; }
   }
   const rig = { bones, J, hips: 'hips', chest: 'chest', head: 'head', foot: 'foot', ankle: s => J['foot' + s], ground: J.footL.y, toe: -0.2, heel: 0.07, loose, leg: J.thighL.distanceTo(J.shinL) + J.shinL.distanceTo(J.footL) };
-  walk(0, 0); return { root, mesh, bones, rig, sit, walk, joint: b => at[b] };
+  walk(0, 0); return { pack(on) { mesh.geometry.setDrawRange(0, on ? Infinity : shape.pack); }, root, mesh, bones, rig, sit, walk, joint: b => at[b] };
 }

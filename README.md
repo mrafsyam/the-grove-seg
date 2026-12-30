@@ -55,7 +55,8 @@ npm run map:build && npm run map:review
 | `src/mound.js` | The raised main park: its height anywhere, its banks |
 | `src/particles.js` | Dust, grass clippings, puddle spray, tyre smoke, floating specks, falling leaves, fireflies |
 | `src/sculpt.js` | Turns soft shapes described by distance functions into smooth meshes |
-| `src/man.js`, `src/man/` | The grown-up: a CC0 model given bones by `tools/pack-man.py`, seated at the grips or walking |
+| `src/man.js`, `src/man/` | The grown-up: shaped by `tools/sculpt-man.mjs`, painted by `tools/paint-man.py`, seated at the grips or walking |
+| `src/manmoves.js` | His moves on foot, such as jumping, sniping and sleeping, and the face that goes with each. Checked by `tests/manmoves.test.js` |
 | `src/neighbour.js`, `src/company.js` | The neighbour who strolls near you: her looks and walk, and where she goes |
 | `src/day.js` | The clock: light, sun and lit windows for each hour |
 | `src/residents.js` | Who lives where, when they go out, work or sleep, and how they leave and come home |
@@ -117,7 +118,7 @@ Not affiliated with Cyclone, SP Setia or any school or business.
 
 ## Surfaces
 
-The grown-up is [Brazilian Man](https://mint.gg/free-3d-models/brazilian-man) by Mint, released as CC0. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
+The grown-up is made for this game. Only his hands are from [Brazilian Man](https://mint.gg/free-3d-models/brazilian-man) by Mint, released as CC0. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
 
 The other neighbours are from that library too, all CC0, given bones by `tools/pack-walkers.py` and `tools/pack-crowd.py`; the file names are listed at the top of those scripts. The newest four are Anime Woman Character, Teenage Girl Character, Woman in Maxi Dress and Girl in Dress; the eyes of the last two are drawn anew with `tools/rig.py`.
 

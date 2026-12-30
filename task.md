@@ -5,7 +5,9 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-Nothing open.
+- [ ] Redesign the grown-up: heavier build, new face, charcoal T-shirt, jeans, trainers, backpack, short dark hair
+- [ ] His 20 poses, such as jump, happy, sleep, sniping, crouch, climb and swim
+- [ ] His 10 facial expressions
 
 ## Next
 
