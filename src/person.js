@@ -1,4 +1,4 @@
-// A person made from a packed CC0 model (tools/pack-man.py, tools/pack-neighbour.py): shape, pictures and bones.
+// A person made from a packed CC0 model (tools/sculpt-man.mjs, tools/pack-neighbour.py): shape, pictures and bones.
 import * as THREE from 'three';
 import { TILE } from './faces.js';
 import { townMaterial } from './build.js';
@@ -48,7 +48,7 @@ export function clothes(pics, mouth, eyes) { // eyes: from faces.js too, for clo
 export function geometryOf(shape) {
   const g = new THREE.BufferGeometry(), p = Float32Array.from(raw(shape.position, Int16Array), v => v * 2 / 32767), n = p.length / 3;
   g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(raw(shape.normal, Int8Array), v => v / 127), 3)); g.setAttribute('uv', new THREE.BufferAttribute(raw(shape.uv, Uint16Array), 2, true));
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(raw(shape.skinIndex, Uint8Array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(raw(shape.skinWeight, Uint8Array), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setIndex(new THREE.BufferAttribute(raw(shape.index, Uint16Array), 1)); return g;
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(raw(shape.skinIndex, Uint8Array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(raw(shape.skinWeight, Uint8Array), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(shape.color ? Float32Array.from(raw(shape.color, Uint8Array), v => (v / 255) ** 2) : new Float32Array(n * 3).fill(1), 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setIndex(new THREE.BufferAttribute(raw(shape.index, Uint16Array), 1)); return g;
 }
 export function assemble(shape, geometry, mat) {
   const bones = {}, J = Object.fromEntries(shape.bones.map(b => [b, V(shape.joints[b])])), list = shape.bones.map(b => { const o = bones[b] = new THREE.Bone(); o.name = b; const up = shape.parents[b]; o.position.copy(J[b]); if (up) { o.position.sub(J[up]); bones[up].add(o); } return o; });

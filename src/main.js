@@ -21,6 +21,7 @@ import { Cars, keepClear, makeWay } from './drive.js';
 import { KINDS } from './cars.js';
 import { PERSON, canMount, keepOff, slowEnough, stepOff } from './parked.js';
 import { VIEWS, makeLobby } from './lobby.js';
+import { drawAxes } from './axes.js';
 import { PAINTS } from './rt5.js';
 import { FLAT, makeFx, softShadows } from './fx.js';
 import { Sound } from './sound.js';
@@ -35,6 +36,7 @@ import { makeLaser } from './laser.js';
 import { Aim, UP } from './aim.js';
 import { shuts, treesNear } from './overhead.js';
 import { makeCrosshair } from './crosshair.js';
+import { begin, end, onFoot, tickMove } from './moves.js';
 
 const $ = s => document.querySelector(s), touch = matchMedia('(pointer: coarse)').matches;
 const saved = (() => { try { return JSON.parse(localStorage.getItem('ride-gp')) ?? {}; } catch { return {}; } })();
@@ -47,8 +49,8 @@ const opts = touch ? { far: 380, shadows: true, shadowMap: 2048, shade: 38, tree
 let ratio = Math.min(devicePixelRatio, touch ? 1.6 : 2);
 renderer.shadowMap.enabled = opts.shadows; softShadows(renderer, touch); renderer.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1700), fx = makeFx(renderer, touch ? { samples: 2, taps: 8, mirrorScale: 0.35, airSteps: 8, airScale: 0.34, streak: 5 } : {}), roads = new RoadIndex(W.roads);
-camera.layers.enable(FLAT); let shine = []; Object.assign(opts, { renderer, onSky: (...a) => { shine = a; for (const b of Object.values(bikes)) b.setSky(...a); } });
-const bikes = {}, world = buildWorld(scene, W, roads, opts), sound = new Sound(saved.sound ?? true);
+camera.layers.enable(FLAT); let shine = []; Object.assign(opts, { renderer, onSky: (...a) => { shine = a; for (const b of Object.values(bikes)) b.setSky(...a); lobby?.setSky(...a); } });
+let lobby; const bikes = {}, world = buildWorld(scene, W, roads, opts), sound = new Sound(saved.sound ?? true);
 
 // ---- which scooter ----
 let chosen = SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
@@ -68,7 +70,7 @@ function hop() { // off the scooter, or back on
   else { if (homes.inside || !canMount(s, parked)) return; const p = parked; kind = p.kind; parked = null; s = Object.assign(newRide(p.x, p.z, p.h), { y: p.y, climb: p.climb, tilt: p.tilt }); }
   useBike(); sound.thud(0.8); if (kind === 'walk') hintWalk();
 }
-const panel = $('#menu'), lobby = makeLobby(renderer, fx, $('#view'), () => { const r = panel.getBoundingClientRect(), bar = 72; return r.width < innerWidth * 0.9 ? { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight - bar } : { x: 0, y: 0, w: innerWidth, h: r.top - bar }; });
+const panel = $('#menu'); lobby = makeLobby(renderer, fx, $('#view'), () => { const r = panel.getBoundingClientRect(), bar = 72; return r.width < innerWidth * 0.9 ? { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight - bar } : { x: 0, y: 0, w: innerWidth, h: r.top - 92 }; }, world, scene.fog.color, touch);
 
 const G = W.grove, solids = townSolids(W), openRoads = new RoadIndex(W.roads.filter(r => !r.s)), zones = zonesOf(W), homes = world.homes; for (const h of homes.all) h.box = solids.houses[h.n];
 const cars = new Cars(W, solids, (x, z) => homes.all.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return h.car && d < (m ? Math.hypot(m.x - x, m.z - z) : 7) ? h : m; }, null)), clearCar = s => keepClear(s, s.long, (p, r) => { solids.resolve(p, r); homes.resolve(p, r, false); keepOff(p, parked, r); });
@@ -113,6 +115,7 @@ const fit = e => { homes.camera(head.set(s.x, s.y + tall() * 0.93, s.z), fitted.
 function aiming(dt) {
   if (press && !sights.on && dt && (press.t += dt) > 0.17 && !aimOn()) press = null; if (sights.on && (kind !== 'walk' || held || mode === 'menu')) { press = null; aimOff(); }
   const now = sights.step(dt, s, { tall: tall(), thin: innerHeight > innerWidth, first: cam === 2, fit: homes.room >= 0 ? fit : undefined }, sights.on ? targets() : [], sights.on ? open() : null, range()); if (now && awake(now.n)) sound.tone([1250], 0.02, 'sine', 0.045); if (sights.on) { camH = s.h = sights.h; view.yaw = 0; blaster.out = Math.max(blaster.out, 0.6); const e = sights.end, y = s.y + tall() * 0.82; blaster.pitch = Math.atan2(e.y - y, Math.hypot(e.x - s.x, e.z - s.z) || 1); }
+  s.stance = sights.on ? sights.zoom >= 3 ? 'snipe' : 'shoot' : undefined; // the grown-up stands braced, and kneels when zoomed in close
   if (document.body.classList.contains('aiming') !== sights.on) { document.body.classList.toggle('aiming', sights.on); $('#fire span').textContent = sights.on && touch ? 'Let go to shoot' : 'Laser'; }
 }
 function shoot(from = null, dir = null, only = false) { // from, dir: the line of sight through the place you clicked. only: not unless somebody stands there
@@ -124,11 +127,11 @@ function shoot(from = null, dir = null, only = false) { // from, dir: the line o
 }
 function shots(dt) {
   if (dt) { const { hits, awake: up } = blaster.step(dt); for (const h of hits) { laser.flash(h, h.target ? 0.65 : 0.35, h.target ? 0.22 : 0.12); if (h.target) cross.hit(); if (h.target) sound.crackle(Math.min(1, 9 / Math.max(3, Math.hypot(h.x - camera.position.x, h.z - camera.position.z)))); } for (const t of up) if (t.pet && t.shown()) sound.meow(0.2, 0.9); else if (!t.wild) t.n.act = { t: 0, len: 2.8, say: ['Huh? What happened?', 'Aduh, my head…', 'Eh? Where was I?', 'Alamak!'][Math.floor(Math.random() * 4)] }; }
-  const on = kind === 'walk' && !held && blaster.out > 0; if (on || laser.out > 0.005) laser.hold(on, bike.bones && kind === 'walk' ? bike : { bones: { armR: {}, foreR: {}, armL: {}, foreL: {} } }, s, small(), blaster.pitch, dt, camera, cam === 2 || kind !== 'walk'); laser.sight(sights.end, sights.on ? sights.near : 0, sights.eye); laser.draw(blaster, dt, camera, sight);
+  const posing = kind === 'walk' && !held && !(blaster.out > 0) && ['shoot', 'snipe'].includes(s.move?.id); if (posing) laser.load(); const on = posing || kind === 'walk' && !held && blaster.out > 0; if (on || laser.out > 0.005) laser.hold(on, bike.bones && kind === 'walk' ? bike : { bones: { armR: {}, foreR: {}, armL: {}, foreL: {} } }, s, small(), posing ? 0 : blaster.pitch, dt, camera, cam === 2 || kind !== 'walk'); laser.sight(sights.end, sights.on ? sights.near : 0, sights.eye); laser.draw(blaster, dt, camera, sight);
 }
 let pace = ON_FOOT[saved.pace] ? saved.pace : 'walk', running = false; // on foot: the pace you chose, and Shift held down
 const spec = () => kind === 'walk' ? ON_FOOT[running ? 'run' : pace] : SPECS[kind], folk = () => (homes.inside ? hosts() : everybody).filter(p => awake(p.n)), hosts = () => everybody.filter(p => p.m && !p.m.bed && p.home.h === homes.here && Math.abs(p.m.y - s.y) < 1).map(p => ({ name: p.name, n: p.m }));
-let mode = 'menu', paused = false, gateNo = 0, clock = 0, countdown = 0, cam = 0, hour = saved.hour ?? { dusk: 18.6, night: 20.5 }[saved.time] ?? 9, today = saved.today ?? 0, rate = RATES[saved.rate] === undefined ? 'normal' : saved.rate, lamps = 'day', s = newRide(0, 0, 0), lastRoad = null;
+let mode = 'menu', paused = false, gateNo = 0, clock = 0, countdown = 0, cam = 0, hour = saved.hour ?? { dusk: 18.6, night: 20.5 }[saved.time] ?? 14.4, today = saved.today ?? 0, rate = RATES[saved.rate] === undefined ? 'normal' : saved.rate, lamps = 'day', s = newRide(0, 0, 0), lastRoad = null;
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 let toastLeft = 0; const toast = (m, ms = 2200) => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); toastLeft = ms / 1000; }; // counted in frames you saw, so a slow start cannot swallow it
 const hint = (id, text) => { if (!saved.hints?.includes(id)) { save({ hints: [...(saved.hints ?? []), id] }); toast(text, 5200); return true; } }; // each one is shown once
@@ -145,7 +148,7 @@ function ride(what) {
   if (kind === 'car') { stand(); leaveCar(); }
   kind = chosen; who = PERSON[kind] ?? 'kid'; parked = null; if (kind !== 'walk') build(who === 'adult' ? who : 'walk'); mode = what; paused = false; world.guide.visible = beam.visible = what === 'loop'; showTimer(what === 'loop');
   if (what === 'loop') { const [a, b] = W.route; placeAt(a[0], a[1], headingOf(b[0] - a[0], b[1] - a[1])); gateNo = 0; clock = 0; countdown = 3; showGate(); toast('Follow the yellow arrows'); } else { atGrove(); if (!(chosen === 'walk' ? hintWalk() : hint('ride', touch ? 'Hold Go. Slide your left thumb to steer.' : 'W to go, A and D to steer. Drag to look around.'))) toast('Go through the gate for Mercanto, or stay in The Grove', 3000); if (chosen === 'walk') { stand(); const [rx, rz] = right(s.h), p = newRide(s.x - rx * 1.1, s.z - rz * 1.1, s.h), me = s; s = p; stand(); s = me; leave('kid', p); } }
-  useBike(); settleIn();
+  useBike(); if (what === 'free' && chosen === 'rt5' && saved.foot) hop(); settleIn();
   sound.start(); resume();
 }
 function settleIn() { // everybody takes their place: the guard at the gate, the sweeper along your way, the others about the streets
@@ -158,16 +161,31 @@ const hintWalk = () => hint('walk', touch ? 'Slide your left thumb to walk. Tap 
 function openLobby() { mode = 'menu'; world.guide.visible = beam.visible = false; showTimer(false); openMenu(); lobby.resize(); }
 const resume = () => { paused = false; document.body.classList.remove('menu', 'lobby'); lobby.active(false); document.activeElement?.blur?.(); };
 function openMenu(title = 'Paused', lead) {
-  press = null; aimOff(); sights.near = 0; paused = true; openDial(false); for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); const inLobby = mode === 'menu', b = document.body.classList; b.add('menu'); b.toggle('lobby', inLobby); lobby.active(inLobby); $('#resume').hidden = $('#change').hidden = $('#road').hidden = inLobby; panel.scrollTop = 0;
-  $('h1').textContent = inLobby ? 'Ride Setia Eco Garden' : title; $('#lead').textContent = inLobby ? 'Pick a scooter or go on foot, then head from The Grove to Mercanto.' : lead ?? (mode === 'loop' ? `Timed loop, checkpoint ${gateNo + 1} of ${gates.length}` : $('#street').textContent);
-  $('#resume').textContent = kind === 'walk' ? 'Keep walking' : 'Keep riding'; $('#free').textContent = inLobby ? 'Start from The Grove' : 'Start again from The Grove'; $('#loop').textContent = !inLobby && mode === 'loop' ? 'Restart the timed loop' : 'Timed loop to Mercanto'; showBest(); if (!inLobby) $('#resume').focus({ preventScroll: true });
+  press = null; aimOff(); sights.near = 0; paused = true; openDial(false); moves.open(false); for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); const inLobby = mode === 'menu', b = document.body.classList; b.add('menu'); b.toggle('lobby', inLobby); lobby.active(inLobby); $('#resume').hidden = $('#change').hidden = $('#road').hidden = inLobby; panel.scrollTop = 0;
+  $('h1').textContent = inLobby ? 'The Grove -\nSetia Eco Garden' : title; $('#lead').textContent = inLobby ? 'Pick Father or Son, then head from The Grove to Mercanto.' : lead ?? (mode === 'loop' ? `Timed loop, checkpoint ${gateNo + 1} of ${gates.length}` : $('#street').textContent);
+  $('#resume').textContent = kind === 'walk' ? 'Keep walking' : 'Keep riding'; $('#free span').textContent = inLobby ? 'Start from The Grove' : 'Start again from The Grove'; $('#loop').textContent = !inLobby && mode === 'loop' ? 'Restart the timed loop' : 'Timed loop to Mercanto'; showBest(); if (!inLobby) $('#resume').focus({ preventScroll: true });
 }
-function showBest() { $('#best').textContent = `${(total / 1000).toFixed(1)} km` + (saved[best[chosen]] ? `, your best ${fmt(saved[best[chosen]])}` : ', no best time yet'); }
+function showBest() { $('#best').textContent = `${(total / 1000).toFixed(1)} km • Best time: ${saved[best[chosen]] ? fmt(saved[best[chosen]]) : '--:--'}`; }
+let party = 0; // seconds left of the celebration, which goes on behind the menu
 const showGate = () => { beam.position.x = gates[gateNo][0]; beam.position.z = gates[gateNo][1]; $('#timer span').textContent = `Checkpoint ${gateNo + 1} of ${gates.length}`; };
 function finish() {
-  const better = !saved[best[chosen]] || clock < saved[best[chosen]], t = clock; if (better) save({ [best[chosen]]: t }); sound.chime(true);
+  const better = !saved[best[chosen]] || clock < saved[best[chosen]], t = clock; if (better) save({ [best[chosen]]: t }); sound.chime(true); if (begin(s, bike.kit, 'cheer')) party = 3.2;
   mode = 'free'; world.guide.visible = beam.visible = false; showTimer(false); openMenu(better ? 'New best time' : 'Finished', better ? `${fmt(t)} for the loop` : `${fmt(t)}. Your best is ${fmt(saved[best[chosen]])}.`);
 }
+
+// ---- moves and expressions ----
+let mood; const feel = id => { mood = mood === id ? undefined : id; moves.show(); }; // the expression you chose; none: it follows what you do
+const moves = (() => { // one list for whoever you are: in the lobby, and beside the game
+  const box = $('#moves'), knob = $('#movesbtn'), stage = $('#stage'), name = q => q.label ?? q.name; let drawn = {}, on = false;
+  const group = (title, list, attr, click) => { const f = document.createElement('fieldset'), l = document.createElement('legend'), d = document.createElement('div'); l.textContent = title; f.append(l, d); for (const q of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset[attr] = q.id; b.textContent = name(q); b.addEventListener('click', () => { click(q.id); b.blur(); }); d.append(b); } return f; };
+  const fill = (where, kit, ride, key, play, face) => { if (drawn[key] === (kit && kit.MOVES) && drawn[key + 'r'] === ride) return; drawn[key] = kit && kit.MOVES; drawn[key + 'r'] = ride; where.replaceChildren(); if (!kit) return; const list = kit.MOVES.filter(m => onFoot(m) !== ride); if (list.length) where.append(group('Moves', list, 'move', play)); if (kit.FACES?.length) where.append(group('Expressions', kit.FACES, 'face', face)); };
+  const mark = (where, m, f) => { for (const b of where.querySelectorAll('button')) { const v = String(b.dataset.move ? b.dataset.move === m : b.dataset.face === f); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); } };
+  const turn = v => { if (kind !== 'car' && cam !== 2 && Math.abs(s.v) < 0.3) { view.yaw = v; view.pitch = 0; view.rest = 0; } }; // to see your own face
+  return { get on() { return on; },
+    open(v = !on) { if (v && !bike.kit) return; if (v === on) return; on = v; box.hidden = !on; document.body.classList.toggle('choosing', on); if (!on) camera.clearViewOffset(); knob.setAttribute('aria-expanded', on); turn(on ? 2.65 : 0); this.show(); },
+    show() { if (mode === 'menu') { fill(stage, lobby.kit, lobby.riding, 'lobby', id => { lobby.play(id); this.show(); }, id => { lobby.feel(id); this.show(); }); stage.hidden = !lobby.kit; return mark(stage, lobby.act, lobby.mood); }
+      stage.hidden = true; if (knob.hidden !== !bike.kit) knob.hidden = !bike.kit; if (on && !bike.kit) this.open(false); if (!on) return; view.rest = Math.min(view.rest, 0); fill(box, bike.kit, kind !== 'walk', 'game', id => { if (s.move?.still || held || sights.on) return; if (s.move?.id === id && !s.move.auto) end(s); else begin(s, bike.kit, id); }, feel); mark(box, s.move?.id, mood); } };
+})();
 
 // ---- controls ----
 const keys = { left: false, right: false, gas: false, brake: false }, MAP = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brake', ArrowDown: 'brake', Space: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
@@ -180,10 +198,12 @@ const setRate = r => { rate = r; save({ rate }); for (const b of document.queryS
 let ticks = 0; function passTime(dt) { if (!RATES[rate]) return; hour += dt * RATES[rate]; if (hour >= 24) { hour -= 24; today++; } if (++ticks % 6 === 0) light(); showTime(); if (ticks % 1200 === 0) save({ hour, today }); }
 const openDial = on => { $('#dial').hidden = !on; $('#clock').setAttribute('aria-expanded', on); };
 const DO = { pause: () => openMenu(), time: () => { if (hour >= 23) today++; setTime(Math.floor(hour) + 1); toast(clockText(hour), 1100); }, clock: () => openDial($('#dial').hidden), act: () => { const o = homes.offer(s, kind === 'walk'); if (!o) return; o.use(); o.kind === 'switch' ? sound.tone([o.on ? 1500 : 1100], 0.012, 'square', 0.05) : sound.thud(o.kind === 'gate' ? 1.6 : 1); if (o.kind === 'gate' && o.on && kind !== 'walk') toast(touch ? 'Get off to go inside' : 'Press F to get off and go inside'); }, cam: () => { cam = (cam + 1) % 3; }, hop, reset: () => { toRoad(); if (kind === 'walk' && parked) { stand(); const [rx, rz] = right(s.h), p = newRide(s.x - rx * 1.2, s.z - rz * 1.2, s.h), me = s; s = p; stand(); s = me; leave(parked.kind, p); } }, horn: () => { if (paused) return; if (kind === 'walk') return DO.hi(); flock.scare(s.x, s.z, 38); sound.horn(kind !== 'kid'); social.answer(folk(), s, 14, { time: partOf(hour), clear }); },
-  cat: () => { if (paused || kind !== 'walk') return; if (held) { if (homes.inside) return toast('Put the cat down outside', 1600); putDown(); return sound.thud(0.3); } if (!close) return; held = close; carry(held.n, s, holder()); sound.meow(0.22, held.pitch); if (!names.of(coatOf(held)) && names.may) hint('cat', touch ? 'Tap Name it to give this cat a name.' : 'Press T to give this cat a name.'); },
+  jump: () => { if (!paused && !held && !sights.on && !s.move?.still && s.move?.id !== 'jump' && begin(s, bike.kit, 'jump')) sound.thud(0.25); }, crouch: () => { if (paused || held || sights.on) return; const id = kind === 'walk' ? 'crouch' : 'peek'; if (s.move?.id === id) end(s); else begin(s, bike.kit, id); }, moves: () => { if (!paused) moves.open(); },
+  cat: () => { if (paused || kind !== 'walk' || grab) return; if (held) { if (homes.inside) return toast('Put the cat down outside', 1600); putDown(); return sound.thud(0.3); } if (!close) return; grab = { c: close, left: begin(s, bike.kit, 'pick') ? 0.55 : 0 }; if (!grab.left) take(); },
   fire: () => shoot(),
   tag: () => { if (!paused && held && names.may) naming.ask(coatOf(held)); },
   hi: () => { if (paused || kind !== 'walk' || s.act) return; const a = greeting(folk(), s, Math.random, { time: partOf(hour) }); social.answer(folk(), s, a.high ? HEAR : 12, { time: partOf(hour), clear: homes.inside ? null : clear }); }, pace: () => { if (kind !== 'walk') return; pace = NEXT[pace]; save({ pace }); showPace(); } };
+let grab = null; function take() { const { c } = grab; grab = null; if (kind !== 'walk' || held || homes.inside || !awake(c.n) || Math.hypot(c.n.x - s.x, c.n.z - s.z) > 2) return; if (s.move?.id === 'pick') end(s); held = c; carry(held.n, s, holder()); sound.meow(0.22, held.pitch); if (!names.of(coatOf(held)) && names.may) hint('cat', touch ? 'Tap Name it to give this cat a name.' : 'Press T to give this cat a name.'); } // you bend down first
 const showPace = () => { const p = running ? 'run' : pace; if ($('#pace').dataset.pace === p) return; $('#pace').dataset.pace = p; $('#pace span').textContent = { walk: 'Walk', jog: 'Jog', run: 'Run' }[p]; }; showPace();
 const naming = makeNaming($, names, { say: t => toast(t, 1800), letGo() { for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); } });
 addEventListener('keydown', e => {
@@ -191,9 +211,11 @@ addEventListener('keydown', e => {
   if (e.key === 'Shift') { running = true; showPace(); }
   if (mode === 'menu') { if (e.target.closest?.('button,a')) return; const t = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.code]; if (t) { lobby.turn(...t); e.preventDefault(); } else if (e.key === '+' || e.key === '=') lobby.zoom(0.8); else if (e.key === '-') lobby.zoom(1.25); return; }
   if (e.code === 'Escape' && !$('#dial').hidden) return openDial(false);
+  if (e.code === 'Escape' && moves.on) return moves.open(false);
   if (document.body.classList.contains('menu')) { if (e.code === 'Escape' && mode !== 'menu') resume(); return; }
   if (e.code === 'KeyX') { if (!e.repeat) pressAim('key'); return; }
-  if (MAP[e.code]) { keys[MAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat) { if (e.code === 'KeyT') e.preventDefault(); DO[{ KeyE: 'act', KeyF: 'hop', KeyC: 'cam', KeyN: 'time', KeyR: 'reset', KeyH: 'horn', KeyQ: 'pace', KeyG: 'cat', KeyT: 'tag', Escape: 'pause', KeyP: 'pause' }[e.code]]?.(); }
+  if (/^Digit\d$/.test(e.code) && !e.repeat) { const f = bike.kit?.FACES?.[(+e.code[5] + 9) % 10]; if (f) feel(f.id); return; }
+  if (MAP[e.code]) { keys[MAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat) { if (e.code === 'KeyT') e.preventDefault(); DO[{ KeyE: 'act', KeyF: 'hop', KeyC: 'cam', KeyN: 'time', KeyR: 'reset', KeyH: 'horn', KeyQ: 'pace', KeyG: 'cat', KeyT: 'tag', KeyJ: 'jump', KeyZ: 'crouch', KeyM: 'moves', Escape: 'pause', KeyP: 'pause' }[e.code]]?.(); }
 });
 // The left thumb: a stick that starts where you touch. The view: drag it to look around. A gamepad does the same.
 const pad = $('#pad'), base = $('#stick'), knob = $('#knob'), REACH = 52, thumb = { id: null, x: 0, y: 0, s: stick(0, 0) }, view = { yaw: 0, pitch: 0, id: null, x: 0, y: 0, rest: 0 }, joy = { s: stick(0, 0), gas: 0, brake: 0, was: [] };
@@ -230,12 +252,17 @@ for (const b of document.querySelectorAll('[data-ride]')) b.addEventListener('cl
 for (const d of dials) { const r = d.querySelector('input'); let due = false; r.addEventListener('input', () => { if (!due) { due = true; requestAnimationFrame(() => { due = false; setTime(r.value / 60, false); }); } }); r.addEventListener('change', () => { setTime(r.value / 60); if (d.id === 'dial') r.blur(); }); }
 for (const b of document.querySelectorAll('[data-rate]')) b.addEventListener('click', () => { setRate(b.dataset.rate); if (b.closest('#hud')) b.blur(); }); setRate(rate);
 $('#road').addEventListener('click', () => { sound.start(); resume(); DO.reset(); }); $('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', openLobby);
-const showPerson = v => { $('#person').textContent = v ? 'Shown' : 'Hidden'; $('#person').setAttribute('aria-pressed', v); lobby.rider(v); }; $('#person').addEventListener('click', () => { save({ person: !(saved.person ?? true) }); showPerson(saved.person); }); showPerson(saved.person ?? true);
-const pick = k => { chosen = kind = k; save({ kind: k }); for (const b of document.querySelectorAll('[data-kind]')) b.setAttribute('aria-pressed', b.dataset.kind === k); document.body.classList.toggle('kid', k !== 'rt5'); document.body.classList.toggle('walk', k === 'walk'); showBest(); lobby.show(k, paint); };
-for (const b of document.querySelectorAll('[data-kind]')) b.addEventListener('click', () => pick(b.dataset.kind));
-for (const v in VIEWS) { const b = document.createElement('button'); b.dataset.view = v; b.textContent = { angle: 'Angle', front: 'Front', side: 'Side', back: 'Back', top: 'Top', rider: 'Seat' }[v]; b.addEventListener('click', () => lobby.view(v)); $('#angles').append(b); }
-lobby.onView = v => { for (const b of $('#angles').children) b.setAttribute('aria-pressed', b.dataset.view === v); }; $('#closer').addEventListener('click', () => lobby.zoom(0.72)); $('#further').addEventListener('click', () => lobby.zoom(1.4));
-const mute = $('#mute'), showMute = () => { mute.textContent = sound.on ? 'On' : 'Off'; mute.setAttribute('aria-pressed', sound.on); }; mute.addEventListener('click', () => { sound.set(!sound.on); save({ sound: sound.on }); showMute(); }); showMute();
+const pick = k => { // `kid` and `walk` are both the son: on the scooter, or on foot beside it
+  chosen = kind = k; save({ kind: k }); const son = k !== 'rt5', foot = k === 'walk' || !son && !!saved.foot; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', (b.dataset.who === 'son') === son); for (const b of document.querySelectorAll('[data-foot]')) b.setAttribute('aria-pressed', (b.dataset.foot === '1') === foot);
+  document.body.classList.toggle('kid', son); showBest(); lobby.show(k, paint); moves.show();
+}, pickWho = (son, foot) => { save({ foot }); pick(!son ? 'rt5' : foot ? 'walk' : 'kid'); };
+for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => pickWho(b.dataset.who === 'son', chosen === 'walk' || chosen === 'rt5' && !!saved.foot));
+for (const b of document.querySelectorAll('[data-foot]')) b.addEventListener('click', () => pickWho(chosen !== 'rt5', b.dataset.foot === '1'));
+for (const v in VIEWS) { const b = document.createElement('button'); b.dataset.view = v; b.textContent = { orbit: 'Orbit', front: 'Front', side: 'Side', top: 'Top' }[v]; b.addEventListener('click', () => lobby.view(v)); $('#angles').append(b); }
+lobby.onView = v => { for (const b of $('#angles').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.view === v); }; $('#closer').addEventListener('click', () => lobby.zoom(0.76)); $('#further').addEventListener('click', () => lobby.zoom(1.3));
+const mute = $('#mute'), showMute = () => { mute.querySelector('span').textContent = `Sound: ${sound.on ? 'ON' : 'OFF'}`; mute.setAttribute('aria-checked', sound.on); }; mute.addEventListener('click', () => { sound.set(!sound.on); save({ sound: sound.on }); showMute(); }); showMute();
+$('#timebtn').addEventListener('click', () => { const on = $('#time').classList.toggle('open'); $('#timebtn').setAttribute('aria-expanded', on); });
+let rated = 0, counted = 0; const badge = $('#badge span'); function overlay(ms) { counted++; if (ms - rated > 700) { if (rated) badge.textContent = `WebGL • ${Math.round(counted * 1000 / (ms - rated))} FPS`; rated = ms; counted = 0; } drawAxes($('#axes'), lobby.where); } // the frame rate is the real one
 PAINTS.forEach(([name, hex], i) => { const b = document.createElement('button'); b.style.setProperty('--c', hex); b.setAttribute('aria-label', name); b.title = name; b.addEventListener('click', () => { paint = i; lobby.paint(i); for (const b of Object.values(bikes)) b.setPaint(i); save({ paint: i }); showPaint(i); }); $('#paints').append(b); });
 const showPaint = i => [...$('#paints').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); showPaint(paint);
 
@@ -275,9 +302,10 @@ function look(dt, t) {
   if (sights.near > 0) { // in over your shoulder, and closer
     const k = sights.near, e = k * k * (3 - 2 * k); if (sights.on) scope.p.set(sights.eye.x, sights.eye.y, sights.eye.z), scope.d.set(Math.sin(sights.h) * Math.cos(sights.tilt), Math.sin(sights.tilt), -Math.cos(sights.h) * Math.cos(sights.tilt)); scope.q.copy(camera.quaternion); camera.position.lerp(scope.p, e); camera.up.set(0, 1, 0); aim.copy(camera.position).add(scope.d); camera.lookAt(aim); camera.quaternion.slerpQuaternions(scope.q, scope.r.copy(camera.quaternion), e); camera.fov = 2 / Math.PI * 180 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / (1 + (sights.zoom - 1) * e));
   }
+  if (moves.on) camera.setViewOffset(innerWidth, innerHeight, Math.min(182, innerWidth * 0.24), 0, innerWidth, innerHeight); // you stand beside the list
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(); cross.draw(sights, dt, camera, sights.target && (NAMES[sights.target.name] ?? sights.target.label) || '', sights.target?.n.stun ?? 0);
 }
-let edgeT = 0, hitT = 0;
+let edgeT = 0, hitT = 0, asked = false, stuck = false; // asked: you want to go somewhere; stuck: something is in the way
 function stand() { // on the ground, tipped the way it slopes
   const floor = homes.floor(s); if (floor !== null) { s.y = floor; s.climb = s.tilt = 0; return; }
   const [ax, az] = world.hill.slope(s.x, s.z), [fx, fz] = forward(s.h), [rx, rz] = right(s.h); s.y = world.hill.at(s.x, s.z); s.climb = Math.atan(ax * fx + az * fz); s.tilt = Math.atan(ax * rx + az * rz);
@@ -286,9 +314,10 @@ function roadway(dt) { if (Math.abs(s.v) > 0.3) for (const n of [...everybody.ma
 function sim(dt) {
   if (countdown > 0) { const was = Math.ceil(countdown); countdown -= dt; const now = Math.ceil(countdown); $('#timer b').textContent = now > 0 ? now : 'Go'; if (was !== now) sound.tone([now > 0 ? 440 : 880], 0.12, 'triangle', 0.2); }
   const go = countdown <= 0, near = roads.nearest(s.x, s.z, 40), surface = near && near.edge < 1.8 ? (near.road.k === 'track' ? 0.8 : 1) : 0.5;
-  const steady = sights.on && kind === 'walk', p = push(), foot = kind === 'walk' && p.much > 0 && go; if (steady) sights.walk(s, (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || p.x, (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0) || -p.y, dt); else if (foot) s.h = walkTowards(s.h, facing(), p, dt);
-  if (!steady) step(s, { gas: !go ? 0 : keys.gas ? 1 : foot ? p.much : joy.gas, brake: keys.brake ? 1 : joy.brake, steer: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (foot ? 0 : steering(p.x)) }, surface, dt, spec()); if (kind === 'car') { clearCar(s); roadway(dt); } else { solids.resolve(s, SPECS[kind].radius, kind === 'walk'); homes.resolve(s, SPECS[kind].radius, kind === 'walk'); } if (kind === 'walk') keepOff(s, parked, SPECS.walk.radius); if (homes.inside) s.v = Math.min(s.v, 1.5); stand();
-  if (s.hit > 2.5 && hitT <= 0) { sound.thud(s.hit); hitT = 0.4; } hitT -= dt; edgeT -= dt;
+  const held0 = s.move?.still, x0 = s.x, z0 = s.z, steady = sights.on && kind === 'walk', p = push(), foot = kind === 'walk' && p.much > 0 && go; if (steady) sights.walk(s, (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || p.x, (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0) || -p.y, dt); else if (foot) s.h = walkTowards(s.h, facing(), p, dt);
+  if (!steady) step(s, held0 ? { gas: 0, brake: s.v > 0.1 ? 1 : 0, steer: 0 } : { gas: !go ? 0 : keys.gas ? 1 : foot ? p.much : joy.gas, brake: keys.brake ? 1 : joy.brake, steer: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (foot ? 0 : steering(p.x)) }, surface, dt, spec()); if (kind === 'car') { clearCar(s); roadway(dt); } else { solids.resolve(s, SPECS[kind].radius, kind === 'walk'); homes.resolve(s, SPECS[kind].radius, kind === 'walk'); } if (kind === 'walk') keepOff(s, parked, SPECS.walk.radius); if (homes.inside) s.v = Math.min(s.v, 1.5); stand();
+  asked = go && !steady && !held0 && (foot || keys.gas || keys.brake || joy.gas > 0.1 || joy.brake > 0.1); stuck = kind === 'walk' && asked && Math.hypot(s.x - x0, s.z - z0) < 0.25 * dt;
+  if (s.hit > 2.5 && hitT <= 0) { sound.thud(s.hit); hitT = 0.4; if (s.hit > (kind === 'walk' ? 3.5 : 3) && !s.move?.still) begin(s, bike.kit, kind === 'walk' ? 'stumble' : 'crash', true); } hitT -= dt; edgeT -= dt;
   if (near && near.edge < 0) lastRoad = near;
   if (solids.inWater(s.x, s.z)) { toast('Splash! Back to the road.'); toRoad(); }
   if (keepToRoads(s, openRoads, zones) && edgeT <= 0) { toast('Stay near the road'); edgeT = 5; }
@@ -331,7 +360,7 @@ const tagOf = (n, name) => awake(n) ? name : `${name ? name + ', s' : 'S'}tunned
 let last = 0, acc = 0, n = 0, slow = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (ms - last) / 1000 || 0.016); last = ms; n++; if (toastLeft > 0 && (toastLeft -= dt) <= 0) $('#toast').classList.remove('on');
-  if (mode === 'menu') { sound.update(s, false); return lobby.render(dt); }
+  if (mode === 'menu') { sound.update(s, false); lobby.render(dt); return overlay(ms); }
   gamepad(dt); if (!paused) { acc += dt; while (acc >= 1 / 120 && !paused) { sim(1 / 120); acc -= 1 / 120; } hud(n); if (n % 2) drawMap();
     slow += ((dt > 1 / 42 ? 1 : 0) - slow) * 0.02; if (slow > 0.6 && easier.length) { easier.shift()(); slow = 0; } else if (slow > 0.6 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; size(); } } // drop resolution if the device struggles
   if (!paused) { passTime(dt); chat(dt); } const still = n => n.act?.stop && n.act.t > 0 && !homes.inside && !sidestep(n, s);
@@ -340,7 +369,8 @@ function frame(ms) {
     if (!p.body) continue; if (!awake(p.n)) p.n.v = 0; else if (!paused && town.step(p, hour, today, s, facing(), dt, homes.inside, roam) && !p.path) for (const o of everybody) if (o !== p && o.n) giveWay(p.n, o.n);
     const { root, mesh } = p.body, m = p.n ?? indoors(p, dt), d = m ? Math.hypot(m.x - camera.position.x, m.z - camera.position.z) : 1e9; root.visible = d < sight; if (p.bed && !m?.bed) getUp(p); if (!root.visible) { if (p.bed) p.bed.cover.visible = false; continue; } mesh.castShadow = d < sight * 0.3; if (p.n) m.y = homes.floor(m) ?? world.hill.at(m.x, m.z); m.bed ? sleep(p, m) : p.body.pose(m, paused || !awake(m) ? 0 : dt);
   }
-  creatures(paused ? 0 : dt); extras.step(paused ? 0 : dt, { hour, day: today, you: s, facing: facing(), camera, sight, indoors: homes.inside, night: lamps === 'night' ? 1 : 0, people: [s, ...everybody.filter(p => p.n).map(p => p.n)] }); aiming(paused ? 0 : dt); bike.pose(s, paused ? 0 : dt); if (held && bike.bones) cradle(bike.bones, holder()); shots(paused ? 0 : dt); sound.update(s, !paused, kind === 'rt5' || kind === 'car', kind === 'car' ? 0.6 : 1); if (beam.visible) beam.material.opacity = 0.28 + Math.sin(ms / 250) * 0.08;
+  const live = paused ? party > 0 ? dt : 0 : dt; if (party > 0) party -= dt; s.face = mood; if (live) { const w = kind === 'walk'; if (bike.kit) tickMove(s, bike.kit, dt, { moving: asked && !paused, back: !w && s.v < -0.1, wall: stuck && !paused, ride: !w, off: w && (sights.on || !!held || blaster.out > 0) }); if (grab && (grab.left -= dt) <= 0) take(); } moves.show();
+  creatures(paused ? 0 : dt); extras.step(paused ? 0 : dt, { hour, day: today, you: s, facing: facing(), camera, sight, indoors: homes.inside, night: lamps === 'night' ? 1 : 0, people: [s, ...everybody.filter(p => p.n).map(p => p.n)] }); aiming(paused ? 0 : dt); bike.pose(s, live); if (held && bike.bones) cradle(bike.bones, holder()); shots(paused ? 0 : dt); sound.update(s, !paused, kind === 'rt5' || kind === 'car', kind === 'car' ? 0.6 : 1); if (beam.visible) beam.material.opacity = 0.28 + Math.sin(ms / 250) * 0.08;
   homes.update(s, paused ? 0 : dt); world.particles.floating.visible = !homes.inside; look(dt, ms / 1000); world.update(s.x, s.z, camera, ms / 1000); const near = roads.nearest(s.x, s.z, 12); world.particles.update(s, dt, ms / 1000, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)), near, !paused && homes.room < 0);
   talk(paused ? [] : [{ n: s, tall: kind === 'walk' && small() ? 1.02 : 1.72 }, ...everybody.filter(p => p.body).map(p => p.m && homes.here === p.home.h ? { n: p.m, tall: p.m.bed ? 0.3 : p.body.tall } : { n: p.n, tall: p.body.tall }), ...extras.seen().filter(p => Math.hypot(p.n.x - s.x, p.n.z - s.z) < 26 && clear(p.n))], camera);
   nameTags((paused ? [] : homes.inside ? everybody.filter(p => p.m && (!p.m.bed || !awake(p.m)) && p.home.h === homes.here && Math.abs(p.m.y - s.y) < 1).map(p => ({ n: p.m, tall: p.m.bed ? 0.35 : p.body?.tall ?? 1.6, name: tagOf(p.m, NAMES[p.name]) })) : [...everybody.filter(p => p.n && p.body?.root.visible).map(p => ({ n: p.n, tall: p.body.tall, name: tagOf(p.n, NAMES[p.name]) })), ...extras.seen().map(p => ({ ...p, name: tagOf(p.n, p.name) })), ...[...extras.targets(), ...pets()].filter(t => t.wild && !awake(t.n)).map(t => ({ ...t, name: tagOf(t.n, t.pet ? t.label : '') })), ...cats.map((c, i) => ({ n: c.n, tall: 0.4, far: 9, name: c !== held && awake(c.n) && c.body?.root.visible ? names.of(CATS[i].coat) : '' }))]).filter(p => p.n !== sights.target?.n), camera, s, homes.inside ? undefined : clear);
@@ -351,5 +381,5 @@ const manReady = loadMan(); // starts now, awaited below
 // the lettering on the scooters is drawn with the web font, so give it a moment to arrive
 await manReady; loadNeighbour().then(() => { her.body = Object.assign(makeNeighbour(), { tall: 1.6 }); her.body.root.visible = false; scene.add(her.body.root); }).catch(() => console.warn('The neighbour could not come today.')).then(async () => { for (const p of passers) try { p.body = makeWalkerBody(await loadWalker(p), p.swing, p.pace || 1, p.long, p.name === 'knit' ? '' : p.swing, ['jeans', 'tracksuit', 'turban'].includes(p.name)); p.body.root.visible = false; scene.add(p.body.root); } catch { console.warn(`${p.name} could not come today.`); } }); // the game does not wait for her
 await Promise.race([Promise.allSettled(['800 90px', 'italic 800 90px', '600 44px'].map(f => document.fonts.load(`${f} "Barlow Condensed"`))), new Promise(r => setTimeout(r, 1800))]);
-pick(kind); document.body.classList.add('ready'); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
+pick(kind); lobby.portraits([...document.querySelectorAll('[data-who]')].map(b => [b.dataset.who, b.querySelector('canvas')])); document.body.classList.add('ready'); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
 if (import.meta.env.DEV) window.game = { flock, cats, extras, sights, aiming, aimOn, aimOff, aimedShot, look3: look, cross, facing, view, get parked() { return parked; }, everybody, blaster, laser, shoot, shots, cars, get kind() { return kind; }, get s() { return s; }, get mode() { return mode; }, get gate() { return gateNo; }, get clock() { return clock; }, gates, W, renderer, keys, ride, setTime, placeAt, sim, finish, solids, set cam(c) { cam = c; }, cam3: camera, setCam(h) { camH = h; }, fx, world, scene, lobby, pick, get bike() { return bike; }, get pal() { return her.n; }, town, flock, cats, names, DOit: DO, get held() { return held; }, get crows() { return crows; }, get hour() { return hour; }, social, DO, get pace() { return pace; }, get neighbour() { return her.body; }, passers, streets, ground, get kind() { return kind; }, get parked() { return parked; }, hop, pushing: push, look: view };

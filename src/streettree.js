@@ -23,7 +23,7 @@ export function streetTree(v, full = true) {
   const reach = y => { const t = (y - FOOT) / (v.tall - FOOT); if (v.round) return v.wide * Math.sqrt(Math.max(0.05, 1 - (1.9 * t - 0.85) ** 2)) * (0.86 + 0.2 * Math.sin(t * 9 + v.seed)); return v.wide * (0.72 + 0.17 * v.low * Math.exp(-(((t - 0.12) / 0.13) ** 2)) + 0.08 * Math.sin(t * 12 + v.seed)) * Math.min(1, Math.max(0.2, 1.06 - t) ** 0.6 * 1.9) * Math.min(1, 0.6 + t * 6); };
 
   // trunk, in short lengths so that the pale lichen patches show
-  const N = full ? 22 : 4, seg = full ? 9 : 4, girth = y => mix(0.062, 0.014, Math.min(1, y / v.tall)) + 0.025 * Math.exp(-y * 9);
+  const N = full ? 22 : 4, seg = full ? 9 : 4, girth = y => (v.stout ?? 1) * (mix(0.062, 0.014, Math.min(1, y / v.tall)) + 0.025 * Math.exp(-y * 9));
   const ring = y => { const [x, z] = lean(y); return Array.from({ length: seg }, (_, i) => { const a = i / seg * Math.PI * 2, r = girth(y) * (1 + 0.1 * Math.sin(i * 2.7 + y * 9)); return [x + Math.cos(a) * r, y, z + Math.sin(a) * r, Math.cos(a), Math.sin(a)]; }); };
   for (let k = 0; k < N; k++) { const y0 = v.tall * 0.95 * (k / N) ** 1.25, y1 = v.tall * 0.95 * ((k + 1) / N) ** 1.25, a = ring(y0), b = ring(y1); for (let i = 0; i < seg; i++) { const j = (i + 1) % seg, n = [a[i][3], 0, a[i][4]]; c.set('#6f6353').lerp(d.set(rnd() < 0.3 ? '#a3a08c' : '#4d4236'), rnd() * 0.75); tri([a[i], b[i], b[j]].map(p => p.slice(0, 3)), n, c, 0); tri([a[i], b[j], a[j]].map(p => p.slice(0, 3)), n, c, 0); } }
 
@@ -52,6 +52,7 @@ export function streetTree(v, full = true) {
 
   // two stakes leaning in a little, one crossbar at the top and one half way, and the strap round the trunk
   const post = (a, b, w, color) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), dir = B.clone().sub(A), q = new THREE.BoxGeometry(w, dir.length(), w * 0.62); q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir.normalize())); A.add(B).multiplyScalar(0.5); m.add(q, color, { x: A.x, y: A.y, z: A.z }); };
+  if (v.bare) { settle(); return done(); } // no stakes and no mulch: a grown tree
   if (v.round) { const foot = [0, 1, 2].map(i => i * 2.094 + 0.4), at = (i, r, y) => [Math.cos(foot[i % 3]) * r, y, Math.sin(foot[i % 3]) * r]; for (let i = 0; i < 3; i++) { post(at(i, 0.72, 0), at(i, 0.24, 2.05), 0.075, v.wood[0]); post(at(i, 0.27, 1.98), at(i + 1, 0.27, 1.98), 0.07, v.wood[1]); if (full) post(at(i, 0.47, 1.1), at(i + 1, 0.47, 1.1), 0.06, v.wood[1]); } settle(); return done(); }
   for (const s of [-1, 1]) post([s * 0.43, 0, 0.04 * s], [s * 0.355, 1.56, 0], 0.085, v.wood[0]);
   if (full) { post([-0.4, 1.47, 0.05], [0.4, 1.5, 0.05], 0.06, v.wood[1]); post([-0.42, 0.84, 0.045], [0.42, 0.86, 0.045], 0.055, v.wood[1]); const [x, z] = lean(1.45); m.cyl(x, 1.42, z + 0.012, 0.072, 0.072, 0.07, '#23211f', {}, 9); } else post([-0.4, 1.47, 0.05], [0.4, 1.5, 0.05], 0.07, v.wood[1]);

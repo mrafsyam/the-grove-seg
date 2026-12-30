@@ -5,7 +5,9 @@ import { strength } from './greet.js';
 import { WALK_SPEED } from './ride.js';
 import { makeMan } from './man.js';
 import { glance, runPose, strideLength, trail } from './run.js';
-import { makeKid, walk } from './youngrider.js';
+import { Blend, has } from './moves.js';
+import { manKit, seatedKit } from './manmoves.js';
+import { kick, kidKit, makeKid, walk } from './youngrider.js';
 import { setDetail, studioLight } from './kit.js';
 import { rt5 } from './rt5.js';
 import { kidScooter } from './kidscooter.js';
@@ -14,17 +16,17 @@ const UP = new THREE.Vector3(0, 1, 0), GRIP = new THREE.Vector3(0.325, 1.096, 0.
 const SEAT = { hips: new THREE.Vector3(0, 0.895, 0.07), lean: 0.24, feet: [-1, 1].map(k => new THREE.Vector3(k * 0.2, 0.5, -0.27)) };
 const KID = 0.35; // how finely the kid is sculpted here; the lobby uses 1
 const PLACE = { side: { kid: -1, man: 1 } };
-function onLegs(who, body, step, kid) { // you, off the scooter: standing, walking, jogging or running
-  const root = new THREE.Group(), feet = footShadows(kid ? 0.6 : 1), { bones, rig } = body; body.root.add(feet.root); root.add(body.root); let far = 0, much = 0, run = 0, t = 0, look = 0; const cloth = [0, 1, 2].map(() => ({ x: 0, v: 0 })), was = [], at = new THREE.Vector3();
-  return { root, person: body.root, bones, kind: 'walk', setPaint() {}, setSky() {}, setLight() {},
+function onLegs(who, body, step, kid, kit) { // you, off the scooter: standing, walking, jogging or running
+  const root = new THREE.Group(), feet = footShadows(kid ? 0.6 : 1), { bones, rig } = body; body.root.add(feet.root); root.add(body.root); let far = 0, much = 0, run = 0, t = 0, look = 0; const blend = kit && new Blend([...Object.values(bones).slice(0, kid ? 14 : undefined), body.mesh]); const cloth = [0, 1, 2].map(() => ({ x: 0, v: 0 })), was = [], at = new THREE.Vector3();
+  return { root, person: body.root, bones, kit, kind: 'walk', setPaint() {}, setSky() {}, setLight() {},
     pose(s, dt) {
       const v = Math.abs(s.v), ease = q => 1 - Math.exp(-dt * q); root.position.set(s.x, s.y, s.z); root.rotation.set(0, -s.h, -s.lean, 'YXZ'); t += dt; run += (runniness(v, WALK_SPEED) - run) * ease(7); much += (Math.min(1, v / (kid ? 2.2 : 2)) - much) * ease(10); look += ((s.steer ?? 0) * 0.3 + (run > 0.4 ? glance(t) : 0) - look) * ease(6);
       const k = Math.min(1, run * 2.2), r = Math.max(0, run * 2 - 1), pace = kid ? 0.45 + v * 0.36 : 0.75 + v * 0.36, long = Math.max(kid ? 0.87 : 1.37, pace + (strideLength(v, rig.leg) - pace) * k); far = (far + s.v * dt * TAU / long) % TAU;
-      step(far, much, 0); if (k > 0.001) runPose(rig, far, long, r, k * much, { side: PLACE.side[who], look }); else bones.head.rotation.y -= look; feet.update(body, root); if (rig.loose && dt > 0) ['shinL', 'shinR', 'hips'].forEach((n, i) => { body.root.worldToLocal(bones[n].localToWorld(at.set(0, i < 2 ? -0.3 : 0, 0))); const z = i < 2 ? at.z : at.y; rig.loose.value.setComponent(i, trail(cloth[i], was[i] === undefined ? 0 : (was[i] - z) / dt, dt)); was[i] = z; });
+      step(far, much, 0); if (k > 0.001) runPose(rig, far, long, r, k * much, { side: PLACE.side[who], look }); else bones.head.rotation.y -= look; if (kit) { const aim = !s.move && v < 0.1 && has(kit, s.stance) ? s.stance : undefined; if (s.move) kit.pose(body, s.move.id, s.move.t, 1); else if (aim) kit.pose(body, aim, t, 1); blend.step(s.move?.id ?? aim, dt); kit.wear?.(body, moodOf(s), dt); } feet.update(body, root); if (rig.loose && dt > 0) ['shinL', 'shinR', 'hips'].forEach((n, i) => { body.root.worldToLocal(bones[n].localToWorld(at.set(0, i < 2 ? -0.3 : 0, 0))); const z = i < 2 ? at.z : at.y; rig.loose.value.setComponent(i, trail(cloth[i], was[i] === undefined ? 0 : (was[i] - z) / dt, dt)); was[i] = z; });
       const g = strength(s.act); if (g > 0 && s.act.wave) wave(bones, 'R', g, t, s.act.high);
     } };
 }
-const TAU = Math.PI * 2, onFoot = () => { const kid = makeKid('stand', KID); return onLegs('kid', kid, (far, much, run) => walk(kid, far, much, 'stand', run), true); }, grownUp = () => { const man = makeMan(); return onLegs('man', man, man.walk, false); };
+const TAU = Math.PI * 2, onFoot = () => { const kid = makeKid('stand', KID); return onLegs('kid', kid, (far, much, run) => walk(kid, far, much, 'stand', run), true, kidKit); }, grownUp = () => { const man = makeMan(); return onLegs('man', man, man.walk, false, manKit); };
 // A soft dark patch under each foot that fades as the foot leaves the ground, so that you stand on the road and do not hover over it.
 let blot; function footShadows(size) {
   blot ??= (() => { const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + 0.5) / n * 2 - 1, (Math.floor(i / n) + 0.5) / n * 2 - 1); d[i * 4 + 3] = 255 * Math.max(0, 1 - r) ** 1.4; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
@@ -32,24 +34,26 @@ let blot; function footShadows(size) {
   return { root, update({ root: who, rig }) { who.updateWorldMatrix(true, true); for (const { s, m } of pair) { const b = rig.bones[rig.foot ? rig.foot + s : 'shin' + s]; if (rig.foot) p.set(0, 0, 0); else p.copy(rig.ankle(s)).sub(rig.J['shin' + s]); who.worldToLocal(b.localToWorld(p)); const up = Math.max(0, p.y - rig.ground); m.position.set(p.x, 0.012, p.z - 0.05 * size); m.material.opacity = 0.62 * Math.max(0, 1 - up / (0.16 * size)); m.scale.setScalar(1 + up * 1.5); m.visible = m.material.opacity > 0.01; } } };
 }
 
+const moodOf = s => s.move?.face ?? (s.act?.smile ? 'joy' : s.face); // what the face shows: the move's own look comes first
 export function makeWalker(who) { return who === 'adult' ? grownUp() : onFoot(); }
+export const tipped = (tip, [x, y, z, nose, over]) => { tip.position.set(x, y, z); tip.rotation.set(nose, 0, over); };
 export function makeScooter(kind, paint, renderer) {
   setDetail(0.5); let v; try { v = kind === 'kid' ? kidScooter() : rt5(); } finally { setDetail(1); } v.setPaint(paint); if (v.stand) v.stand.visible = false;
   const env = studioLight(renderer), person = new THREE.Group();
   for (const m of Object.values(v.mats)) if ('envMapIntensity' in m) { m.envMap = env; }
   v.root.traverse(o => { if (o.name === 'chrome' || o.name === 'dark') o.castShadow = false; });
-  v.body.add(person); let kid, man, beam, push = 0, far = 0;
-  if (kind === 'kid') { kid = makeKid('ride', KID); person.add(kid.root); }
+  (kind === 'kid' ? v.root : v.body).add(person); let blend, kid, man, beam, push = 0, far = 0;
+  if (kind === 'kid') { kid = makeKid('ride', KID); person.add(kid.root); blend = new Blend([...Object.values(kid.bones).slice(0, 14), v.tip]); }
   else { man = makeMan(); person.add(man.root); beam = new THREE.SpotLight('#fff1d6', 0, 70, 0.5, 0.65, 1.1); beam.position.set(0, 0.95, -1.2); beam.target.position.set(0, -0.2, -14); v.root.add(beam, beam.target); }
   const barsZ = v.bars.rotation.z;
-  return { root: v.root, person, kind, setPaint: v.setPaint,
+  return { root: v.root, person, kind, kit: kid ? kidKit : seatedKit, setPaint: v.setPaint,
     park(on) { person.visible = !on; if (v.stand) v.stand.visible = on; if (beam) beam.visible = !on; },
     setSky(t, k) { for (const m of Object.values(v.mats)) if ('envMapIntensity' in m) { m.envMap = t; m.envMapIntensity = k; } },
     setLight(time) { if (beam) beam.intensity = time === 'night' ? 70 : 0; },
     pose(s, dt) {
       v.root.position.set(s.x, s.y, s.z); v.root.rotation.set(s.climb, -s.h, s.tilt, 'YXZ'); v.body.rotation.z = -s.lean; v.body.rotation.x += ((kind === 'kid' ? 0 : s.braking ? 0.025 : -0.012 * s.throttle) - v.body.rotation.x) * Math.min(1, dt * 8);
       for (const [w, r] of v.wheels) w.rotation.x -= s.v * dt / r;
-      if (kind === 'kid') { v.bars.rotation.z = barsZ - s.steer * 0.12; v.truck.rotation.y = -s.steer * 0.12; push += ((s.throttle > 0.4 ? 1 : 0) - push) * Math.min(1, dt * 5); far += dt * (5 + Math.abs(s.v) * 0.4); const b = kid.bones, w = Math.sin(far); b.thighL.rotation.x = push * (w * 0.62 + 0.05); b.thighL.rotation.z = -push * 0.15; b.shinL.rotation.x = -push * Math.max(0, Math.cos(far)) * 0.9; b.thighR.rotation.x = push * 0.16; b.shinR.rotation.x = -push * 0.3; b.head.rotation.y = -s.steer * 0.25; }
-      else { const turn = v.bars.rotation.y = -s.steer * 0.5 / (1 + Math.abs(s.v) * 0.25); if (person.visible) man.sit({ ...SEAT, turn, lean: SEAT.lean + Math.min(0.1, Math.abs(s.v) * 0.004), look: -s.steer * 0.25, hands: [-1, 1].map(k => GRIP.clone().setX(k * GRIP.x).applyAxisAngle(UP, turn).add(v.bars.position)) }); v.mats.tail.emissiveIntensity = s.braking ? 2.4 : 0.7; }
+      if (kind === 'kid') { v.bars.rotation.z = barsZ - s.steer * 0.12; v.truck.rotation.y = -s.steer * 0.12; push += ((s.throttle > 0.4 ? 1 : 0) - push) * Math.min(1, dt * 5); far += dt * (5 + Math.abs(s.v) * 0.4); if (s.move) kidKit.pose(kid, s.move.id, s.move.t); else { kick(kid, far, push); kid.bones.head.rotation.y -= s.steer * 0.25; } tipped(v.tip, kid.bike); blend.step(s.move?.id, dt); person.rotation.z = -s.lean; kidKit.wear(kid, moodOf(s), dt); }
+      else { const turn = v.bars.rotation.y = -s.steer * 0.5 / (1 + Math.abs(s.v) * 0.25); if (person.visible) { seatedKit.wear(man, moodOf(s)); man.sit({ ...SEAT, turn, lean: SEAT.lean + Math.min(0.3, Math.max(0, s.v) ** 2 * 0.0011), look: -s.steer * 0.25, hands: [-1, 1].map(k => GRIP.clone().setX(k * GRIP.x).applyAxisAngle(UP, turn).add(v.bars.position)) }); } v.mats.tail.emissiveIntensity = s.braking ? 2.4 : 0.7; }
     } };
 }

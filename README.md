@@ -1,6 +1,6 @@
 # Ride Setia Eco Garden
 
-A browser game: pick a Cyclone RT5 maxi scooter or a three-wheeled kid scooter in the lobby, look round it in 3D, then ride around The Grove in Setia Eco Garden, Gelang Patah, Johor.
+A browser game: pick the father, on a Cyclone RT5 maxi scooter, or the son, on a three-wheeled kid scooter, then ride around The Grove in Setia Eco Garden, Gelang Patah, Johor.
 
 - **Free ride** anywhere inside The Grove, out through the guardhouse (the only entrance), and down Persiaran Laman Setia to Mercanto
 - **Timed loop**, 2.5 km from The Grove to Mercanto and back, with your best time saved in the browser
@@ -12,6 +12,8 @@ A browser game: pick a Cyclone RT5 maxi scooter or a three-wheeled kid scooter i
 - A delivery rider who now and then comes in through the guardhouse, stops in front of a house, sounds the horn and leaves; stand in the way and the rider waits a moment, then rides round you
 - At night, three werewolves with glowing eyes that hide behind trees and parked cars, dash from one to the next and run from people, and one ghost, who stands still on a tree, a street lamp or a roof, or in the air, and is somewhere else after 15 to 30 minutes
 - A stun blaster, on foot only: X or a click, the Laser button on a phone, RB on a gamepad. To aim, hold X, the right mouse button, the Laser button or the left trigger: the camera moves in over your shoulder, a crosshair and a thin beam show where the shot goes, and whoever you are on is framed with a name and distance. The mouse wheel zooms from 1.5 to 4 times. You can aim almost straight up, at the sky and the trees, and almost straight down, at a cat by your feet. Your hand is steadiest when you stand still. Every living thing that is hit cannot move for 60 seconds: neighbours, awake or in bed, players, the delivery rider, werewolves, cats, which topple over, and crows, which drop to the grass. Shots go through the ghost
+- The kid has ten moves on the scooter, ten on foot and ten expressions: M or the smiley button opens the list, J jumps, Z crouches, and 1 to 0 change the face. Some start by themselves: running beside the scooter to set off, leaning in at speed, falling over after a hard knock, sitting down for a rest, stumbling, climbing at a wall, bending down for a cat and cheering at the finish
+- The grown-up has 17 moves on foot and 11 expressions in the same list; the expressions also work on the scooter. He braces to aim, kneels when you stand still and zoom in to 3× or more, and leans in at speed
 - Three cameras; keyboard, touch and gamepad controls. On a gamepad, press the right stick to name the cat you hold
 
 Other roads are blocked off and other housing is only a backdrop.
@@ -55,7 +57,8 @@ npm run map:build && npm run map:review
 | `src/mound.js` | The raised main park: its height anywhere, its banks |
 | `src/particles.js` | Dust, grass clippings, puddle spray, tyre smoke, floating specks, falling leaves, fireflies |
 | `src/sculpt.js` | Turns soft shapes described by distance functions into smooth meshes |
-| `src/man.js`, `src/man/` | The grown-up: a CC0 model given bones by `tools/pack-man.py`, seated at the grips or walking |
+| `src/man.js`, `src/man/` | The grown-up: shaped by `tools/sculpt-man.mjs`, painted by `tools/paint-man.py`, seated at the grips or walking |
+| `src/manmoves.js` | His moves on foot, such as jumping, sniping and sleeping, and the face that goes with each. Checked by `tests/manmoves.test.js` |
 | `src/neighbour.js`, `src/company.js` | The neighbour who strolls near you: her looks and walk, and where she goes |
 | `src/day.js` | The clock: light, sun and lit windows for each hour |
 | `src/residents.js` | Who lives where, when they go out, work or sleep, and how they leave and come home |
@@ -71,7 +74,10 @@ npm run map:build && npm run map:review
 | `src/blaster.js`, `src/laser.js`, `src/blaster/` | The stun blaster: whom a shot meets and how long they are stunned; the blaster in your hand, the bolts and the sparks. Packed by `tools/pack-blaster.py`; checked by `tests/blaster.test.js` |
 | `src/person.js` | Shared by all: turns a packed model into a person with bones |
 | `tools/rig.py` | Shared by the newer packing scripts: reads a model, gives it bones, and draws eyes and other parts of a face on its picture |
-| `src/youngrider.js` | The kid, on the scooter or on foot, with bones for walking and pushing |
+| `src/youngrider.js` | The kid, on the scooter or on foot: the body, its bones, and how a pose finds them |
+| `src/kidmoves.js` | The kid's ten moves on the scooter and ten on foot, each a few points through time. Checked by `tests/kid.test.js` |
+| `src/kidface.js` | The kid's ten expressions: mouths, eyelids, brows and tears |
+| `src/moves.js` | Moves for everybody you can be: easing from one pose into the next, and which move starts by itself |
 | `src/input.js` | Thumb stick, looking around, gamepad feel |
 | `src/parked.js` | Getting off a scooter or out of a car, the scooter you leave behind, getting back on |
 | `src/crows.js` | The ten house crows of the main park: where they fly and sit, and what they look like |
@@ -98,7 +104,7 @@ npm run map:build && npm run map:review
 | `src/sky.js`, `src/sky/`, `src/skies.json` | HDRI skies, and the light they give |
 | `src/fx.js` | Soft shadows, ambient occlusion, planar reflection and the final picture |
 | `tools/pack-sky.py` | Packs .hdr skies into small images (needs numpy and Pillow) |
-| `src/lobby.js` | Scooter picker: turn, zoom and preset views |
+| `src/lobby.js`, `src/rifle.js`, `src/plaza.js`, `src/axes.js`, `src/menu.css` | The start screen: father (with a scoped rifle, for show only) and son posed live in a garden square that follows the game's clock, the views, the pictures on the two buttons, and the look of the panel |
 | `src/rt5.js`, `src/kidscooter.js` | The two detailed scooters |
 | `src/kit.js` | Curved panels, tubes and materials used by those models |
 | `src/scooter.js` | The scooter you ride: a lighter copy of the lobby model, animated |
@@ -117,7 +123,7 @@ Not affiliated with Cyclone, SP Setia or any school or business.
 
 ## Surfaces
 
-The grown-up is [Brazilian Man](https://mint.gg/free-3d-models/brazilian-man) by Mint, released as CC0. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
+The grown-up is made for this game. Only his hands are from [Brazilian Man](https://mint.gg/free-3d-models/brazilian-man) by Mint, released as CC0. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
 
 The other neighbours are from that library too, all CC0, given bones by `tools/pack-walkers.py` and `tools/pack-crowd.py`; the file names are listed at the top of those scripts. The newest four are Anime Woman Character, Teenage Girl Character, Woman in Maxi Dress and Girl in Dress; the eyes of the last two are drawn anew with `tools/rig.py`.
 
