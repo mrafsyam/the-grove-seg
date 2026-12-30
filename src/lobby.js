@@ -1,51 +1,48 @@
 // The start screen: father and son in the garden square. Drag to look round them, scroll or pinch to zoom, or pick a view.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { townMaterial, night } from './build.js';
+import { night } from './build.js';
 import { kidScooter } from './kidscooter.js';
 import { setDetail } from './kit.js';
 import { makeMan, wear } from './man.js';
 import { MOVES, manKit, poseMan } from './manmoves.js';
 import { Blend } from './moves.js';
-import { shapeOf } from './pieces.js';
-import { pictures } from './person.js';
 import { FLAT, makePlaza } from './plaza.js';
+import { holdRifle, makeRifle } from './rifle.js';
 import { rt5 } from './rt5.js';
 import { tipped } from './scooter.js';
 import { poseOf } from './kidmoves.js';
 import { kidKit, makeKid, strike } from './youngrider.js';
 
-const FOV = 27, V = (x, y, z) => new THREE.Vector3(x, y, z);
-const DAD = { at: [-0.42, 0, -0.12], turn: 2.08 }, SON = { at: [0.52, 0, 0.5], turn: 2.4 }, RT5 = { at: [-3.1, 0, 0.9], turn: 2.2 }; // where they are, and which way they face: 0 is away from you, a quarter turn is to the right
-const ALL = { at: V(0.1, 0.78, 0), half: 1.2, tall: 0.92 };
-export const VIEWS = { orbit: [0, 1.475], front: [0.5, 1.49], side: [-0.62, 1.5], top: [0, 0.5] }; // angle round them, angle down from straight above
-const hidden = t => ({ ...poseOf('ride', 'duck', t), hip: [0.035, 0.24 + 0.004 * Math.sin(t * 1.8), 0.17], turn: [-0.34, 0, -0.3], head: [0.22, -0.42 + 0.14 * Math.sin(t * 0.6), 0.16] }); // low behind the bar, looking out past his hand
+const FOV = 31, V = (x, y, z) => new THREE.Vector3(x, y, z);
+const DAD = { at: [-0.34, 0, -0.2], turn: 2.95 }, SON = { at: [0.46, 0, 0.42], turn: 2.35, size: 1.15 }, RT5 = { at: [-3.1, 0, 0.9], turn: 2.2 }; // where they are, and which way they face: 0 is away from you, a quarter turn is to the right
+const ALL = { at: V(0.13, 0.73, 0), half: 1.2, tall: 0.87 };
+export const VIEWS = { orbit: [0, 1.455], front: [0.5, 1.49], side: [-0.62, 1.5], top: [0, 0.5] }; // angle round them, angle down from straight above
+const hidden = t => ({ ...poseOf('ride', 'peek', 0), hip: [0.135, 0.215 + 0.004 * Math.sin(t * 1.8), 0.15], turn: [-0.3, 0.12, 0.04], head: [0.1, -0.2 + 0.16 * Math.sin(t * 0.6), 0.06], hl: [-0.026, 0.49, -0.135], hr: [0.03, 0.41, -0.15], fl: [-0.03, 0.1, 0.05, 0, 0.1], fr: [0.125, 0.044, 0.02, 0, -0.25], kl: [-0.35, 0.35, -1], kr: [0.6, 0.35, -1] }); // squatting behind the scooter, both hands round its pole
 const AIMING = new Set(['snipe', 'shoot']);
 
 export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 130), controls = new OrbitControls(camera, canvas), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; camera.layers.enable(FLAT);
   const plaza = makePlaza(scene, few), mats = []; let kind, paint = 0, on = false, view = 'orbit', sway = !calm, move = null, clock = 0, sky = [], act = null, mood, dad, son, afoot, bike, gun, glad = 0, again = false, frames = [];
-  const place = (o, { at, turn }) => { o.position.set(...at); o.rotation.y = -turn; scene.add(o); return o; }, shine = v => { const l = Object.values(v.mats).filter(m => 'envMapIntensity' in m); mats.push(...l); for (const m of l) [m.envMap, m.envMapIntensity] = [sky[0] ?? null, sky[1] ?? 1]; v.root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return v; };
+  const place = (o, { at, turn, size = 1 }) => { o.scale.setScalar(size); o.position.set(...at); o.rotation.y = -turn; scene.add(o); return o; }, shine = v => { const l = Object.values(v.mats).filter(m => 'envMapIntensity' in m); mats.push(...l); for (const m of l) [m.envMap, m.envMapIntensity] = [sky[0] ?? null, sky[1] ?? 1]; v.root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return v; };
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, rotateSpeed: 0.75, zoomSpeed: 0.8, maxPolarAngle: 1.53, minPolarAngle: 0.15, enablePan: false, enabled: false }); controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
   const setView = v => { view = v; api.onView?.(v); }; controls.addEventListener('start', () => { sway = false; move = null; setView('orbit'); });
 
   function people() { // made once, when his shape has arrived
     dad = makeMan(); place(dad.root, DAD); dad.root.traverse(o => { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }); dad.blend = new Blend(Object.values(dad.bones));
     const ride = son = shine(kidScooter()); place(ride.root, SON); son.kid = makeKid('ride', few ? 0.6 : 1); son.root.add(son.kid.root); son.blend = new Blend([...Object.values(son.kid.bones).slice(0, 14), son.tip]);
-    Promise.all([import('./blaster/blaster.js'), pictures({ map: new URL('./blaster/blaster.webp', import.meta.url).href })]).then(([m, pics]) => { gun = new THREE.Mesh(shapeOf(m.default).g, townMaterial(THREE.MeshStandardMaterial, { ...pics, roughness: 0.5, metalness: 0.2 })); gun.castShadow = gun.receiveShadow = true; dad.root.add(gun); again = true; }).catch(() => {});
+    gun = makeRifle(); dad.root.add(gun); const l = []; gun.traverse(o => o.material && l.push(o.material)); mats.push(...l); for (const m of l) [m.envMap, m.envMapIntensity] = [sky[0] ?? null, sky[1] ?? 1];
   }
-  function standing() { if (afoot) return afoot; const kid = makeKid('stand', few ? 0.6 : 1); afoot = { kid, blend: new Blend([...Object.values(kid.bones).slice(0, 14), kid.mesh]) }; place(kid.root, { at: [SON.at[0] - 0.3, 0, SON.at[2] + 0.2], turn: SON.turn + 0.35 }); return afoot; }
+  function standing() { if (afoot) return afoot; const kid = makeKid('stand', few ? 0.6 : 1); afoot = { kid, blend: new Blend([...Object.values(kid.bones).slice(0, 14), kid.mesh]) }; place(kid.root, { at: [SON.at[0] - 0.3, 0, SON.at[2] + 0.2], turn: SON.turn + 0.35, size: SON.size }); return afoot; }
   function scooter() { if (bike) return; setDetail(0.6); try { bike = shine(rt5()); } finally { setDetail(1); } bike.setPaint(paint); place(bike.root, RT5); }
-  const UP = V(0, 1, 0), Q = new THREE.Quaternion(), L = V(0, 0, 0), R = V(0, 0, 0);
   function animate(dt) {
     clock += dt; glad = Math.max(0, glad - dt); if (act) act.t = act.at ?? act.t + dt; const t = calm ? 0 : clock, his = kind === 'rt5', time = m => m.hold ? act.t : Math.min(m.len, act.t % (m.len + 0.7));
     const m = his && act && MOVES.find(q => q.id === act.id), id = m?.id ?? 'snipe'; poseMan(dad, id, m ? time(m) : t); wear((his && mood) || m?.face || (his && glad ? 'smug' : 'neutral'));
-    if (gun) gun.visible = AIMING.has(id); if (gun?.visible) aim(); dad.blend.step(id, dt);
-    const foot = kind === 'walk', k = !his && act && kidKit.MOVES.find(q => q.id === act.id && q.on === (foot ? 'foot' : 'ride')), face = (!his && mood) || k?.face || (!his && glad ? 'joy' : 'neutral');
+    if (gun) gun.visible = AIMING.has(id); if (gun?.visible) holdRifle(dad, gun, 1.1, 0.006 * Math.sin(t * 1.3)); dad.blend.step(id, dt);
+    const foot = kind === 'walk', k = !his && act && kidKit.MOVES.find(q => q.id === act.id && q.on === (foot ? 'foot' : 'ride')), face = (!his && mood) || k?.face || (!his && !glad ? 'neutral' : 'joy');
     son.kid.root.visible = !foot; if (afoot) afoot.kid.root.visible = foot; if (foot) { const a = standing(); kidKit.pose(a.kid, k ? k.id : 'crouch', k ? time(k) : t); a.blend.step(k?.id, dt); kidKit.wear(a.kid, face, dt); tipped(son.tip, [0, 0, 0, 0, 0]); }
     else { if (k) kidKit.pose(son.kid, k.id, time(k)); else strike(son.kid, hidden(t)); tipped(son.tip, son.kid.bike); son.blend.step(k?.id, dt); kidKit.wear(son.kid, face, dt); }
   }
-  function aim() { dad.root.updateWorldMatrix(true, true); dad.root.worldToLocal(dad.bones.gripR.getWorldPosition(R)); dad.root.worldToLocal(dad.bones.gripL.getWorldPosition(L)); dad.bones.armL.quaternion.premultiply(Q.setFromAxisAngle(UP, (L.x - R.x) / 0.5)); gun.scale.setScalar(0.6); gun.position.set(R.x, R.y, R.z); }
 
   const frame = () => { const wide = extent(), d = Math.min(8, wide / need); camera.fov = 360 / Math.PI * Math.atan(wide / d); camera.updateProjectionMatrix(); return d; }, extent = () => { const w = innerWidth, h = innerHeight, r = stage(); camera.aspect = w / h; camera.setViewOffset(w, h, w / 2 - (r.x + r.w / 2), h / 2 - (r.y + r.h / 2), w, h); return Math.max((r.w < w ? ALL.half : 1.22) * h / r.w, ALL.tall * h / r.h) * 1.1; }, need = Math.tan(FOV * Math.PI / 360);
   const spot = (a, b, d, at) => V(Math.sin(a) * Math.sin(b), Math.cos(b), Math.cos(a) * Math.sin(b)).multiplyScalar(d).add(at), look = v => { const d = frame(); if (v === 'bike') return [spot(-0.15, 1.36, d * 1.05, V(RT5.at[0], 0.68, RT5.at[2])), V(RT5.at[0], 0.68, RT5.at[2])]; const [a, b] = VIEWS[v], son = kind !== 'rt5', at = ALL.at.clone().add(son ? V(0.12, -0.06, 0.08) : V(-0.04, 0.02, 0)); return [spot(a, b, d * (son ? 0.93 : 1), at), at]; };

@@ -104,7 +104,7 @@ npm run map:build && npm run map:review
 | `src/sky.js`, `src/sky/`, `src/skies.json` | HDRI skies, and the light they give |
 | `src/fx.js` | Soft shadows, ambient occlusion, planar reflection and the final picture |
 | `tools/pack-sky.py` | Packs .hdr skies into small images (needs numpy and Pillow) |
-| `src/lobby.js`, `src/plaza.js`, `src/axes.js`, `src/menu.css` | The start screen: father and son posed live in a garden square that follows the game's clock, the views, the pictures on the two buttons, and the look of the panel |
+| `src/lobby.js`, `src/rifle.js`, `src/plaza.js`, `src/axes.js`, `src/menu.css` | The start screen: father (with a scoped rifle, for show only) and son posed live in a garden square that follows the game's clock, the views, the pictures on the two buttons, and the look of the panel |
 | `src/rt5.js`, `src/kidscooter.js` | The two detailed scooters |
 | `src/kit.js` | Curved panels, tubes and materials used by those models |
 | `src/scooter.js` | The scooter you ride: a lighter copy of the lobby model, animated |

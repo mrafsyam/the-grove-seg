@@ -131,7 +131,7 @@ function shots(dt) {
 }
 let pace = ON_FOOT[saved.pace] ? saved.pace : 'walk', running = false; // on foot: the pace you chose, and Shift held down
 const spec = () => kind === 'walk' ? ON_FOOT[running ? 'run' : pace] : SPECS[kind], folk = () => (homes.inside ? hosts() : everybody).filter(p => awake(p.n)), hosts = () => everybody.filter(p => p.m && !p.m.bed && p.home.h === homes.here && Math.abs(p.m.y - s.y) < 1).map(p => ({ name: p.name, n: p.m }));
-let mode = 'menu', paused = false, gateNo = 0, clock = 0, countdown = 0, cam = 0, hour = saved.hour ?? { dusk: 18.6, night: 20.5 }[saved.time] ?? 9, today = saved.today ?? 0, rate = RATES[saved.rate] === undefined ? 'normal' : saved.rate, lamps = 'day', s = newRide(0, 0, 0), lastRoad = null;
+let mode = 'menu', paused = false, gateNo = 0, clock = 0, countdown = 0, cam = 0, hour = saved.hour ?? { dusk: 18.6, night: 20.5 }[saved.time] ?? 14.4, today = saved.today ?? 0, rate = RATES[saved.rate] === undefined ? 'normal' : saved.rate, lamps = 'day', s = newRide(0, 0, 0), lastRoad = null;
 const fmt = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 let toastLeft = 0; const toast = (m, ms = 2200) => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); toastLeft = ms / 1000; }; // counted in frames you saw, so a slow start cannot swallow it
 const hint = (id, text) => { if (!saved.hints?.includes(id)) { save({ hints: [...(saved.hints ?? []), id] }); toast(text, 5200); return true; } }; // each one is shown once

@@ -11,7 +11,7 @@ A task is ticked only after it has been tested and is in the game.
 - [ ] Redesign the kid from Raf's pictures: red T-shirt, light grey shorts, sandals, swept hair, and a scooter to match (built and tested, not in the live game yet)
 - [ ] Ten moves on the scooter and ten on foot for the kid (built and tested, not in the live game yet)
 - [ ] Ten expressions for the kid (built and tested, not in the live game yet)
-- [ ] New start screen like Raf's picture: panel on the left with Father and Son, start, timed loop, time and sound; both of them live in 3D in a garden square (built and tested, not in the live game yet)
+- [ ] New start screen like Raf's picture: panel on the left with Father and Son, start, timed loop, time and sound; both of them live in 3D in a garden square, Father behind a scoped rifle and Son squatting at his scooter, at 2:24 pm (built and tested, not in the live game yet)
 
 ## Next
 
