@@ -5,7 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] Redo the postures on the start screen so that both follow Raf's picture exactly: Father low on his heel behind the rifle, Son in a deep squat with both hands on the pole
+Nothing open.
 
 ## Next
 
@@ -33,6 +33,7 @@ Nothing waiting.
 - [x] Sky, shadows, reflections, materials and other picture effects
 
 ### You
+- [x] Postures on the start screen redone from Raf's picture: Father low on his heel behind a scoped rifle, Son in a deep squat with both hands on the pole
 - [x] Redesign the grown-up: heavier build, new face, charcoal T-shirt, jeans, trainers, backpack, short dark hair
 - [x] His 20 poses, such as jump, happy, sleep, sniping, crouch, climb and swim
 - [x] His 10 facial expressions

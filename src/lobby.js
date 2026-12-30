@@ -8,18 +8,18 @@ import { makeMan, wear } from './man.js';
 import { MOVES, manKit, poseMan } from './manmoves.js';
 import { Blend } from './moves.js';
 import { FLAT, makePlaza } from './plaza.js';
-import { holdRifle, makeRifle } from './rifle.js';
+import { holdRifle, kneel, makeRifle } from './rifle.js';
 import { rt5 } from './rt5.js';
 import { tipped } from './scooter.js';
 import { poseOf } from './kidmoves.js';
 import { kidKit, makeKid, strike } from './youngrider.js';
 
 const FOV = 31, V = (x, y, z) => new THREE.Vector3(x, y, z);
-const DAD = { at: [-0.34, 0, -0.2], turn: 2.95 }, SON = { at: [0.46, 0, 0.42], turn: 2.35, size: 1.15 }, RT5 = { at: [-3.1, 0, 0.9], turn: 2.2 }; // where they are, and which way they face: 0 is away from you, a quarter turn is to the right
-const ALL = { at: V(0.13, 0.73, 0), half: 1.2, tall: 0.87 };
+const DAD = { at: [-0.36, 0, -0.1], turn: 3.15 }, SON = { at: [0.335, 0, 0.3], turn: 2.25, size: 1.15 }, RT5 = { at: [-3.1, 0, 0.9], turn: 2.2 }; // where they are, and which way they face: 0 is away from you, a quarter turn is to the right
+const ALL = { at: V(0.13, 0.675, 0), half: 1.2, tall: 0.845 };
 export const VIEWS = { orbit: [0, 1.455], front: [0.5, 1.49], side: [-0.62, 1.5], top: [0, 0.5] }; // angle round them, angle down from straight above
-const hidden = t => ({ ...poseOf('ride', 'peek', 0), hip: [0.135, 0.215 + 0.004 * Math.sin(t * 1.8), 0.15], turn: [-0.3, 0.12, 0.04], head: [0.1, -0.2 + 0.16 * Math.sin(t * 0.6), 0.06], hl: [-0.026, 0.49, -0.135], hr: [0.03, 0.41, -0.15], fl: [-0.03, 0.1, 0.05, 0, 0.1], fr: [0.125, 0.044, 0.02, 0, -0.25], kl: [-0.35, 0.35, -1], kr: [0.6, 0.35, -1] }); // squatting behind the scooter, both hands round its pole
-const AIMING = new Set(['snipe', 'shoot']);
+const hidden = t => ({ ...poseOf('ride', 'peek', 0), hip: [0.105, 0.14 + 0.004 * Math.sin(t * 1.8), 0.135], turn: [-0.36, -0.12, 0.06], head: [0.3, -0.24 + 0.14 * Math.sin(t * 0.6), 0.04], hl: [-0.03, 0.425, -0.14], hr: [0.03, 0.41, -0.14], el: [-0.9, -0.6, 0.2], er: [0.9, -0.8, 0.1], fl: [-0.03, 0.1, 0.06, 0, 0.2], fr: [0.15, 0.044, 0.03, 0, -0.4], kl: [-0.4, 1.6, -0.8], kr: [0.4, 1.6, -0.9] }); // squatting behind the scooter, both hands round its pole
+const AIMING = new Set(['wait', 'snipe', 'shoot']);
 
 export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 130), controls = new OrbitControls(camera, canvas), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; camera.layers.enable(FLAT);
@@ -37,8 +37,8 @@ export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
   function scooter() { if (bike) return; setDetail(0.6); try { bike = shine(rt5()); } finally { setDetail(1); } bike.setPaint(paint); place(bike.root, RT5); }
   function animate(dt) {
     clock += dt; glad = Math.max(0, glad - dt); if (act) act.t = act.at ?? act.t + dt; const t = calm ? 0 : clock, his = kind === 'rt5', time = m => m.hold ? act.t : Math.min(m.len, act.t % (m.len + 0.7));
-    const m = his && act && MOVES.find(q => q.id === act.id), id = m?.id ?? 'snipe'; poseMan(dad, id, m ? time(m) : t); wear((his && mood) || m?.face || (his && glad ? 'smug' : 'neutral'));
-    if (gun) gun.visible = AIMING.has(id); if (gun?.visible) holdRifle(dad, gun, 1.1, 0.006 * Math.sin(t * 1.3)); dad.blend.step(id, dt);
+    const m = his && act && MOVES.find(q => q.id === act.id), id = m?.id ?? 'wait'; if (m) poseMan(dad, id, time(m)); else { kneel(dad, t); dad.pack(true); } wear((his && mood) || m?.face || (his && glad ? 'smug' : 'neutral'));
+    if (gun) gun.visible = AIMING.has(id); if (gun?.visible) holdRifle(dad, gun, m ? 1.1 : 1.14, 0.006 * Math.sin(t * 1.3), m ? 0 : 0.09); dad.blend.step(id, dt);
     const foot = kind === 'walk', k = !his && act && kidKit.MOVES.find(q => q.id === act.id && q.on === (foot ? 'foot' : 'ride')), face = (!his && mood) || k?.face || (!his && !glad ? 'neutral' : 'joy');
     son.kid.root.visible = !foot; if (afoot) afoot.kid.root.visible = foot; if (foot) { const a = standing(); kidKit.pose(a.kid, k ? k.id : 'crouch', k ? time(k) : t); a.blend.step(k?.id, dt); kidKit.wear(a.kid, face, dt); tipped(son.tip, [0, 0, 0, 0, 0]); }
     else { if (k) kidKit.pose(son.kid, k.id, time(k)); else strike(son.kid, hidden(t)); tipped(son.tip, son.kid.bike); son.blend.step(k?.id, dt); kidKit.wear(son.kid, face, dt); }
