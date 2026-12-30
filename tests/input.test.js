@@ -1,0 +1,8 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { followRate, lookBy, steering, stick, walkTowards } from '../src/input.js'; const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
+test('the stick ignores a resting thumb and tops out at a full push', () => { assert.equal(stick(5, 3, 52).much, 0); const s = stick(300, 0, 52); near(s.x, 1); near(s.much, 1); const d = stick(-40, 40, 52); near(Math.hypot(d.x, d.y), d.much); });
+test('steering is gentle in the middle, full at the end, and even both ways', () => { assert.ok(steering(0.3) < 0.25); near(steering(1), 1); near(steering(-0.5), -steering(0.5)); });
+test('on foot you turn to where you push, as seen on the screen', () => { for (const [x, y, to] of [[0, -1, 0], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2], [0, 1, Math.PI]]) { let h = 0.2; for (let i = 0; i < 100; i++) h = walkTowards(h, 0.4, { x, y }, 1 / 60); near(Math.cos(h - 0.4 - to), 1); } });
+test('the camera follows you ahead and leaves you alone when you walk towards it', () => { near(followRate({ x: 0, y: -1 }), 1.3); near(followRate({ x: 0, y: 1 }), 0); });
+test('looking up and down stays within reason', () => { const o = { yaw: 0, pitch: 0 }; lookBy(o, 0, 9999, 0.01); assert.equal(o.pitch, 0.7); lookBy(o, 0, -99999, 0.01); assert.equal(o.pitch, -0.22); lookBy(o, 100000, 0, 0.01); assert.ok(Math.abs(o.yaw) <= Math.PI + 1e-9); });
+import { WALK, newRide, step } from '../src/ride.js';
+test('walking starts and stops promptly', () => { const s = newRide(0, 0, 0), go = (gas, t) => { for (let i = 0; i < t * 120; i++) step(s, { gas, brake: 0, steer: 0 }, 1, 1 / 120, WALK); return s.v; }; assert.ok(go(1, 0.8) > 1.7); assert.ok(go(1, 4) < 2.1); assert.equal(go(0, 0.5), 0); });

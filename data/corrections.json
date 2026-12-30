@@ -1,0 +1,292 @@
+{
+ "about": "Local corrections on top of OpenStreetMap. Coordinates are metres east and south of the Setia Eco Garden bus stop (1.4912712, 103.5852841).",
+ "remove": [
+  1429003593,
+  1429003595,
+  1429003592,
+  1429003594,
+  1429003596,
+  1429003597,
+  1429003598
+ ],
+ "names": {
+  "464854281": "Persiaran Laman Setia",
+  "557524115": "Persiaran Laman Setia",
+  "992444927": "Persiaran Laman Setia",
+  "992444928": "Persiaran Laman Setia",
+  "1252328322": "Persiaran Laman Setia",
+  "1252328325": "Persiaran Laman Setia",
+  "1252328326": "Persiaran Laman Setia",
+  "1300403061": "Persiaran Laman Setia",
+  "1300403062": "Persiaran Laman Setia",
+  "1300403064": "Persiaran Laman Setia"
+ },
+ "noHouses": [
+  1252328325,
+  1252328326,
+  1252328327,
+  1252328323,
+  1300403066,
+  1252328322
+ ],
+ "grove": {
+  "gate": {
+   "x": 175,
+   "z": -1050,
+   "h": 0
+  },
+  "start": {
+   "x": 162,
+   "z": -1085,
+   "h": 2.62
+  }
+ },
+ "ride": {
+  "about": "Rideable: anywhere inside The Grove's outline and Mercanto's outline, their entrance roads, and Persiaran Laman Setia between them. utamaBox is the short piece of Utama that leads from Mercanto back to the main road.",
+  "ways": [
+   1252328323,
+   1300403066,
+   1252328322,
+   1335855350,
+   1335855351,
+   1335855430,
+   1335855431,
+   1349217709,
+   1349217710,
+   1349217711,
+   1349217712,
+   1349217713,
+   1349217714,
+   1349217715,
+   1494974439,
+   1494974440,
+   1494974441,
+   1494974442,
+   1494974443
+  ],
+  "names": [
+   "Persiaran Laman Setia"
+  ],
+  "closed": [
+   1252328325,
+   1252328326
+  ],
+  "utamaBox": [
+   262,
+   -180,
+   445,
+   -100
+  ]
+ },
+ "mercanto": {
+  "about": "The commercial block beside Tenby. Lanes are from OpenStreetMap; the buildings and sign are guesses.",
+  "lanes": [
+   1335855350,
+   1335855351,
+   1335855430,
+   1335855431,
+   1349217709,
+   1349217710,
+   1349217711,
+   1349217712,
+   1349217713,
+   1349217714,
+   1349217715,
+   1494974439,
+   1494974440,
+   1494974441,
+   1494974442,
+   1494974443
+  ],
+  "sign": {
+   "x": 299,
+   "z": -242,
+   "h": 2.87
+  },
+  "turn": [
+   412,
+   -221
+  ],
+  "outline": [
+   [
+    298,
+    -262
+   ],
+   [
+    331,
+    -274
+   ],
+   [
+    389,
+    -292
+   ],
+   [
+    398,
+    -285
+   ],
+   [
+    428,
+    -186
+   ],
+   [
+    428,
+    -168
+   ],
+   [
+    371,
+    -163
+   ],
+   [
+    333,
+    -161
+   ],
+   [
+    318,
+    -198
+   ]
+  ],
+  "shops": {
+   "x": 373.3,
+   "z": -241.3,
+   "h": 2.808,
+   "n": 8
+  },
+  "cafes": [
+   {
+    "x": 329.5,
+    "z": -230,
+    "h": 2.808,
+    "w": 13,
+    "d": 22
+   },
+   {
+    "x": 342.1,
+    "z": -190.4,
+    "h": 2.808,
+    "w": 22,
+    "d": 18
+   }
+  ]
+ },
+ "hills": [
+  {
+   "about": "Forested hill east of The Grove, drawn on the map by someone who knows the area. top is its height in metres, judged from a photo.",
+   "top": 44,
+   "p": [
+    [
+     230,
+     -1455
+    ],
+    [
+     275,
+     -1442
+    ],
+    [
+     290,
+     -1441
+    ],
+    [
+     333,
+     -1439
+    ],
+    [
+     370,
+     -1424
+    ],
+    [
+     381,
+     -1406
+    ],
+    [
+     380,
+     -1372
+    ],
+    [
+     382,
+     -1343
+    ],
+    [
+     380,
+     -1320
+    ],
+    [
+     379,
+     -1287
+    ],
+    [
+     385,
+     -1273
+    ],
+    [
+     377,
+     -1262
+    ],
+    [
+     366,
+     -1256
+    ],
+    [
+     347,
+     -1250
+    ],
+    [
+     338,
+     -1240
+    ],
+    [
+     327,
+     -1244
+    ],
+    [
+     316,
+     -1258
+    ],
+    [
+     301,
+     -1283
+    ],
+    [
+     285,
+     -1289
+    ],
+    [
+     275,
+     -1324
+    ],
+    [
+     265,
+     -1334
+    ],
+    [
+     241,
+     -1355
+    ],
+    [
+     219,
+     -1367
+    ],
+    [
+     209,
+     -1387
+    ],
+    [
+     218,
+     -1416
+    ],
+    [
+     215,
+     -1446
+    ]
+   ]
+  }
+ ],
+ "grid": {
+  "about": "Reference grid used when people describe places by cell. Never move it: letters run west to east from x0, numbers north to south from z0, each cell is size metres. If the map grows, only raise cols or rows. Cells further north than row 1 are numbered 0, -1, -2 and so on: above says how many.",
+  "x0": -140,
+  "z0": -1480,
+  "size": 30,
+  "cols": 20,
+  "rows": 47,
+  "above": 5
+ }
+}

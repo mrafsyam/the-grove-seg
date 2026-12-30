@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Ride Setia Eco Garden map check</title>
+<meta name="claude:search" content="The full map used in the Ride Setia Eco Garden scooter game, covering Setia Eco Garden and nearby Gelang Patah roads. Zoom in, read street names, and mark what is wrong: move a place, fix a name, draw a missing road or building, then copy the list of corrections. Also: map review, map corrections tool.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600&display=swap">
+<style>
+:root{--teal:#143a3a;--paper:#f6f3ea;--yellow:#ffd23f;--red:#d6322a;color-scheme:light}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;height:100dvh;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) 350px;background:var(--teal);color:var(--paper);font:500 16px/1.45 Barlow,Arial,sans-serif}
+#stage{position:relative;overflow:hidden;background:#cfe0b8}#map{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+button,select,textarea{font:inherit}button{border:0;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;background:#f6f3ea22;color:inherit}button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+button[aria-pressed=true],.main{background:var(--yellow);color:#33290a;font-weight:600}
+aside{overflow:auto;padding:20px}h1{font:700 34px/1.02 "Barlow Condensed","Arial Narrow",Arial,sans-serif;margin:0 0 8px}h2{font-size:17px;margin:20px 0 8px}p{margin:0 0 12px}a{color:inherit}
+.row{display:flex;flex-wrap:wrap;gap:8px}#zoom{position:absolute;right:12px;top:12px;display:grid;gap:8px}#zoom button,#hint,#gm{background:var(--teal);color:var(--paper)}#zoom button{width:46px;font-size:22px;padding:0}
+#hint{position:absolute;left:12px;top:12px;border-radius:10px;padding:8px 14px;max-width:calc(100% - 84px)}#gm{position:absolute;left:12px;bottom:12px;border-radius:10px;padding:10px 14px}
+#key{display:grid;grid-template-columns:22px 1fr;gap:5px 10px;align-items:center;font-size:15px}#key i{height:14px;border-radius:3px}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:10px}#list li{background:#f6f3ea16;border-radius:12px;padding:12px;display:grid;gap:8px}#list li.on{background:#f6f3ea30}#list b{display:flex;gap:8px;align-items:center}#list b span{background:var(--red);color:#fff;border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:14px;flex:none}
+select,textarea{width:100%;border:0;border-radius:8px;padding:9px;background:var(--paper);color:#17302f;font-size:16px}textarea{resize:vertical;min-height:44px}#out{margin-top:10px;min-height:110px}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:55dvh minmax(0,1fr)}h1{font-size:28px}#hint{font-size:14px}}
+</style></head><body>
+<div id="stage"><canvas id="map" aria-label="Game map. Drag to move, pinch or scroll to zoom, tap to mark a mistake."></canvas><div id="hint" role="status">Loading map…</div><div id="zoom"><button id="in" aria-label="Zoom in">+</button><button id="outz" aria-label="Zoom out">−</button></div><a id="gm" href="https://www.google.com/maps" target="_blank" rel="noopener">Compare in Google Maps</a></div>
+<aside><h1>What's wrong on the map?</h1><p>Zoom in, tap the spot, and say what should be there. Then copy the list and paste it into our chat.</p>
+<div class="row" id="modes"><button data-m="pin" aria-pressed="true">Mark a spot</button><button data-m="line" aria-pressed="false">Draw a road or outline</button></div>
+<div class="row" id="drawing" hidden style="margin-top:8px"><button id="done" class="main">Finish drawing</button><button id="undo">Undo point</button></div>
+<div class="row" style="margin-top:8px"><button id="grid" aria-pressed="true">Grid</button></div><p style="margin:12px 0 0">You can also just tell me the cell, like “F7 is a playground”. Each cell is 30 m across and keeps its name when the map changes.</p>
+<h2>Your corrections</h2><p id="none">None yet. Tap the first thing that looks wrong.</p><ul id="list"></ul>
+<div class="row" style="margin-top:12px"><button id="copy" class="main" hidden>Copy corrections</button></div><textarea id="out" readonly hidden aria-label="Corrections as text"></textarea>
+<h2>Where each part comes from</h2><div id="key"><i style="background:#fff"></i>Rideable roads: OpenStreetMap and your screenshot<i style="background:#c4bfae"></i>Closed roads, blocked off<i style="background:#7c5cc4"></i>School: real position, simplified shape<i style="background:#6fb3c9"></i>Water: OpenStreetMap and the site plan<i style="background:#7fa566"></i>Hills: drawn by you<i style="background:#e0a08c"></i>Other houses: guessed, background only<i style="background:#35a39a"></i>The Grove: from the site plan<i style="background:#8a6f4e"></i>Basketball court and substations<i style="background:#e8b230"></i>Shops: real area, guessed units<i style="background:#d6322a"></i>Timed loop</div>
+<p style="margin-top:16px;font-size:14px">Roads and places © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p></aside>
+<script>{
+const $=s=>document.querySelector(s),cv=$('#map'),LAT=1.4912712,LON=103.5852841,KX=111320*Math.cos(LAT*Math.PI/180),KZ=110574;
+const geo=([x,z])=>[(LAT-z/KZ).toFixed(6),(LON+x/KX).toFixed(6)];
+const TYPES=['Missing road','Road should not be here','Wrong road name','Missing building or landmark','Wrong building here','Missing houses','Houses should not be here','Something else'];
+let W,P,v={x:0,z:0,k:.3},marks=[],draft=null,mode='pin',sel=-1;
+try{marks=(JSON.parse(localStorage.getItem('gp-map-marks'))||[]).filter(m=>Array.isArray(m.p)&&m.p.length)}catch{}
+const keep=()=>{try{localStorage.setItem('gp-map-marks',JSON.stringify(marks))}catch{}};
+const poly=(q,p)=>{q=q||new Path2D;p.forEach(([x,z],i)=>i?q.lineTo(x,z):q.moveTo(x,z));return q};
+const box=(q,x,z,h,w,d)=>{const c=Math.cos(h),s=Math.sin(h);[[-w,-d],[w,-d],[w,d],[-w,d]].forEach(([u,t],i)=>{const X=x+(u*c-t*s)/2,Z=z+(u*s+t*c)/2;i?q.lineTo(X,Z):q.moveTo(X,Z)});q.closePath()};
+const ROAD=[['track','#b08d5b',0],['lane','#a9adab',0],['street','#fff',1],['main','#ffe08a',3],['primary','#ffb84d',4]];
+function prep(){P={f:new Path2D,x:new Path2D,g:new Path2D,a:{},h:[0,1,2,3].map(()=>new Path2D),s:new Path2D,l:new Path2D,u:new Path2D,r:{}};
+ for(const k in W.areas){P.a[k]=new Path2D;W.areas[k].forEach(p=>poly(P.a[k],p))}
+ for(const h of W.houses)box(P.h[h[0]],h[1],h[2],h[3],h[4],h[5]);poly(P.f,W.outline);for(const b of W.gardens)box(P.g,b.x,b.z,b.h,b.w,b.d);for(const b of [...W.shops,...W.cafes])box(P.s,b.x,b.z,b.h,b.w,b.d);box(P.u,W.court.x,W.court.z,W.court.h,W.court.w,W.court.d);for(const b of W.substations)box(P.u,b.x,b.z,b.h,b.w,b.d);for(const b of W.landmarks)box(P.l,b.x,b.z,b.h,b.w,b.d);
+ for(const[k]of ROAD){P.r[k]={};for(const r of W.roads)if(r.s){if(r.k===k)poly(P.x,r.p)}else if(r.k===k)poly(P.r[k][r.w]=P.r[k][r.w]||new Path2D,r.p)}
+ P.names=[];const seen={};for(const r of W.roads){if(!r.n)continue;let L=0,b;for(let i=1;i<r.p.length;i++){const l=Math.hypot(r.p[i][0]-r.p[i-1][0],r.p[i][1]-r.p[i-1][1]);if(l>L){L=l;b=i}}
+  const[A,B]=[r.p[b-1],r.p[b]];let a=Math.atan2(B[1]-A[1],B[0]-A[0]);if(Math.abs(a)>Math.PI/2)a+=Math.PI;P.names.push({t:r.n,x:(A[0]+B[0])/2,z:(A[1]+B[1])/2,a,L,big:r.k==='primary'||r.k==='main'})}P.names.sort((a,b)=>b.big-a.big||b.L-a.L)}
+let grid=true;const cell=([x,z])=>{const G=W.grid,c=Math.floor((x-G.x0)/G.size),r=Math.floor((z-G.z0)/G.size);return c<0||r<-G.above||c>=G.cols||r>=G.rows?'':String.fromCharCode(65+c)+(r+1)};
+function drawGrid(g,w,h,v,unit){const G=W.grid,X=c=>(G.x0+c*G.size-v.x)*v.k+w/2,Y=r=>(G.z0+r*G.size-v.z)*v.k+h/2,s=G.size*v.k,small=s<38*unit;
+ g.setTransform(1,0,0,1,0,0);g.beginPath();for(let c=0;c<=G.cols;c++){g.moveTo(X(c),Y(-G.above));g.lineTo(X(c),Y(G.rows))}for(let r=-G.above;r<=G.rows;r++){g.moveTo(X(0),Y(r));g.lineTo(X(G.cols),Y(r))}g.strokeStyle=small?'#17302f40':'#17302f80';g.lineWidth=1.2*unit;g.stroke();if(small)return;
+ const f=Math.max(13*unit,Math.min(18*unit,s*.2));g.font=`600 ${f}px Barlow,Arial`;g.textAlign='left';g.textBaseline='top';g.strokeStyle='#fffdf4';g.lineWidth=3.5*unit;g.fillStyle='#17302f';
+ for(let c=0;c<G.cols;c++)for(let r=-G.above;r<G.rows;r++){const x=X(c)+3*unit,y=Y(r)+3*unit;if(x<-s||y<-s||x>w||y>h)continue;const t=String.fromCharCode(65+c)+(r+1);g.strokeText(t,x,y);g.fillText(t,x,y)}
+ g.textAlign='center';g.textBaseline='middle'}
+const PLACES=()=>[['Tenby International School',W.landmarks[0]],['The Grove entrance',W.grove],['Small park',{x:W.path[40][0],z:W.path[40][1]}],['Main park',{x:W.court.x,z:W.court.z-22}],['Mercanto',W.mercanto]];
+function paint(g,w,h,v,extra=true,unit=1){
+ g.setTransform(1,0,0,1,0,0);g.fillStyle='#cfe0b8';g.fillRect(0,0,w,h);g.setTransform(v.k,0,0,v.k,w/2-v.x*v.k,h/2-v.z*v.k);g.lineCap=g.lineJoin='round';
+ for(const[k,c]of[['bare','#dcc199'],['forest','#8fb87c'],['orchard','#aecb8b'],['park','#a5d784'],['shop','#eadfc4'],['water','#6fb3c9']]){g.fillStyle=c;g.fill(P.a[k])}
+ g.beginPath();W.path.forEach(q=>g.lineTo(q[0],q[1]));g.lineWidth=2;g.strokeStyle='#f3ecd8';g.stroke();
+ for(const o of W.hills){g.beginPath();o.p.forEach(q=>g.lineTo(q[0],q[1]));g.closePath();g.fillStyle='#7fa566';g.fill();g.lineWidth=2/v.k*unit;g.strokeStyle='#4d7a3c';g.stroke()}
+ for(const[k]of ROAD)for(const q in P.r[k]){g.lineWidth=+q+2/v.k*unit;g.strokeStyle='#7b8078';if(k!=='track')g.stroke(P.r[k][q])}
+ g.lineWidth=8;g.strokeStyle='#c4bfae';g.stroke(P.x);
+ for(const[k,c,e]of ROAD)for(const q in P.r[k]){g.lineWidth=+q+e;g.strokeStyle=c;g.stroke(P.r[k][q])}
+ ['#e0a08c','#b98a58','#9fb0b8','#35a39a'].forEach((c,i)=>{g.fillStyle=c;g.fill(P.h[i])});g.lineWidth=3;g.strokeStyle='#1d5b55';g.stroke(P.f);g.fillStyle='#8ecb6b';g.fill(P.g);g.fillStyle='#e8b230';g.fill(P.s);g.fillStyle='#8a6f4e';g.fill(P.u);g.fillStyle='#7c5cc4';g.fill(P.l);
+ g.strokeStyle='#d6322a';g.lineWidth=2.5/v.k*unit;g.setLineDash([9/v.k*unit,7/v.k*unit]);g.stroke(poly(0,W.route));g.setLineDash([]);
+ const at=(x,z)=>[(x-v.x)*v.k+w/2,(z-v.z)*v.k+h/2],used=[],fits=(x,y,r)=>x>-r&&y>-r&&x<w+r&&y<h+r&&!used.some(u=>Math.hypot(u[0]-x,u[1]-y)<u[2]+r)&&used.push([x,y,r]);
+ g.textAlign='center';g.textBaseline='middle';g.lineWidth=4*unit;g.strokeStyle='#fffdf4';
+ for(const[t,o]of PLACES()){const[x,y]=at(o.x,o.z);g.setTransform(1,0,0,1,x,y);g.font=`600 ${16*unit}px Barlow,Arial`;used.push([x,y,60*unit]);g.fillStyle='#3c2a78';g.beginPath();g.arc(0,0,6*unit,0,7);g.fill();g.strokeText(t,0,-18*unit);g.fillText(t,0,-18*unit)}
+ for(const n of P.names){const s=(n.big?15:13)*unit,short=n.t.replace(/^Jalan (Laman Setia |Prima |Bayu )?/,'');let t=n.big||v.k>.9*unit?n.t.replace(/^Jalan /,'Jln '):v.k>.42*unit?n.t.replace(/^Jalan (Laman Setia |Prima |Bayu )?/,''):'';if(!t)continue;if(!n.big&&n.L*v.k<t.length*s*.42)t=short;if(!n.big&&n.L*v.k<t.length*s*.42)continue;const[x,y]=at(n.x,n.z);g.font=`600 ${s}px Barlow,Arial`;if(!fits(x,y,Math.max(16*unit,t.length*s*.24)))continue;g.setTransform(Math.cos(n.a),Math.sin(n.a),-Math.sin(n.a),Math.cos(n.a),x,y);g.fillStyle='#1c2b2a';g.strokeText(t,0,0);g.fillText(t,0,0)}
+ if(grid)drawGrid(g,w,h,v,unit);
+ if(!extra)return;
+ const line=(p,on)=>{g.beginPath();p.forEach((q,i)=>{const[x,y]=at(...q);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle='#fff';g.lineWidth=9;g.stroke();g.strokeStyle=on?'#143a3a':'#d6322a';g.lineWidth=5;g.stroke();for(const q of p){const[x,y]=at(...q);g.beginPath();g.arc(x,y,5,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=3;g.stroke()}};
+ g.setTransform(dpr,0,0,dpr,0,0);const at2=at;g.save();
+ marks.forEach((m,i)=>{const s=1/dpr,q=m.p.map(p=>at2(...p).map(n=>n*s));if(q.length>1){g.beginPath();q.forEach((p,j)=>j?g.lineTo(...p):g.moveTo(...p));g.strokeStyle='#fff';g.lineWidth=8;g.stroke();g.strokeStyle='#d6322a';g.lineWidth=4;g.stroke()}g.beginPath();g.arc(...q[0],i===sel?17:14,0,7);g.fillStyle=i===sel?'#143a3a':'#d6322a';g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.fillStyle='#fff';g.font='600 15px Barlow,Arial';g.fillText(i+1,...q[0])});
+ if(draft){const q=draft.map(p=>at2(...p).map(n=>n/dpr));g.beginPath();q.forEach((p,j)=>j?g.lineTo(...p):g.moveTo(...p));g.strokeStyle='#d6322a';g.lineWidth=4;g.stroke();for(const p of q){g.beginPath();g.arc(...p,6,0,7);g.fillStyle='#fff';g.fill();g.stroke()}}g.restore()}
+let dpr=1,raf=0;const draw=()=>{raf||=requestAnimationFrame(()=>{raf=0;if(!W)return;dpr=Math.min(devicePixelRatio||1,2);const w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}paint(cv.getContext('2d'),w,h,{...v,k:v.k*dpr},true,dpr);const[a,b]=geo([v.x,v.z]);$('#gm').href=`https://www.google.com/maps/@?api=1&map_action=map&center=${a},${b}&zoom=${Math.max(14,Math.min(20,Math.round(17+Math.log2(v.k))))}&basemap=satellite`})};
+const spot=(X,Y)=>{const r=cv.getBoundingClientRect();return[v.x+(X-r.left-r.width/2)/v.k,v.z+(Y-r.top-r.height/2)/v.k].map(n=>Math.round(n*10)/10)};
+const zoom=(f,X,Y)=>{const r=cv.getBoundingClientRect();X??=r.left+r.width/2;Y??=r.top+r.height/2;const a=spot(X,Y);v.k=Math.max(.15,Math.min(9,v.k*f));const b=spot(X,Y);v.x+=a[0]-b[0];v.z+=a[1]-b[1];draw()};
+const say=t=>$('#hint').textContent=t,hint=()=>say(mode==='line'?'Tap along the road or outline, then Finish drawing':'Tap a spot to mark it. Zoom in to see cell and street names.');
+function text(){return'Map corrections for Ride Setia Eco Garden\n'+marks.map((m,i)=>`${i+1}. ${m.t}${m.n?': '+m.n:''}${cell(m.p[0])?' (cell '+[...new Set(m.p.map(cell).filter(Boolean))].join(', ')+')':''}\n   ${m.p.length>1?'line':'at'} ${m.p.map(p=>geo(p).join(',')).join(' ; ')}`).join('\n')}
+function list(){const ul=$('#list');ul.replaceChildren(...marks.map((m,i)=>{const li=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span'),pick=document.createElement('select'),n=document.createElement('textarea'),row=document.createElement('div'),go=document.createElement('button'),del=document.createElement('button');li.className=i===sel?'on':'';s.textContent=i+1;b.append(s,pick);pick.setAttribute('aria-label','What is wrong');pick.id='t'+i;for(const t of TYPES)pick.add(new Option(t,t,false,t===m.t));pick.onchange=()=>{m.t=pick.value;keep();sync()};n.id='n'+i;n.rows=1;n.value=m.n;n.placeholder='Name or details';n.setAttribute('aria-label','Name or details');n.oninput=()=>{m.n=n.value;keep();sync()};row.className='row';go.textContent='Show';go.onclick=()=>{sel=i;[v.x,v.z]=m.p[0];v.k=Math.max(v.k,1.2);list();draw()};del.textContent='Remove';del.onclick=()=>{marks.splice(i,1);sel=-1;keep();list();draw()};row.append(go,del);li.append(b,n,row);return li}));$('#none').hidden=!!marks.length;$('#copy').hidden=!marks.length;sync()}
+const sync=()=>{if(!W)return;$('#out').hidden=!marks.length;$('#out').value=text()};
+function add(p,t){marks.push({p,t,n:''});sel=marks.length-1;keep();list();draw();$('#n'+sel)?.scrollIntoView({block:'nearest'})}
+const pts=new Map;let moved=0,pinch=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1)moved=99;pinch=0};
+cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];pts.set(e.pointerId,n);if(pts.size===1){moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);if(moved>6){v.x-=(n[0]-o[0])/v.k;v.z-=(n[1]-o[1])/v.k;draw()}}else{const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(d/pinch,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch=d}};
+const up=e=>{if(!pts.delete(e.pointerId))return;pinch=0;if(e.type==='pointerup'&&!pts.size&&moved<=6&&W){const p=spot(e.clientX,e.clientY);if(mode==='line'){draft=[...draft||[],p];draw()}else add([p],TYPES.at(-1))}};cv.onpointerup=cv.onpointercancel=up;
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.0016),e.clientX,e.clientY)},{passive:false});
+$('#in').onclick=()=>zoom(1.6);$('#outz').onclick=()=>zoom(1/1.6);
+for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>{mode=b.dataset.m;draft=null;for(const o of document.querySelectorAll('[data-m]'))o.setAttribute('aria-pressed',o===b);$('#drawing').hidden=mode!=='line';hint();draw()};
+$('#grid').onclick=e=>{grid=!grid;e.currentTarget.setAttribute('aria-pressed',grid);draw()};
+$('#undo').onclick=()=>{draft?.pop();draw()};$('#done').onclick=()=>{if((draft?.length||0)<2)return say('Tap at least two points first');const p=draft;draft=null;add(p,TYPES[0]);hint()};
+$('#copy').onclick=async()=>{const b=$('#copy');try{await navigator.clipboard.writeText(text());b.textContent='Copied. Paste it in our chat.'}catch{$('#out').focus();$('#out').select();b.textContent='Select the text below and copy it'}setTimeout(()=>b.textContent='Copy corrections',3000)};
+const ro=new ResizeObserver(draw);ro.observe(cv);list();
+fetch('map.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{W=d;prep();list();v={x:85,z:-1225,k:Math.max(.6,Math.min(cv.clientWidth/480,cv.clientHeight/530))};hint();try{await document.fonts.load('600 14px Barlow')}catch{}draw();self.poster=(w,h,view,u)=>{const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h,view,false,u);return c.toDataURL('image/png')}}).catch(()=>say('The map did not load. Reload the page to try again.'));
+}</script></body></html>

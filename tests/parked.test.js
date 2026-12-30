@@ -1,0 +1,8 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { SPECS, Solids, newRide, step } from '../src/ride.js'; import { canMount, keepOff, slowEnough, stepOff } from '../src/parked.js';
+const R = SPECS.walk.radius;
+for (const kind of ['rt5', 'kid']) {
+  test(`${kind}: you step off to the left, clear of the scooter and within reach of it`, () => { const s = newRide(10, 20, 0.6), t = stepOff(s, kind, () => {}), p = { kind, x: 10, z: 20, y: 0, h: 0.6 }; assert.ok((t.x - 10) * Math.cos(0.6) + (t.z - 20) * Math.sin(0.6) < -0.5); assert.ok(canMount(t, p)); const x = t.x; keepOff(t, p, R); assert.equal(t.x, x); });
+  test(`${kind}: with a wall on the left you step off somewhere clear`, () => { const w = new Solids([{ x: -1.55, z: 0, h: 0, w: 2, d: 40 }], [], []), t = stepOff(newRide(0, 0, 0), kind, q => w.resolve(q, R, true)); assert.ok(t.x >= -0.55 + R - 1e-6); assert.ok(canMount(t, { kind, x: 0, z: 0, y: 0, h: 0 })); });
+  test(`${kind}: a parked scooter is solid on foot, and out of reach from upstairs or far off`, () => { const p = { kind, x: 0, z: -3, y: 0, h: 1.2 }, s = newRide(0.05, 0, 0); for (let i = 0; i < 600; i++) { step(s, { gas: 1, brake: 0, steer: 0 }, 1, 1 / 120, SPECS.walk); keepOff(s, p, R); assert.ok(Math.hypot(s.x, s.z + 3) >= R + 0.19); } const near = newRide(0.6, -3, 0); assert.ok(canMount(near, p)); near.y = 3.2; assert.ok(!canMount(near, p)); assert.ok(!canMount(newRide(0, 5, 0), p)); assert.ok(!canMount(near, null)); });
+}
+test('you cannot step off while moving', () => { const s = newRide(0, 0, 0); assert.ok(slowEnough(s)); s.v = 5; assert.ok(!slowEnough(s)); });

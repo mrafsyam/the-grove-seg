@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
+import { POSTURES, layDown, pickUp, posture, wakeUp } from '../src/sleep.js'; import { PEOPLE, makeWalkerBody } from '../src/walkers.js';
+test('the three postures are drawn at random, stay the same all night, and suit the arms', () => { const seen = {}; for (let n = 0; n < 60; n++) for (const p of ['melayu', 'uncle', 'saree']) { const q = posture(p, n); seen[q] = (seen[q] ?? 0) + 1; assert.equal(q, posture(p, n)); assert.notEqual(posture('aunty', n, ''), 'front'); assert.equal(posture('rider', n, 'L'), 'back'); } assert.deepEqual(Object.keys(seen).sort(), [...POSTURES].sort()); assert.ok(Math.min(...Object.values(seen)) > 35, JSON.stringify(seen)); });
+for (const p of PEOPLE.filter(p => p.name !== 'guard')) test(`${p.name} lies on the bed, under the blanket, and gets up again`, async () => {
+  const shape = (await (p.shape ? p.shape() : import(`../src/walkers/${p.name}.js`))).default, B = makeWalkerBody({ shape, mat: new THREE.MeshBasicMaterial() }, p.swing, p.pace || 1, p.long), at = { x: 0, z: 0, top: 3.7, head: { x: 0, z: -1 }, across: { x: 1, z: 0 }, half: 0.42 }, P = B.mesh.geometry.attributes.position, q = new THREE.Vector3(), whole = B.mesh.geometry.index.count;
+  for (const how of POSTURES) for (const s of [1, -1]) {
+    const c = layDown(B, how, at, { swing: p.swing, long: p.long, name: p.name, s }); B.root.updateMatrixWorld(true); const box = new THREE.Box3(), skull = new THREE.Vector3(0, 0.1, 0).applyMatrix4(B.bones.head.matrixWorld), used = new Set(B.mesh.geometry.index.array); for (const v of used) box.expandByPoint(B.mesh.localToWorld(B.mesh.applyBoneTransform(v, q.fromBufferAttribute(P, v))));
+    assert.ok(box.max.y - 3.7 < (how === 'side' ? 0.75 : 0.62), `${how} ${box.max.y - 3.7}`); assert.ok(box.max.z - box.min.z < 2 && box.max.z - box.min.z > 1.1, `${how} long ${box.max.z - box.min.z}`); assert.ok(Math.abs(skull.x) < 0.33 && Math.abs(skull.z) < 0.25 && skull.y > 3.72, `${how} head ${skull.toArray()}`);
+    c.geometry.computeBoundingBox(); assert.ok(c.geometry.boundingBox.max.y < 0.7 && !c.geometry.attributes.position.array.some(Number.isNaN)); wakeUp(B.bones, B.J); pickUp(B.mesh); assert.equal(B.mesh.geometry.index.count, whole); for (const k in B.bones) assert.equal(B.bones[k].rotation.x, 0);
+  }
+});

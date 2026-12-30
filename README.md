@@ -1,0 +1,138 @@
+# Ride Setia Eco Garden
+
+A browser game: pick a Cyclone RT5 maxi scooter or a three-wheeled kid scooter in the lobby, look round it in 3D, then ride around The Grove in Setia Eco Garden, Gelang Patah, Johor.
+
+- **Free ride** anywhere inside The Grove, out through the guardhouse (the only entrance), and down Persiaran Laman Setia to Mercanto
+- **Timed loop**, 2.5 km from The Grove to Mercanto and back, with your best time saved in the browser
+- A clock that runs from sunrise to night and that you can set, stop or speed up: the sky, lamps and windows follow it, and so do the neighbours, who each have a home and keep their own hours
+- Four cats you can pick up and name: the name is on the tag at the cat's collar, and everybody who plays sees it
+- Homes furnished in different ways: other sofas, living rooms and kitchens, in other colours and places, and each with its own curtains or blinds and its own colour of light
+- Every car in The Grove can be driven: F to get in and out. It stays where you leave it until the page is reloaded. At night its lamps are on while you drive
+- Basketball at the main park's court: a full game of four children and a grown-up from 5.30 to 7 pm, and from 7 am until then one or two of them now and then for half an hour. You may kick a loose ball
+- A delivery rider who now and then comes in through the guardhouse, stops in front of a house, sounds the horn and leaves; stand in the way and the rider waits a moment, then rides round you
+- At night, three werewolves with glowing eyes that hide behind trees and parked cars, dash from one to the next and run from people, and one ghost, who stands still on a tree, a street lamp or a roof, or in the air, and is somewhere else after 15 to 30 minutes
+- A stun blaster, on foot only: X or a click, the Laser button on a phone, RB on a gamepad. Whoever is hit cannot move for 60 seconds; shots go through the ghost
+- Three cameras; keyboard, touch and gamepad controls. On a gamepad, press the right stick to name the cat you hold
+
+Other roads are blocked off and other housing is only a backdrop.
+
+
+The finished game is in `built/`: serve that folder with any web server, for example `python3 -m http.server --directory built`, and open the address it prints. `docs/grid-map.png` is the map of The Grove with lettered squares, and `review/` is the page for checking the map.
+
+## Run it
+
+```
+npm install
+npm run dev      # play locally
+npm test         # handling, world, people, homes and route checks
+npm run deploy   # build and publish to Cloudflare (asks you to log in the first time)
+```
+
+## Correct the map
+
+Local fixes live in `data/corrections.json`: roads to add or remove, street names, parks, The Grove's fence and guardhouse, which roads are open, and Mercanto. After editing it:
+
+```
+npm run map:fetch   # only the first time, downloads the map
+npm run map:build && npm run map:review
+```
+
+`review/index.html` is a zoomable map for marking mistakes. Its grid (A1, B1, ...) is fixed to the ground, so a cell keeps its name when the map changes; `node tools/cell.mjs F7` gives a cell's position.
+
+## How it fits together
+
+| File | Job |
+|---|---|
+| `tools/build-world.mjs` | Turns map data into `data/world.json`: roads, houses, shops, trees, lamps, route |
+| `src/ride.js` | Scooter, car and walking handling, and collisions |
+| `src/world.js`, `src/models.js` | Ground, buildings, sky and light |
+| `src/surfaces.js` | Loads the scanned materials: colour, bumps and roughness |
+| `src/noise.js` | Procedural noise in the shaders: grass, dirt, tarmac, water, walls, leaves |
+| `src/maps.js` | Generated normal and roughness maps |
+| `src/streettree.js` | The Grove's young street trees, with stakes and mulch |
+| `data/grove.json` | The Grove from its site plan: home rows, streets, parks, canal, fence |
+| `src/park.js` | The small park: shelters, flower beds, bins, benches and bollards |
+| `src/mound.js` | The raised main park: its height anywhere, its banks |
+| `src/particles.js` | Dust, grass clippings, puddle spray, tyre smoke, floating specks, falling leaves, fireflies |
+| `src/sculpt.js` | Turns soft shapes described by distance functions into smooth meshes |
+| `src/man.js`, `src/man/` | The grown-up: a CC0 model given bones by `tools/pack-man.py`, seated at the grips or walking |
+| `src/neighbour.js`, `src/company.js` | The neighbour who strolls near you: her looks and walk, and where she goes |
+| `src/day.js` | The clock: light, sun and lit windows for each hour |
+| `src/residents.js` | Who lives where, when they go out, work or sleep, and how they leave and come home |
+| `src/sleep.js` | Asleep: the three postures, and the blanket that falls over them |
+| `src/gait.js` | The paces: walking, jogging (1.5 times as fast) and running (3 times); how people walk, and the wave |
+| `src/greet.js`, `src/bubbles.js` | Who smiles, waves, says hi or calls out to you, and the speech bubbles |
+| `src/faces.js`, `src/faces.webp` | Straight-on pictures of the crowd's faces, moved into a smile by `src/person.js`; made by `tools/pack-faces.py` from `tools/mouths.json` |
+| `src/walkers.js`, `src/passersby.js`, `src/crowd/`, `src/walkers/` | The 32 other neighbours: their bodies and walk, and the streets they follow |
+| `src/cars.js`, `src/carpark.js`, `src/cars/` | Which porches and kerbs have a car, and drawing them: detailed close by, light far off |
+| `src/drive.js`, `src/car.js` | Driving the cars of The Grove: getting in, where each one is left, corners and walls, and people stepping out of the way; the car you drive and its lamps. How it handles is `CAR` in `src/ride.js`; checked by `tests/drive.test.js` |
+| `src/blaster.js`, `src/laser.js`, `src/blaster/` | The stun blaster: whom a shot meets and how long they are stunned; the blaster in your hand, the bolts and the sparks. Packed by `tools/pack-blaster.py`; checked by `tests/blaster.test.js` |
+| `src/person.js` | Shared by all: turns a packed model into a person with bones |
+| `tools/rig.py` | Shared by the newer packing scripts: reads a model, gives it bones, and draws eyes and other parts of a face on its picture |
+| `src/youngrider.js` | The kid, on the scooter or on foot, with bones for walking and pushing |
+| `src/input.js` | Thumb stick, looking around, gamepad feel |
+| `src/parked.js` | Getting off a scooter or out of a car, the scooter you leave behind, getting back on |
+| `src/crows.js` | The ten house crows of the main park: where they fly and sit, and what they look like |
+| `src/cats.js`, `src/cats/` | The cats that wander about The Grove: CC0 models given bones by `tools/pack-cats.py` |
+| `src/catcare.js`, `src/collar.js` | Picking a cat up, carrying it and naming it; its collar and name tag |
+| `src/catnames.js` | Where the names are kept: the page's shared store when it runs as a Claude artifact, otherwise this device |
+| `src/nametags.js` | The faint names over the neighbours and the cats |
+| `src/run.js` | How you, the neighbours and the basketball players jog and run (all but the neighbour in `src/neighbour.js`): planted feet, push-off, heel kick, knee drive, and the arms and shoulders against them. Those whose arms do not swing, such as the sweeper with the broom, lean less |
+| `src/plans.js` | The three floor plans (Maple, Pine A, Pine B): rooms, walls, doors, stairs, furniture |
+| `src/homes.js` | Homes you can enter, built from those plans: gates, doors, stairs, light switches |
+| `src/fittings.js` | What stands in each home: sofa, living room and kitchen, their colours, and one of three ways to set out the living room. The same home always gets the same; checked by `tests/fittings.test.js` |
+| `src/pieces.js`, `src/house/` | The 44 pieces of furniture and kitchen things, packed by `tools/pack-house.py` and fetched when the first home opens |
+| `src/windows.js` | Curtains or blinds, how far they are drawn, and the colour and strength of the bulbs in each home. `src/build.js` draws them on the plain copies, `src/homes.js` hangs them as cloth in the homes you can enter; checked by `tests/windows.test.js` |
+| `src/court.js` | The basketball: who comes to the court and when, and the game itself, with passes, shots and rebounds; checked by `tests/court.test.js` |
+| `src/players.js`, `src/court/` | The players and the ball, packed by `tools/pack-court.py`. The four children share one body, with another face, skin, hair, vest and pair of shoes each |
+| `src/wolves.js` | The werewolves, from 8 pm to 5.30 am: what they hide behind, when they dash on, four times as fast as you walk and off the road where they can, how they flee, and when they howl |
+| `src/ghosts.js` | The ghost, from about 7.35 pm to 6 am: where she stands, and how she fades away or drifts to another place after 15 to 30 real minutes |
+| `src/delivery.js` | The delivery rider, from 8.30 am to 11 pm: the way in, the stop at a house, going round you if you stand in the way, and the way out |
+| `src/creatures.js`, `src/night/`, `src/rider/` | The bodies of the werewolves, the ghost and the delivery rider, and how they move; packed by `tools/pack-night.py`, `tools/pack-crowd.py` (the ghost) and `tools/pack-rider.py`. `tests/night.test.js` checks what they do |
+| `src/extras.js` | Puts the players, the delivery rider, the werewolves and the ghost into the game: loads them one by one after the start, and draws those near you |
+| `src/glow.js` | Subsurface scattering: sun through leaves and grass, soft light in skin |
+| `src/hills.js` | Forested hills, from outlines in `data/corrections.json` |
+| `src/scatter.js` | Grass, flowers and stones that the graphics card places by itself around the rider |
+| `src/sky.js`, `src/sky/`, `src/skies.json` | HDRI skies, and the light they give |
+| `src/fx.js` | Soft shadows, ambient occlusion, planar reflection and the final picture |
+| `tools/pack-sky.py` | Packs .hdr skies into small images (needs numpy and Pillow) |
+| `src/lobby.js` | Scooter picker: turn, zoom and preset views |
+| `src/rt5.js`, `src/kidscooter.js` | The two detailed scooters |
+| `src/kit.js` | Curved panels, tubes and materials used by those models |
+| `src/scooter.js` | The scooter you ride: a lighter copy of the lobby model, animated |
+| `src/main.js` | Controls, cameras, timed loop, map and menus |
+
+## What is real and what isn't
+
+- **From OpenStreetMap:** most roads, Mercanto's lanes, water, and Tenby's position.
+- **Drawn by eye from a satellite picture:** three short streets in The Grove, its parks and cleared land, and the line of its fence.
+- **Modelled on photos:** The Grove's houses and corner lots.
+- **From the developer's plans:** which rows are Maple, Pine A or Pine B, and their rooms: three bathrooms each, one downstairs and two upstairs, one of those in the master bedroom. Furniture is made up, and so is which homes have a gate to the tarred back lane.
+- **Guessed:** the guardhouse design, Mercanto's buildings and sign, other houses, shops, trees and lamps.
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL.
+Not affiliated with Cyclone, SP Setia or any school or business.
+
+## Surfaces
+
+The grown-up is [Brazilian Man](https://mint.gg/free-3d-models/brazilian-man) by Mint, released as CC0. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
+
+The other neighbours are from that library too, all CC0, given bones by `tools/pack-walkers.py` and `tools/pack-crowd.py`; the file names are listed at the top of those scripts. The newest four are Anime Woman Character, Teenage Girl Character, Woman in Maxi Dress and Girl in Dress; the eyes of the last two are drawn anew with `tools/rig.py`.
+
+The basketball players are Kid Basketball Player and Basketball Player Character, the werewolf is Werewolf Creature, the ghost is Ghost Woman in White Dress and the delivery rider is Delivery Rider on Scooter, all CC0 from [the same library](https://mint.gg/free-3d-models).
+
+The furniture and kitchen things are from there too, all CC0. Most homes have the Wicker Patio Sofa; the names of the others are listed at the top of `tools/pack-house.py`.
+
+The way people run was studied from Anime Boy Running Pose, from the same library. That model is not in the game.
+
+The stun blaster is [Sci-Fi Energy Blaster Pistol](https://mint.gg/free-3d-models/sci-fi-energy-blaster-pistol) from the same library, also CC0.
+
+The cars are CC0 models from the same library, packed by `tools/pack-cars.py`.
+
+The cats are from there too, all CC0: Abyssinian Cat, Bengal Cat, Tuxedo Cat and Calico Cat.
+
+Scanned materials, all released as CC0. From [Poly Haven](https://polyhaven.com): Asphalt Pit Lane (Dimitrios Savva), Concrete Floor 03 (Rob Tuytel, Matterfield), Red Dirt Mud 01 (Rob Tuytel), Painted Plaster Wall (Amal Kumar) and Grey Roof Tiles 02 (Rob Tuytel). From [ambientCG](https://ambientcg.com): Grass 004. Packed with `tools/pack-surfaces.py`.
+
+## Skies
+
+From [Poly Haven](https://polyhaven.com), released as CC0: Sunflowers (Sergej Majboroda, Jarod Guest) by day, chosen because it is closest to a humid Malaysian afternoon, Belfast Sunset at dusk and Qwantani Moon Noon at night, all in their Pure Sky versions.

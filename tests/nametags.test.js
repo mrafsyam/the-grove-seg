@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FAR, MOST, pickNamed, strengthAt } from '../src/nametags.js';
+import { NAMES } from '../src/residents.js';
+import { PEOPLE } from '../src/walkers.js';
+const at = (x, name = 'n' + x, act) => ({ n: { x, z: 0, act }, name }), you = { x: 0, z: 0 };
+test('everybody who walks about has a name', () => { for (const p of [...PEOPLE, { name: 'neighbour' }]) assert.ok(NAMES[p.name], p.name); });
+test('the nearest names show, not too many, and none from far away', () => { const r = pickNamed(Array.from({ length: 40 }, (_, i) => at(40 - i)), you); assert.equal(r.length, MOST); assert.equal(r[0].d, 1); assert.equal(pickNamed([at(FAR + 1)], you).length, 0); assert.equal(pickNamed([{ ...at(10), far: 9 }], you).length, 0); });
+test('no name through a house, over a speech bubble, or for a cat without one', () => { assert.equal(pickNamed([at(3)], you, () => false).length, 0); assert.equal(pickNamed([at(3, 'a', { say: 'Hi', t: 1 })], you).length, 0); assert.equal(pickNamed([at(3, '')], you).length, 0); });
+test('names are never solid and fade out', () => { assert.ok(strengthAt(1) < 0.8 && strengthAt(1) > 0.5); assert.ok(strengthAt(28) < strengthAt(15)); assert.equal(strengthAt(FAR), 0); });
