@@ -2,6 +2,7 @@
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { makePlay } from './play.mjs';
 
 export const VERSION = 1, ROOM = /^[a-z0-9]{8}$/, LONGEST = 14;
 const WORD = /^[a-z0-9]{1,12}$/, KINDS = new Set(['rt5', 'kid', 'walk', 'adult', 'car']), RATES = new Set(['stop', 'normal', 'fast']);
@@ -31,6 +32,7 @@ export function startServer({ port = 8080, host, origins = ['https://the-grove-s
   });
   const send = (ws, m) => { if (ws.readyState === 1 && ws.bufferedAmount < 65536) ws.send(typeof m === 'string' ? m : JSON.stringify(m)); }; // whoever cannot keep up misses a few
   const tell = (room, m, but) => { const text = JSON.stringify(m); for (const p of room.players.values()) if (p !== but) send(p.ws, text); };
+  const play = makePlay({ send, tell });
   wss.on('connection', ws => {
     let me = null, room = null, code = '', allowance = 40, last = Date.now(); ws.alive = true; const late = setTimeout(() => ws.close(1008, 'no hello'), 8000);
     const bye = why => { send(ws, { t: 'no', why }); ws.close(1008, why); };
@@ -40,17 +42,17 @@ export function startServer({ port = 8080, host, origins = ['https://the-grove-s
       let m; try { m = JSON.parse(data); } catch { return ws.close(1007); } if (!m || typeof m !== 'object') return ws.close(1007);
       if (!me) {
         if (m.t !== 'hi') return; clearTimeout(late); if (m.v !== VERSION) return bye('old'); if (typeof m.room !== 'string' || !ROOM.test(m.room)) return bye('bad');
-        code = m.room; room = rooms.get(code); if (!room) { if (rooms.size >= mostRooms) return bye('full'); rooms.set(code, room = { players: new Map(), time: null }); } if (room.players.size >= most) { room = null; return bye('full'); }
-        me = { id: nextId++, name: tidyName(m.name), ws, state: null, fresh: false }; send(ws, { t: 'in', id: me.id, who: [...room.players.values()].map(p => [p.id, p.name, p.state]), time: room.time && { ...room.time, ago: (now - room.time.at) / 1000, at: undefined } });
+        code = m.room; room = rooms.get(code); if (!room) { if (rooms.size >= mostRooms) return bye('full'); rooms.set(code, room = { players: new Map(), time: null, tag: null }); } if (room.players.size >= most) { room = null; return bye('full'); }
+        me = { id: nextId++, name: tidyName(m.name), ws, state: null, fresh: false }; send(ws, { t: 'in', id: me.id, who: [...room.players.values()].map(p => [p.id, p.name, p.state]), time: room.time && { ...room.time, ago: (now - room.time.at) / 1000, at: undefined }, ...play.news(room) });
         tell(room, { t: 'come', id: me.id, name: me.name }); room.players.set(me.id, me); log(`in: ${room.players.size} in a room, ${rooms.size} rooms`); return;
       }
       if (m.t === 'me') { const s = m.s === null ? null : checked(m.s); if (m.s !== null && !s) return; me.state = s; me.fresh = true; }
-      else if (m.t === 'time') { const q = time(m); if (q) { room.time = { ...q, at: now }; tell(room, { t: 'time', ...q, by: me.id }, me); } }
+      else if (m.t === 'time') { const q = time(m); if (q) { room.time = { ...q, at: now }; tell(room, { t: 'time', ...q, by: me.id }, me); } } else play.hear(me, room, m);
     });
     ws.on('close', () => { clearTimeout(late); if (!me || !room) return; room.players.delete(me.id); if (!room.players.size) rooms.delete(code); else tell(room, { t: 'go', id: me.id }); log(`out: ${rooms.size} rooms`); });
   });
   // Ten times a second, everybody hears where the others who moved are
-  const ticking = setInterval(() => { for (const room of rooms.values()) { const news = [...room.players.values()].filter(p => p.fresh); if (!news.length) continue; for (const p of news) p.fresh = false; for (const p of room.players.values()) { const others = news.filter(q => q !== p); if (others.length) send(p.ws, { t: 's', p: others.map(q => [q.id, q.state]) }); } } }, beat);
+  const ticking = setInterval(() => { for (const room of rooms.values()) { play.step(room); const news = [...room.players.values()].filter(p => p.fresh); if (!news.length) continue; for (const p of news) p.fresh = false; for (const p of room.players.values()) { const others = news.filter(q => q !== p); if (others.length) send(p.ws, { t: 's', p: others.map(q => [q.id, q.state]) }); } } }, beat);
   const checking = setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, quiet);
   return new Promise((yes, no) => { http.once('error', no); http.listen(port, host, () => yes({ port: http.address().port, rooms, stop: () => new Promise(done => { clearInterval(ticking); clearInterval(checking); for (const ws of wss.clients) ws.terminate(); http.close(done); }) })); });
 }
