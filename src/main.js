@@ -115,6 +115,7 @@ const fit = e => { homes.camera(head.set(s.x, s.y + tall() * 0.93, s.z), fitted.
 function aiming(dt) {
   if (press && !sights.on && dt && (press.t += dt) > 0.17 && !aimOn()) press = null; if (sights.on && (kind !== 'walk' || held || mode === 'menu')) { press = null; aimOff(); }
   const now = sights.step(dt, s, { tall: tall(), thin: innerHeight > innerWidth, first: cam === 2, fit: homes.room >= 0 ? fit : undefined }, sights.on ? targets() : [], sights.on ? open() : null, range()); if (now && awake(now.n)) sound.tone([1250], 0.02, 'sine', 0.045); if (sights.on) { camH = s.h = sights.h; view.yaw = 0; blaster.out = Math.max(blaster.out, 0.6); const e = sights.end, y = s.y + tall() * 0.82; blaster.pitch = Math.atan2(e.y - y, Math.hypot(e.x - s.x, e.z - s.z) || 1); }
+  s.stance = sights.on ? sights.zoom >= 3 ? 'snipe' : 'shoot' : undefined; // the grown-up stands braced, and kneels when zoomed in close
   if (document.body.classList.contains('aiming') !== sights.on) { document.body.classList.toggle('aiming', sights.on); $('#fire span').textContent = sights.on && touch ? 'Let go to shoot' : 'Laser'; }
 }
 function shoot(from = null, dir = null, only = false) { // from, dir: the line of sight through the place you clicked. only: not unless somebody stands there
@@ -126,7 +127,7 @@ function shoot(from = null, dir = null, only = false) { // from, dir: the line o
 }
 function shots(dt) {
   if (dt) { const { hits, awake: up } = blaster.step(dt); for (const h of hits) { laser.flash(h, h.target ? 0.65 : 0.35, h.target ? 0.22 : 0.12); if (h.target) cross.hit(); if (h.target) sound.crackle(Math.min(1, 9 / Math.max(3, Math.hypot(h.x - camera.position.x, h.z - camera.position.z)))); } for (const t of up) if (t.pet && t.shown()) sound.meow(0.2, 0.9); else if (!t.wild) t.n.act = { t: 0, len: 2.8, say: ['Huh? What happened?', 'Aduh, my head…', 'Eh? Where was I?', 'Alamak!'][Math.floor(Math.random() * 4)] }; }
-  const on = kind === 'walk' && !held && blaster.out > 0; if (on || laser.out > 0.005) laser.hold(on, bike.bones && kind === 'walk' ? bike : { bones: { armR: {}, foreR: {}, armL: {}, foreL: {} } }, s, small(), blaster.pitch, dt, camera, cam === 2 || kind !== 'walk'); laser.sight(sights.end, sights.on ? sights.near : 0, sights.eye); laser.draw(blaster, dt, camera, sight);
+  const posing = kind === 'walk' && !held && !(blaster.out > 0) && ['shoot', 'snipe'].includes(s.move?.id); if (posing) laser.load(); const on = posing || kind === 'walk' && !held && blaster.out > 0; if (on || laser.out > 0.005) laser.hold(on, bike.bones && kind === 'walk' ? bike : { bones: { armR: {}, foreR: {}, armL: {}, foreL: {} } }, s, small(), posing ? 0 : blaster.pitch, dt, camera, cam === 2 || kind !== 'walk'); laser.sight(sights.end, sights.on ? sights.near : 0, sights.eye); laser.draw(blaster, dt, camera, sight);
 }
 let pace = ON_FOOT[saved.pace] ? saved.pace : 'walk', running = false; // on foot: the pace you chose, and Shift held down
 const spec = () => kind === 'walk' ? ON_FOOT[running ? 'run' : pace] : SPECS[kind], folk = () => (homes.inside ? hosts() : everybody).filter(p => awake(p.n)), hosts = () => everybody.filter(p => p.m && !p.m.bed && p.home.h === homes.here && Math.abs(p.m.y - s.y) < 1).map(p => ({ name: p.name, n: p.m }));
