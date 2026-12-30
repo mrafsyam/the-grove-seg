@@ -5,7 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] **1. Better aiming for the gun**: aim view with zoom, crosshair, clear picture while aiming
+Nothing open.
 
 ## Next
 
@@ -40,6 +40,7 @@ Nothing waiting.
 - [x] Better controls and screen layout
 - [x] Drive every car in The Grove
 - [x] Laser gun that stuns for 1 minute, with red bolts
+- [x] Better aiming for the gun: view over the shoulder, zoom, crosshair, frame round the target
 
 ### People, animals, creatures
 - [x] Neighbours with Malaysian clothes, names above their heads, homes and daily routines (free-to-use models stand in for the Sketchfab ones)

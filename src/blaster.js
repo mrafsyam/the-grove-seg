@@ -15,7 +15,7 @@ export function under(from, dir, s, list, clear = () => true) {
 }
 // Where a shot that meets nobody ends: at a wall, at the ground, or far away
 export function farEnd(from, h, clear, { slope = 0, reach = REACH, floor = () => -1e9 } = {}) {
-  const [fx, fz] = forward(h); let d = 1.5; for (; d < reach; d += 0.75) { const p = { x: from.x + fx * d, z: from.z + fz * d }; if (from.y + slope * d < floor(p.x, p.z) + 0.03 || !clear(p)) return { ...p, y: from.y + slope * d, wall: true }; } return { x: from.x + fx * d, y: from.y + slope * d, z: from.z + fz * d, wall: false };
+  const [fx, fz] = forward(h); let d = 1.5; for (; d < reach; d += 0.75) { const p = { x: from.x + fx * d, z: from.z + fz * d }; if (from.y + slope * d < floor(p.x, p.z) + 0.03 || !clear(p)) { let a = d - 0.75, b = d; for (let i = 0; i < 6; i++) { const m = (a + b) / 2, q = { x: from.x + fx * m, z: from.z + fz * m }; from.y + slope * m < floor(q.x, q.z) + 0.03 || !clear(q) ? b = m : a = m; } return { x: from.x + fx * b, y: from.y + slope * b, z: from.z + fz * b, wall: true }; } } return { x: from.x + fx * d, y: from.y + slope * d, z: from.z + fz * d, wall: false };
 }
 export class Blaster {
   constructor() { this.bolts = []; this.asleep = new Map(); this.wait = 0; this.out = 0; this.pitch = 0; } // asleep: n -> who; out: seconds until it is put away

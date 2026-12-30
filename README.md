@@ -11,7 +11,7 @@ A browser game: pick a Cyclone RT5 maxi scooter or a three-wheeled kid scooter i
 - Basketball at the main park's court: a full game of four children and a grown-up from 5.30 to 7 pm, and from 7 am until then one or two of them now and then for half an hour. You may kick a loose ball
 - A delivery rider who now and then comes in through the guardhouse, stops in front of a house, sounds the horn and leaves; stand in the way and the rider waits a moment, then rides round you
 - At night, three werewolves with glowing eyes that hide behind trees and parked cars, dash from one to the next and run from people, and one ghost, who stands still on a tree, a street lamp or a roof, or in the air, and is somewhere else after 15 to 30 minutes
-- A stun blaster, on foot only: X or a click, the Laser button on a phone, RB on a gamepad. Whoever is hit cannot move for 60 seconds; shots go through the ghost
+- A stun blaster, on foot only: X or a click, the Laser button on a phone, RB on a gamepad. To aim, hold X, the right mouse button, the Laser button or the left trigger: the camera moves in over your shoulder, a crosshair and a thin beam show where the shot goes, and whoever you are on is framed with a name and distance. The mouse wheel zooms from 1.5 to 4 times. Your hand is steadiest when you stand still. Whoever is hit cannot move for 60 seconds; shots go through the ghost
 - Three cameras; keyboard, touch and gamepad controls. On a gamepad, press the right stick to name the cat you hold
 
 Other roads are blocked off and other housing is only a backdrop.
@@ -66,6 +66,7 @@ npm run map:build && npm run map:review
 | `src/walkers.js`, `src/passersby.js`, `src/crowd/`, `src/walkers/` | The 32 other neighbours: their bodies and walk, and the streets they follow |
 | `src/cars.js`, `src/carpark.js`, `src/cars/` | Which porches and kerbs have a car, and drawing them: detailed close by, light far off |
 | `src/drive.js`, `src/car.js` | Driving the cars of The Grove: getting in, where each one is left, corners and walls, and people stepping out of the way; the car you drive and its lamps. How it handles is `CAR` in `src/ride.js`; checked by `tests/drive.test.js` |
+| `src/aim.js`, `src/crosshair.js` | Aiming the stun blaster: the view over your shoulder, zoom, a steady hand and help in following somebody; the crosshair and the frame round whoever you are on. Checked by `tests/aim.test.js` |
 | `src/blaster.js`, `src/laser.js`, `src/blaster/` | The stun blaster: whom a shot meets and how long they are stunned; the blaster in your hand, the bolts and the sparks. Packed by `tools/pack-blaster.py`; checked by `tests/blaster.test.js` |
 | `src/person.js` | Shared by all: turns a packed model into a person with bones |
 | `tools/rig.py` | Shared by the newer packing scripts: reads a model, gives it bones, and draws eyes and other parts of a face on its picture |
