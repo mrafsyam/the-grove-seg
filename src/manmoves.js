@@ -1,12 +1,13 @@
 // The moves of the grown-up, on foot: what every joint does in each, and the face that goes with it. No rendering here, so it can be tested in Node.
 import * as THREE from 'three';
+import { wear } from './man.js';
 
 const { PI, sin, cos, min, max, abs } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 // Turns, in radians. He faces -z. x: arms and thighs forwards (+), shins bend back (-), the trunk leans forwards (-), the head looks down (-). y: to his left (+). z: the right arm or leg outwards (+), the left one outwards (-).
 // `feet` planted: each foot stays flat on the ground whatever the leg does. `air`: how high above the ground his lowest point is. `turn`: the whole body.
 const pair = (n, x, y = 0, z = 0) => ({ [n + 'L']: [x, -y, -z], [n + 'R']: [x, y, z] }), breathe = t => 0.018 * sin(t * 2.1);
 const POSE = {
-  stand: t => ({ chest: [breathe(t), 0, 0], ...pair('arm', 0.02, 0, 0.1), ...pair('fore', 0.12) }),
+  idle: t => ({ chest: [breathe(t), 0, 0], ...pair('arm', 0.02, 0, 0.1), ...pair('fore', 0.12) }),
   jump: t => { const crouch = ease(0, 0.16, t) * ease(0.3, 0.2, t) + ease(0.86, 0.94, t) * ease(1.2, 1, t), f = clamp((t - 0.24) / 0.64), up = sin(PI * ease(0.05, 0.95, f)), h = 4 * f * (1 - f); return { air: 0.62 * h, chest: [-0.34 * crouch + 0.1 * up, 0, 0], head: [0.1 * up, 0, 0], armL: [mix(-0.5 * crouch, 1.2, up), 0, -2.0 * up - 0.12], armR: [mix(-0.5 * crouch, 1.2, up), 0, 2.0 * up + 0.12], ...pair('fore', 0.35, 0, 0.1), thighL: [0.85 * crouch + 0.35 * up, 0, -0.22 * up], shinL: [-1.45 * crouch - 1.5 * up, 0, 0], thighR: [0.85 * crouch + 0.75 * up, 0, 0.16 * up], shinR: [-1.45 * crouch - 1.25 * up, 0, 0], loose: up }; },
   celebrate: t => { const b = abs(sin(t * 5.2)); return { chest: [0.1, 0.06 * sin(t * 2.6), 0], head: [0.16, 0, 0.07 * sin(t * 5.2)], hips: [0, 0, 0], ...pair('arm', 0.55 + 0.1 * b, 0, 2.25 + 0.14 * b), ...pair('fore', 0.3 + 0.25 * b, 0, -0.35), ...pair('hand', -0.2), ...pair('grip', 0, 0, -1.4), ...pair('thigh', 0.18 + 0.22 * b, 0, 0.2), ...pair('shin', -0.36 - 0.44 * b) }; },
   rest: t => ({ hips: [0, 0, PI / 2], body: true, chest: [-0.2 + 0.02 * sin(t * 1.4), 0, 0.05], head: [-0.12, 0, 0.22], armR: [1.05, 0, -0.5], foreR: [1.1, 0, -0.35], armL: [1.35, 0, 0.1], foreL: [1.75, 0, 0.35], thighR: [0.95, 0, -0.12], shinR: [-1.2, 0, 0], thighL: [0.55, 0, 0], shinL: [-0.95, 0, 0], ...pair('foot', -0.35), loose: 1}),
@@ -25,7 +26,7 @@ const POSE = {
   throw: t => { const wind = ease(0, 0.45, t) * ease(0.72, 0.55, t), go = ease(0.52, 0.72, t) * ease(1.5, 1.05, t); return { hips: [-0.08 * go, -0.4 * wind + 0.25 * go, 0], chest: [0.12 * wind - 0.3 * go, -0.55 * wind + 0.45 * go, 0], head: [0.05, 0.85 * wind - 0.6 * go, 0], armR: [0.25 * wind + 1.55 * go, 0, 1.4 * wind + 0.15 * go + 0.1], foreR: [1.75 * wind + 0.2 * go + 0.1, 0, 0], gripR: [0, 0, -1.4 * wind], armL: [1.15 * wind - 0.2 * go, 0, -0.7 * wind - 0.2], foreL: [0.25 * wind + 0.5 * go, 0, 0], thighL: [0.5 * wind + 0.45 * go, 0, -0.16], shinL: [-0.4 * wind - 0.4 * go, 0, 0], thighR: [-0.1 * wind - 0.35 * go, 0, 0.16], shinR: [-0.35 * wind - 0.25 * go, 0, 0] }; },
 };
 export const MOVES = [
-  { id: 'jump', label: 'Jump', face: 'joyful', len: 1.2 }, { id: 'celebrate', label: 'Happy', face: 'joyful', hold: true }, { id: 'stand', label: 'Stand straight', face: 'neutral', hold: true }, { id: 'back', label: 'Look back', face: 'smile', hold: true }, { id: 'rest', label: 'Sleep', face: 'asleep', hold: true },
+  { id: 'jump', label: 'Jump', face: 'joyful', len: 1.2 }, { id: 'celebrate', label: 'Happy', face: 'joyful', hold: true }, { id: 'idle', label: 'Stand straight', hold: true }, { id: 'back', label: 'Look back', face: 'smile', hold: true }, { id: 'rest', label: 'Sleep', face: 'asleep', hold: true },
   { id: 'shoot', label: 'Shooting', face: 'neutral', hold: true }, { id: 'snipe', label: 'Sniping', face: 'neutral', hold: true }, { id: 'ready', label: 'Combat ready', face: 'angry', hold: true }, { id: 'block', label: 'Block', face: 'angry', hold: true }, { id: 'throw', label: 'Throw', face: 'neutral', len: 1.5 },
   { id: 'crouch', label: 'Crouch', face: 'neutral', hold: true }, { id: 'cover', label: 'Take cover', face: 'terrified', hold: true }, { id: 'pick', label: 'Search', face: 'neutral', hold: true }, { id: 'climb', label: 'Climb', face: 'exhausted', hold: true }, { id: 'swim', label: 'Swim', face: 'neutral', hold: true },
   { id: 'stumble', label: 'Take damage', face: 'terrified', len: 1.4 }, { id: 'crash', label: 'Fall down', face: 'surprised', hold: true },
@@ -45,4 +46,6 @@ export function poseMan(man, id, t, k = 1) {
   for (const s of 'LR') for (const z of [rig.toe, rig.heel]) see('foot' + s, -rig.ground, z, 0); for (const n in TOUCH) for (const q of TOUCH[n]) for (const s of b[n] ? [''] : ['L', 'R']) see(n + s, ...q); at.y = mix(was, J.hips.y - low + (p.air ?? 0), k);
 }
 export const FACES = [['smile', 'Smile'], ['neutral', 'Neutral'], ['joyful', 'Joyful'], ['angry', 'Angry'], ['surprised', 'Surprised'], ['sad', 'Sad'], ['wink', 'Wink'], ['terrified', 'Terrified'], ['disgusted', 'Disgusted'], ['smug', 'Smug'], ['exhausted', 'Exhausted']].map(([id, label]) => ({ id, label }));
-export { wear } from './man.js';
+const show = (man, face) => wear(face);
+export const manKit = { MOVES, FACES, pose: poseMan, wear: show }, seatedKit = { MOVES: [], FACES, wear: show }; // on foot; on the scooter, where only the face is free
+export { wear };
