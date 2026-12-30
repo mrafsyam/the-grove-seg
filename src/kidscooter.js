@@ -18,7 +18,7 @@ function wheel(r, half, spokes) {
 
 export function kidScooter() {
   const mats = materials(), body = new Kit(), truck = new Kit(), bars = new Kit(), B = { both: true }, up = { rot: [tilt, 0, 0] };
-  mats.satin.color.set('#0e0f10'); mats.alloy.color.set('#34373b'); mats.fender = new THREE.MeshStandardMaterial({ color: '#9a9da1', roughness: 0.32, metalness: 0.85, side: THREE.DoubleSide }); mats.grip = new THREE.MeshPhysicalMaterial({ color: '#0a0a0b', roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.3, side: THREE.DoubleSide });
+  mats.satin.color.set('#0e0f10'); mats.alloy.color.set('#34373b'); mats.fender = new THREE.MeshStandardMaterial({ color: '#c6c9cc', roughness: 0.32, metalness: 0.85, side: THREE.DoubleSide }); mats.grip = new THREE.MeshPhysicalMaterial({ color: '#0a0a0b', roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.3, side: THREE.DoubleSide });
 
   // ---- front truck: chunky angular arch with a red centre block and red underside ----
   const across = (pts, t, z, m, bevel = 0.004) => truck.add(m, plate(pts, t, 0, bevel), { at: [0, 0, z], rot: [0, Math.PI / 2, 0] });
@@ -37,7 +37,10 @@ export function kidScooter() {
   body.add('grip', loft(shell, 48, 40)); const S = loftFn(shell);
   body.add('print', sheet((u, v) => { const p = S(0.13 + u * 0.8, 0.25), w = S(0.13 + u * 0.8, 0)[0] * 0.86; return [(v * 2 - 1) * w, p[1] + 0.0008, p[2]]; }, 40, 6, 0, [0, 0, 0])); // the grip sheet
   for (let i = 0; i < 9; i++) body.add('rubber', rbox(0.055, 0.0016, 0.0035, 0.0008), { at: [0, 0.0552, -0.1 + i * 0.0225] });
-  mats.print = new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide, map: lettering('', { w: 768, h: 192, draw: (g, w, h) => { g.fillStyle = '#17181b'; g.fillRect(0, 0, w, h); { let q = 5; const r = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const x = r() * w, y = r() * h, l = 30 + r() * 80, a = r() * 6.28; g.fillStyle = i % 4 ? '#a81c26' : '#5e1219'; g.beginPath(); for (let k = 0; k < 6; k++) { const b = a + k * 1.047, m = k % 2 ? 0.28 : 1; g.lineTo(x + Math.cos(b) * l * m, y + Math.sin(b) * l * m * 0.55); } g.fill(); } } g.strokeStyle = '#0b0c0e'; g.lineWidth = 3; const cx = w * 0.72, cy = h / 2; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * 800, cy + Math.sin(a) * 800); g.stroke(); } for (let q = 26; q < 640; q += 38) { g.beginPath(); for (let i = 0; i <= 16; i++) { const a = i / 16 * 6.2832, x = cx + Math.cos(a) * q, y = cy + Math.sin(a) * q; if (!i) g.moveTo(x, y); else { const m = a - Math.PI / 16; g.quadraticCurveTo(cx + Math.cos(m) * q * 0.86, cy + Math.sin(m) * q * 0.86, x, y); } } g.stroke(); } g.fillStyle = '#c21d25'; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7); } }) });
+  mats.print = new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide, map: lettering('', { w: 768, h: 192, draw: (g, w, h) => { // smoky swirls in greys
+    g.fillStyle = '#4d4f52'; g.fillRect(0, 0, w, h); let q = 5; const r = () => (q = q * 16807 % 2147483647) / 2147483647, tones = ['#8f9194', '#2f3134', '#b9babb', '#64666a', '#3d3f42']; g.lineCap = 'round';
+    for (let i = 0; i < 90; i++) { let x = r() * w, y = r() * h, a = r() * 6.28; const bend = (r() - 0.5) * 0.5; g.strokeStyle = tones[i % 5]; g.globalAlpha = 0.35 + r() * 0.45; g.lineWidth = 3 + r() * 15; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 16; k++) { a += bend; x += Math.cos(a) * 13; y += Math.sin(a) * 9; g.lineTo(x, y); } g.stroke(); }
+    g.globalAlpha = 1; g.fillStyle = '#1b1c1e'; g.fillRect(0, 0, w, 7); g.fillRect(0, h - 7, w, 7); } }) });
   body.add('satin', rbox(0.066, 0.026, 0.05, 0.008), { at: [0, 0.07, -0.21], rot: [0.4, 0, 0] });
   for (const s of [-1, 1]) body.add('grip', plate([[0.13, 0.036], [0.13, 0.058], [0.175, 0.066], [0.222, 0.056], [0.234, 0.043], [0.226, 0.03], [0.205, 0.028]], 0.011, s * 0.033, 0.003)).add('chrome', new THREE.CylinderGeometry(0.0065, 0.0065, 0.004, 6), { at: [s * 0.034, RR, REAR], rot: [0, 0, Math.PI / 2] });
   // moulded brake over the rear wheel, pressed with the heel
@@ -56,12 +59,12 @@ export function kidScooter() {
   const grip = [[0.0001, 0.026], [0.0165, 0.026], [0.0175, 0.03], [0.0155, 0.036]]; for (let i = 0; i < 13; i++) grip.push([0.0163, 0.04 + i * 0.0068], [0.0151, 0.0434 + i * 0.0068]); grip.push([0.0165, 0.13], [0.0215, 0.135], [0.0225, 0.142], [0.0195, 0.149], [0.008, 0.151], [0.0001, 0.151]); // ribbed, with a flared end
   for (const s of [-1, 1]) { const g = new THREE.LatheGeometry(grip.map(p => new THREE.Vector2(...p)), 32); bars.add('rubber', g, { at: T, rot: [0, 0, -s * Math.PI / 2] }); }
   const wrap = (y0, y1, half, r = 0.0168) => (u, v) => { const p = stem(y0 + (y1 - y0) * u), a = (v - 0.5) * 2 * half; return [Math.sin(a) * r, p[1], p[2] - Math.cos(a) * r]; };
-  mats.name = decal(lettering('', { w: 1024, h: 128, draw: (g, w, h) => { g.font = 'italic 800 132px "Barlow Condensed", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.save(); g.translate(w / 2, h / 2 + 4); g.scale(1.62, 0.92); g.strokeStyle = '#1a1200'; g.lineWidth = 12; g.strokeText('SPIDER-MAN', 0, 0, 610); g.fillStyle = '#ffd21c'; g.fillText('SPIDER-MAN', 0, 0, 610); g.restore(); } }), { roughness: 0.45 });
+  mats.name = decal(lettering('', { w: 1024, h: 128, draw: (g, w, h) => { g.save(); g.fillStyle = '#ffd21c'; for (const p of [[[90, 20], [400, 20], [330, 62], [470, 62], [400, 108], [250, 108], [300, 74], [150, 74]], [[500, 20], [840, 20], [800, 52], [570, 52], [570, 108], [500, 108]], [[620, 70], [930, 70], [880, 108], [620, 108]]]) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); } g.restore(); } }), { roughness: 0.45 });
   mats.label = decal(lettering('', { w: 128, h: 160, draw: (g, w, h) => { g.fillStyle = '#f2f2ee'; g.fillRect(0, 0, w, h); g.fillStyle = '#222'; for (let x = 14; x < 112; x += 5 + (x * 7 % 4)) g.fillRect(x, 62, 1 + x % 3, 64); g.fillRect(14, 20, 74, 7); g.fillRect(14, 36, 52, 6); g.fillRect(26, 134, 76, 7); } }), { roughness: 0.6 });
   bars.add('name', sheet(wrap(0.462, 0.275, 0.95), 24, 14, 0, [0, 0.4, 0])); bars.add('label', sheet((u, v) => wrap(0.257, 0.222, 0.62)(v, 1 - u), 10, 8, 0, [0, 0.24, 0]));
 
-  const root = new THREE.Group(), bodyG = body.build(mats), truckG = truck.build(mats), barsG = bars.build(mats), rear = wheel(RR, 0.0125, 8).build(mats), wheels = [[rear, RR]];
+  const root = new THREE.Group(), tip = new THREE.Group(), bodyG = body.build(mats), truckG = truck.build(mats), barsG = bars.build(mats), rear = wheel(RR, 0.0125, 8).build(mats), wheels = [[rear, RR]];
   for (const s of [-1, 1]) { const w = wheel(R, 0.0125, 10).build(mats); w.position.set(s * TRACK, R, FRONT); truckG.add(w); wheels.push([w, R]); }
-  rear.position.set(0, RR, REAR); bodyG.add(barsG, rear); root.add(bodyG, truckG);
-  return { root, body: bodyG, bars: barsG, truck: truckG, wheels, mats, height: 0.72, setPaint() {} };
+  rear.position.set(0, RR, REAR); bodyG.add(barsG, rear); tip.add(bodyG, truckG); root.add(tip); // tip: the scooter without its rider, for jumps and falls
+  return { root, tip, body: bodyG, bars: barsG, truck: truckG, wheels, mats, height: 0.72, setPaint() {} };
 }
