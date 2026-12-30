@@ -28,7 +28,7 @@ export function makeLaser(scene) {
     load, get ready() { return !!gun; }, get out() { return much; },
     flash(p, size = 0.55, len = 0.13) { flashes.push({ p: [p.x, p.y, p.z], size, len, t: 0 }); }, kick() { kick = 1; },
     // The arm, after the body has been posed. hold: 0..1, is it out? Returns where the muzzle is.
-    hold(on, body, s, kid, pitch, dt, camera, eyes) {
+    hold(on, body, s, kid, pitch, dt, camera, eyes) { pitch = Math.max(-1.25, Math.min(1.45, pitch));
       much += ((on && gun ? 1 : 0) - much) * Math.min(1, dt * (on ? 16 : 7)); kick = Math.max(0, kick - dt * 6); if (gun) gun.visible = much > 0.35; const size = kid ? SIZE.kid : SIZE.adult; way.set(Math.sin(s.h) * Math.cos(pitch), Math.sin(pitch), -Math.cos(s.h) * Math.cos(pitch));
       if (eyes) { camera.getWorldDirection(way); at.copy(camera.position).addScaledVector(way, 0.5 * (kid ? 0.7 : 1) - kick * 0.05); tip.crossVectors(way, UP).normalize(); at.addScaledVector(tip, 0.17); at.y -= 0.2; }
       else if (much > 0.01) {
@@ -45,7 +45,7 @@ export function makeLaser(scene) {
       for (const f of flashes) { f.t += dt; const k = 1 - f.t / f.len; if (k > 0) quad(f.p, f.p, f.size * (1.25 - k * 0.25), 1, k ** 0.7); } while (flashes[0]?.t >= flashes[0]?.len) flashes.shift();
       if ((beat -= dt) <= 0) { beat = 0.07; arcs.clear(); }
       for (const [p, t] of blaster.asleep) { if (Math.hypot(p.x - camera.position.x, p.z - camera.position.z) > sight || t.shown && !t.shown()) continue; let list = arcs.get(p); if (!list) { list = Array.from({ length: 8 }, () => { const a = Math.random() * 6.28, y = (0.12 + Math.random() * 0.88) * t.tall, r = (0.15 + 0.1 * Math.random()) * Math.min(1.5, t.tall), c = a + 0.5 + Math.random() * 0.7; return [Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(c) * r, y + (Math.random() - 0.5) * 0.3 * t.tall, Math.sin(c) * r]; }); arcs.set(p, list); }
-        const fade = Math.min(1, p.stun / 2 + 0.25); for (const q of list) quad([p.x + q[0], p.y + q[1], p.z + q[2]], [p.x + q[3], p.y + q[4], p.z + q[5]], 0.06, 0, fade); }
+        const fade = Math.min(1, p.stun / 2 + 0.25); for (const q of list) quad([p.x + q[0], p.y + q[1], p.z + q[2]], [p.x + q[3], p.y + q[4], p.z + q[5]], t.pet || t.bird ? 0.022 : 0.06, 0, fade); }
       g.instanceCount = n; mesh.visible = n > 0; A.needsUpdate = B.needsUpdate = K.needsUpdate = true;
     },
   };

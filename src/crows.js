@@ -27,10 +27,13 @@ export class Flock { // perches: [x, y, z] in the trees; p: outline of the park;
     const [px, , pz] = pts[1], l = Math.hypot(px - b.x, pz - b.z) || 1; pts.splice(1, 0, [b.x + (px - b.x) / l * 3.5, b.y + 2.4, b.z + (pz - b.z) / l * 3.5]); const q = pts.at(-1), m = Math.hypot(to[0] - q[0], to[2] - q[2]) || 1; pts.push([to[0] - (to[0] - q[0]) / m * 6, to[1] + 2.6, to[2] - (to[2] - q[2]) / m * 6], to);
     const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'); curve.arcLengthDivisions = 800; b.path = { curve, length: curve.getLength(), to }; Object.assign(b, { state: 'air', s: 0, v: 1.6, h: headingOf(px - b.x, pz - b.z) });
   }
-  scare(x, z, reach) { for (const b of this.birds) if (b.state !== 'air' && Math.hypot(b.x - x, b.z - z) < reach) b.rest = Math.min(b.rest, this.rand() * 0.7); }
+  // Hit by the stun blaster: it drops out of the air or its tree, and lies on the grass until it wakes
+  drop(b, dt) { const floor = this.at(b.x, b.z), k = Math.min(1, dt * 6); if (b.state !== 'down') Object.assign(b, { state: 'down', spot: -1, fall: 0, v: 0, call: 0 }); b.fall = Math.min(14, b.fall + 9.8 * dt); b.y -= b.fall * dt; if (b.y <= floor) { b.y = floor; b.fall = 0; } b.spread += (0.6 - b.spread) * k; b.power = 0; b.flap = 0; b.pitch += (0 - b.pitch) * k; b.roll += (0.3 - b.roll) * k; b.look *= 1 - k; b.bow += (0.3 - b.bow) * k; }
+  scare(x, z, reach) { for (const b of this.birds) if (b.state !== 'air' && !(b.stun > 0) && Math.hypot(b.x - x, b.z - z) < reach) b.rest = Math.min(b.rest, this.rand() * 0.7); }
   step(dt, hour, you) { // returns the crows that call out now
     const calls = [], dark = night(hour), r = this.rand;
     for (const b of this.birds) {
+      if (b.stun > 0) { this.drop(b, dt); continue; } if (b.state === 'down') this.leave(b, hour);
       b.phase += dt; if ((b.caw -= dt * (dark ? 0.05 : 1)) < 0) { b.caw = 7 + r() * 26; b.call = 0.9; calls.push(b); } b.call = Math.max(0, (b.call ?? 0) - dt);
       if (b.state === 'air') { this.fly(b, dt); continue; }
       const near = you ? Math.hypot(b.x - you.x, b.z - you.z) : 99, fast = you ? Math.abs(you.v) : 0; if (b.state === 'lawn' && near < 4 + Math.min(9, fast)) b.rest = 0; else if (near < 3 && fast > 7) b.rest = Math.min(b.rest, 0.2);

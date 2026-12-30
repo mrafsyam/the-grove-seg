@@ -5,11 +5,11 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] **Aim anywhere**: high at the sky and trees, low at cats and the ground
+Nothing open.
 
 ## Next
 
-- [ ] **Every living thing gets stunned when hit**: also cats and crows
+Nothing waiting.
 
 ## Needs something from you
 
@@ -41,6 +41,8 @@ A task is ticked only after it has been tested and is in the game.
 - [x] Drive every car in The Grove
 - [x] Laser gun that stuns for 1 minute, with red bolts
 - [x] Better aiming for the gun: view over the shoulder, zoom, crosshair, frame round the target
+- [x] Aim anywhere: high at the sky and trees, low at cats and the ground
+- [x] Every living thing gets stunned when hit, also cats, crows and people in bed
 
 ### People, animals, creatures
 - [x] Neighbours with Malaysian clothes, names above their heads, homes and daily routines (free-to-use models stand in for the Sketchfab ones)

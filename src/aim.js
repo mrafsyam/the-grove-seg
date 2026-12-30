@@ -3,10 +3,10 @@
 import { angleDiff, forward, headingOf, right } from './geo.js';
 import { ahead, chest, farEnd, under } from './blaster.js';
 
-export const ZOOM = { least: 1.5, most: 4, start: 2 }, UP = 0.75, DOWN = -0.6, WALK = 1.15; // how many times nearer things look; how far you can tilt; metres a second while aiming
+export const ZOOM = { least: 1.5, most: 4, start: 2 }, UP = 1.45, DOWN = -1.35, WALK = 1.15; // how many times nearer things look; how far you can tilt; metres a second while aiming
 const SHAKE = 0.021, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); // radians a shot can stray at worst
-// Over the right shoulder. tall: how tall you are; thin: a screen held upright, where the shoulder has to be nearer
-export function shoulder(s, h, tall, thin = false) { const k = tall / 1.72, [fx, fz] = forward(h), [rx, rz] = right(h), back = 1.35 * k, side = (thin ? 0.27 : 0.46) * k; return { x: s.x - fx * back + rx * side, y: s.y + tall * 0.93, z: s.z - fz * back + rz * side }; }
+// Over the right shoulder. tall: how tall you are; thin: a screen held upright, where the shoulder has to be nearer. Looking down, it comes forward beside your head, so that you are not in the way
+export function shoulder(s, h, tall, thin = false, tilt = 0) { const k = tall / 1.72, q = clamp((-tilt - 0.15) / 0.75, 0, 1), low = q * q * (3 - 2 * q), [fx, fz] = forward(h), [rx, rz] = right(h), back = (1.35 - 1.5 * low) * k, wide = thin ? 0.27 : 0.46, side = (wide + (0.42 - wide) * low) * k; return { x: s.x - fx * back + rx * side, y: s.y + tall * (0.93 + 0.12 * low), z: s.z - fz * back + rz * side }; }
 export const ray = (h, tilt) => { const [fx, fz] = forward(h), c = Math.cos(tilt); return { x: fx * c, y: Math.sin(tilt), z: fz * c }; };
 export class Aim {
   constructor() { Object.assign(this, { on: false, near: 0, zoom: ZOOM.start, h: 0, tilt: 0, loose: 1, target: null, end: null, eye: null, pull: 0, to: null, vx: 0, vz: 0, held: 0 }); } // near: 0 to 1, how far the camera has moved in; loose: 0 steady to 1
@@ -15,10 +15,10 @@ export class Aim {
   // A drag, a mouse or a thumb, in radians. Finer the closer you have zoomed, and it lingers a little on somebody.
   turn(dx, dy) { const k = (this.target ? 0.6 : 1) / this.zoom ** 0.75; this.h = angleDiff(this.h + dx * k, 0); this.tilt = clamp(this.tilt - dy * k, DOWN, UP); if (Math.abs(dx) + Math.abs(dy) > 0.004) this.pull = 0; }
   scale(by) { this.zoom = clamp(this.zoom * by, ZOOM.least, ZOOM.most); }
-  // you: { tall, thin, first }; first: seen through your own eyes
+  // you: { tall, thin, first, fit }; first: seen through your own eyes; fit: moves the camera out of the walls of a room
   step(dt, s, you, list, clear, far) {
     this.near += ((this.on ? 1 : 0) - this.near) * Math.min(1, dt * (this.on ? 11 : 9)); if (!this.on && this.near < 0.004) this.near = 0; if (!this.on) return; this.held += dt;
-    const from = () => this.eye = you.first ? { x: s.x, y: s.y + you.tall * 0.95, z: s.z } : shoulder(s, this.h, you.tall, you.thin), bearing = t => { const e = from(), c = chest(t), d = Math.hypot(c.x - e.x, c.z - e.z) || 1; return [headingOf(c.x - e.x, c.z - e.z), Math.atan2(c.y - e.y, d)]; };
+    const from = () => this.eye = you.first ? { x: s.x, y: s.y + you.tall * 0.95, z: s.z } : (you.fit ?? (e => e))(shoulder(s, this.h, you.tall, you.thin, this.tilt)), bearing = t => { const e = from(), c = chest(t), d = Math.hypot(c.x - e.x, c.z - e.z) || 1; return [headingOf(c.x - e.x, c.z - e.z), Math.atan2(c.y - e.y, d)]; };
     if (this.pull > 0 && this.to) { this.pull -= dt; const [h, t] = bearing(this.to), k = Math.min(1, dt * 16); this.h += angleDiff(h, this.h) * k; this.tilt += (clamp(t, DOWN, UP) - this.tilt) * k; }
     else if (this.target && this.last) { const [h, t] = bearing(this.target); this.h += clamp(angleDiff(h, this.last[0]), -0.05, 0.05) * 0.65; this.tilt = clamp(this.tilt + clamp(t - this.last[1], -0.05, 0.05) * 0.65, DOWN, UP); } // somebody walking on: helps you keep up, not entirely
     const pace = Math.hypot(this.vx, this.vz) / WALK; this.loose += (Math.max(pace * 0.6, 0) - this.loose) * Math.min(1, dt * 4.5);

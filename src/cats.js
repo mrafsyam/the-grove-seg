@@ -22,6 +22,7 @@ function goal(c, ground) {
 }
 // One step. Returns true when the cat says something to you.
 export function wander(c, you, facing, ground, dt, indoors = false, afoot = false) { // afoot: you are walking, so it lets you come close
+  if (c.stun > 0) { Object.assign(c, { v: 0, goal: null, act: 'stand', rest: 0.6, say: 0 }); c.look *= 1 - Math.min(1, dt * 5); return false; } // hit by the stun blaster
   const dx = you.x - c.x, dz = you.z - c.z, d = Math.hypot(dx, dz) || 0.01, [yx, yz] = forward(you.h), way = Math.sign(you.v) || 1, speed = Math.abs(you.v), ahead = (-dx * yx - dz * yz) * way, off = -dx * yz + dz * yx, [lx, lz] = forward(facing);
   if (d > LOST && !indoors && speed < 14 && -(dx * lx + dz * lz) / d < 0.15) { const t = { x: c.x, z: c.z, rand: c.rand }; appear(t, you, facing, ground); if (Math.hypot(t.x - you.x, t.z - you.z) < 40 && ground.within?.(t.x, t.z) !== false) return Object.assign(c, { x: t.x, z: t.z, goal: null, act: 'stand', rest: 0.5, v: 0 }), false; } // so that there is always one about
   // something fast is coming: out of its way, to the nearer side
@@ -60,11 +61,11 @@ export function makeCat(shape, material) {
   // sitting, each cat leans back as far as its front legs allow, and its tail comes down to the ground just behind it
   const rump = [HIP[0] - SIT.drop * H, HIP[1] + SIT.along * H], place = (p, o, a, [y, z]) => { const [u, w] = spin([p[0] - o[0], p[1] - o[1]], a); return [y + u, z + w]; }, solve = (lo, hi, over) => { for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (over(m)) hi = m; else lo = m; } return lo; }, piece = i => Math.hypot(TAIL[i + 1][0] - TAIL[i][0], TAIL[i + 1][1] - TAIL[i][1], TAIL[i + 1][2] - TAIL[i][2]);
   const lean = solve(0.2, 0.62, a => len(place(FRONT[0], CHEST, a, place(CHEST, HIP, SIT.hips, rump)), [FRONT[2][0] - shape.sole.front * H, FRONT[2][1] + SIT.front * H]) > (FA + FB) * 1.12), root0 = place(TAIL[0].slice(1), HIP, SIT.hips, rump)[0], down = solve(1.57, 3, a => root0 + Math.cos(a) * piece(0) + Math.cos(Math.max(1.62, a - 0.6)) * piece(1) < 0.07 * H), ROUND = [down, Math.max(1.62, down - 0.6), 1.57, 1.55];
-  let gait = Math.random(), clock = Math.random() * 60, sniff = 0, run = 0, sit = 0, held = 0;
+  let gait = Math.random(), clock = Math.random() * 60, sniff = 0, run = 0, sit = 0, held = 0, flop = 0;
   return { root, mesh, bones, joints: rest, neck: fitNeck(pos, rest.neck, rest.head, H), pose(c, dt) {
     clock += dt; const near = 1 - Math.exp(-dt * 7), v = c.v; sniff += ((c.act === 'sniff' ? 1 : 0) - sniff) * (1 - Math.exp(-dt * 3)); held += ((c.act === 'held' ? 1 : 0) - held) * (1 - Math.exp(-dt * 9)); sit += ((c.act === 'sit' ? 1 : 0) - sit) * (1 - Math.exp(-dt * (v > 1 ? 14 : 3.5))); const S = sit * sit * (3 - 2 * sit); run += (clamp((v - 1.3) / 1.4) - run) * near;
     const stride = (STRIDE.walk + run * (STRIDE.run - STRIDE.walk)) * K, duty = 0.64 - run * 0.34, going = Math.min(1, v / 0.25), half = (0.128 + run * 0.055) * K * going, walk = going * (1 - run); gait = (gait + v * dt / stride) % 1; const T = gait * 6.2832;
-    root.position.set(c.x, c.y, c.z); root.rotation.y = -c.h;
+    flop += ((c.stun > 0 ? 1 : 0) - flop) * near; { const a = flop * 1.42, [rx, rz] = [Math.cos(c.h), Math.sin(c.h)], o = Math.sin(a) * HIP[0] * 0.8; root.position.set(c.x + rx * o, c.y + Math.sin(a) * BX * 1.25, c.z + rz * o); root.rotation.set(0, -c.h, a); } // stunned, it topples on its side
     // the hips and the chest, each with its own tilt (positive: nose up)
     const bob = Math.sin(T * 2) * 0.004 * K * walk, bound = run * Math.cos(T + 0.3), hy = HIP[0] - (0.014 * walk + 0.008 * sniff) * K + bob + run * K * (0.02 * Math.sin(T + 1.9) - 0.02) - SIT.drop * H * S, hz = HIP[1] + SIT.along * H * S, hp = SIT.hips * S + bound * 0.26 + sniff * 0.06, ch = lean * S - bound * 0.24 - sniff * 0.22 - walk * 0.02; // running, the back arches as the legs come together and stretches as they part
     const turn = (n, a, parent) => { bones[n].rotation.x = a - parent; }; bones.hips.position.set(0, hy, hz); bones.hips.rotation.set(hp, 0, Math.sin(T) * 0.03 * going); turn('chest', ch, hp); bones.chest.rotation.z = -Math.sin(T) * 0.03 * going;
