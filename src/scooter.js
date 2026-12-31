@@ -4,6 +4,7 @@ import { runniness, wave } from './gait.js';
 import { strength } from './greet.js';
 import { WALK_SPEED } from './ride.js';
 import { makeMan } from './man.js';
+import { strideOf } from './motion.js';
 import { glance, runPose, strideLength, trail } from './run.js';
 import { Blend, has } from './moves.js';
 import { manKit, seatedKit } from './manmoves.js';
@@ -21,12 +22,12 @@ function onLegs(who, body, step, kid, kit) { // you, off the scooter: standing, 
   return { root, person: body.root, bones, kit, kind: 'walk', dress: body.dress, setPaint() {}, setSky() {}, setLight() {},
     pose(s, dt) {
       const v = Math.abs(s.v), ease = q => 1 - Math.exp(-dt * q); root.position.set(s.x, s.y, s.z); root.rotation.set(0, -s.h, -s.lean, 'YXZ'); t += dt; run += (runniness(v, WALK_SPEED) - run) * ease(7); much += (Math.min(1, v / (kid ? 2.2 : 2)) - much) * ease(10); look += ((s.steer ?? 0) * 0.3 + (run > 0.4 ? glance(t) : 0) - look) * ease(6);
-      const k = Math.min(1, run * 2.2), r = Math.max(0, run * 2 - 1), pace = kid ? 0.45 + v * 0.36 : 0.75 + v * 0.36, long = Math.max(kid ? 0.87 : 1.37, pace + (strideLength(v, rig.leg) - pace) * k); far = (far + s.v * dt * TAU / long) % TAU;
-      step(far, much, 0); if (k > 0.001) runPose(rig, far, long, r, k * much, { side: PLACE.side[who], look }); else bones.head.rotation.y -= look; if (kit) { const aim = !s.move && v < 0.1 && has(kit, s.stance) ? s.stance : undefined; if (s.move) kit.pose(body, s.move.id, s.move.t, 1); else if (aim) kit.pose(body, aim, t, 1); blend.step(s.move?.id ?? aim, dt); kit.wear?.(body, moodOf(s), dt); } feet.update(body, root); if (rig.loose && dt > 0) ['shinL', 'shinR', 'hips'].forEach((n, i) => { body.root.worldToLocal(bones[n].localToWorld(at.set(0, i < 2 ? -0.3 : 0, 0))); const z = i < 2 ? at.z : at.y; rig.loose.value.setComponent(i, trail(cloth[i], was[i] === undefined ? 0 : (was[i] - z) / dt, dt)); was[i] = z; });
+      const k = Math.min(1, run * 2.2), r = Math.max(0, run * 2 - 1), pace = kid ? 0.45 + v * 0.36 : 0.75 + v * 0.36, long = Math.max(kid ? 0.87 : 1.37, pace + (strideLength(v, rig.leg) - pace) * k); far = (far + s.v * dt * TAU / (kid ? long : strideOf(much, run, body.look?.sex === 1) * (body.tall ?? 1))) % TAU;
+      step(far, much, kid ? 0 : run, t); if (kid && k > 0.001) runPose(rig, far, long, r, k * much, { side: PLACE.side[who], look }); else if (kid) bones.head.rotation.y -= look; else bones.head.quaternion.premultiply(GLANCE.setFromAxisAngle(UP, -look)); if (kit) { const aim = !s.move && v < 0.1 && has(kit, s.stance) ? s.stance : undefined; if (s.move) kit.pose(body, s.move.id, s.move.t, 1); else if (aim) kit.pose(body, aim, t, 1); blend.step(s.move?.id ?? aim, dt); kit.wear?.(body, moodOf(s), dt); } feet.update(body, root); if (rig.loose && dt > 0) ['shinL', 'shinR', 'hips'].forEach((n, i) => { body.root.worldToLocal(bones[n].localToWorld(at.set(0, i < 2 ? -0.3 : 0, 0))); const z = i < 2 ? at.z : at.y; rig.loose.value.setComponent(i, trail(cloth[i], was[i] === undefined ? 0 : (was[i] - z) / dt, dt)); was[i] = z; });
       const g = strength(s.act); if (g > 0 && s.act.wave) wave(bones, 'R', g, t, s.act.high);
     } };
 }
-const TAU = Math.PI * 2, onFoot = () => { const kid = makeKid('stand', KID); return onLegs('kid', kid, (far, much, run) => walk(kid, far, much, 'stand', run), true, kidKit); }, grownUp = apart => { const man = makeMan(undefined, apart); return onLegs('man', man, man.walk, false, manKit); };
+const TAU = Math.PI * 2, GLANCE = new THREE.Quaternion(), onFoot = () => { const kid = makeKid('stand', KID); return onLegs('kid', kid, (far, much, run) => walk(kid, far, much, 'stand', run), true, kidKit); }, grownUp = apart => { const man = makeMan(undefined, apart); return onLegs('man', man, man.walk, false, manKit); };
 // A soft dark patch under each foot that fades as the foot leaves the ground, so that you stand on the road and do not hover over it.
 let blot; function footShadows(size) {
   blot ??= (() => { const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + 0.5) / n * 2 - 1, (Math.floor(i / n) + 0.5) / n * 2 - 1); d[i * 4 + 3] = 255 * Math.max(0, 1 - r) ** 1.4; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
