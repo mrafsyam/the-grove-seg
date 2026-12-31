@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { assemble, clothes, geometryOf, pictures } from './person.js';
 import { dye, loadWardrobe, makeShape, wardrobeReady } from './wardrobe.js';
 import { LEGS, write } from './look.js';
+import { going, loadMotion, newPose } from './motion.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), url = { map: new URL('./man/man.webp', import.meta.url).href, roughnessMap: new URL('./man/man-r.webp', import.meta.url).href };
 let shape, geometry, material, pics;
-export async function loadMan() { const p = pictures(url); shape ??= (await import('./man/shape.js')).default; pics = await p; } // awaited before the first frame, so that he is never seen half dressed
+export async function loadMan() { const p = pictures(url); shape ??= (await import('./man/shape.js')).default; await loadMotion(); pics = await p; } // awaited before the first frame, so that he is never seen half dressed
 export const manGeometry = () => geometry ??= geometryOf(shape);
 
 // ---- posing ----
@@ -44,11 +45,12 @@ export function makeMan(mat, apart = false) {
       limb('arm' + s, 'fore' + s, 'hand' + s, V(g.x, g.y + 0.05, g.z + 0.068), V(k * 0.55, -1, 0.25), V(0, 0, 1)); aim('hand' + s, from(V(0, -1, 0), V(-k, 0, 0), V(-k * 0.06, -0.38, -1), V(-k * 0.2, -1, 0.38))); bones['grip' + s].rotation.z = -k * 1.35;
       limb('thigh' + s, 'shin' + s, 'foot' + s, f, V(k * 0.12, 1, -0.6), V(0, 0, -1)); aim('foot' + s, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -k * 0.12, 0))); }
   }
-  // Walking: `far` is how far through the stride, `much` how much of a stride it is.
-  function walk(far, much, run = 0) { // run: 0 walking, 0.5 jogging, 1 running
-    mesh.geometry.setDrawRange(0, Infinity); const w = Math.sin(far), c = Math.cos(far); bones.hips.position.copy(J.hips); bones.hips.position.y += much * (0.05 * run * w * w - 0.022 * (1 - Math.abs(c)) * (1 - run)); bones.hips.rotation.set(-0.04 * much - 0.12 * run, 0.06 * w * much, 0.02 * c * much, 'YXZ'); bones.chest.rotation.set(-0.02 * much, -0.13 * w * much, 0, 'YXZ'); bones.head.rotation.set(0.05 * much + 0.1 * run, 0.07 * w * much, 0, 'YXZ');
-    for (const [s, k] of [['L', -1], ['R', 1]]) { const a = w * k, q = c * k, knee = 0.08 + 0.16 * run + (0.85 + 0.75 * run) * Math.max(0, q) ** 1.5; bones['thigh' + s].rotation.x = much * (a * (0.46 + 0.32 * run) + 0.07 + 0.2 * run); bones['shin' + s].rotation.x = -much * knee; bones['foot' + s].rotation.x = much * (Math.max(0, q) * 0.25 - a * 0.18 + 0.03); bones['arm' + s].rotation.set(-a * (0.42 + 0.3 * run) * much, 0, -k * 0.09); bones['fore' + s].rotation.set(0.1 + much * (0.28 + 1.15 * run - a * 0.12), 0, 0); bones['hand' + s].rotation.x = 0; bones['grip' + s].rotation.z = -k * 0.15; }
-  }
+  // Standing, walking, jogging and running, from recorded movements (src/motion.js). far: how far through two steps, much: 0 standing to 1 going, run: 0 walking, 0.5 jogging, 1 running, t: seconds
+  const pose = newPose(), low = V(0, 0, 0);
+  function walk(far, much, run = 0, t = 0) { mesh.geometry.setDrawRange(0, Infinity); going(far, much, run, t, pose, look?.sex === 1); take(pose, 1, 0.22 + 0.7 * Math.min(1, run * 2) * much); const y = sole(); bones.hips.position.y -= y < 0 ? y : y * (1 - Math.min(1, run * 2.5) * much); } // walking, one foot is always on the ground
+  // k: how much of a pose he takes; fist: how far his fingers close
+  function take({ q, hips }, k, fist) { for (const b in q) bones[b].quaternion.slerp(q[b], k); bones.hips.position.lerp(low.copy(J.hips).add(hips), k); for (const [s, d] of [['L', -1], ['R', 1]]) bones['grip' + s].quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -d * fist)), k); }
+  function sole() { let y = 9; settle('hips'); for (const s of 'LR') { settle('thigh' + s); settle('shin' + s); settle('foot' + s); for (const z of [rig.toe, rig.heel]) y = Math.min(y, low.set(0, -rig.ground, z).applyQuaternion(Q['foot' + s]).add(at['foot' + s]).y); } return y; } // the lowest point under his feet
   const rig = { bones, J, hips: 'hips', chest: 'chest', head: 'head', foot: 'foot', ankle: s => J['foot' + s], ground: J.footL.y, toe: -0.2, heel: 0.07, loose, leg: J.thighL.distanceTo(J.shinL) + J.shinL.distanceTo(J.footL) };
   // Another look (see look.js), or null for the man himself. It may take a moment the first time; `then` is called once it is on.
   function fit(joints, geometry, material, pack, size) {
@@ -61,5 +63,5 @@ export function makeMan(mat, apart = false) {
     const on = () => { if (asked !== key) return; if (worn === key) return then?.(); const m = makeShape(to); fit(m.joints, m.geometry, dye(hang(clothes(pics), mine, to.legs === BARE), to), m.pack, m.tall); look = to; worn = key; then?.(); };
     if (wardrobeReady()) on(); else loadWardrobe(shape).then(on, () => { if (asked === key) asked = worn; if (asked === worn) failed?.(); }); // no connection: he stays as he is, and the next call tries again
   }
-  walk(0, 0); return { dress, get look() { return look; }, get tall() { return tall; }, wear: face => wear(face, mine), pack(on) { mesh.geometry.setDrawRange(0, on ? Infinity : bag); }, root, mesh, bones, rig, sit, walk, joint: b => at[b] };
+  walk(0, 0); return { dress, get look() { return look; }, get tall() { return tall; }, wear: face => wear(face, mine), pack(on) { mesh.geometry.setDrawRange(0, on ? Infinity : bag); }, root, mesh, bones, rig, sit, walk, take, sole, joint: b => at[b] };
 }

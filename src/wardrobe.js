@@ -6,16 +6,16 @@ import { geometryOf, pictures } from './person.js';
 import { clamp, ease } from './sculpt.js';
 
 // How each build differs from the man's own. Across and to the front, 1 being his: chest, waist, hips, arms, legs, neck, head.
-// out: arms further from the body; belly, bust: metres to the front; jaw: narrower by; tall: the whole of it
+// out: arms further from the body; belly, bust: metres to the front; jaw: narrower by, the nose too; tall: the whole of it
 const BUILD = {
   average: {}, slim: { chest: 0.9, waist: 0.84, hips: 0.92, arm: 0.86, leg: 0.88, neck: 0.92 }, athletic: { chest: 1.1, waist: 0.95, hips: 0.98, arm: 1.16, leg: 1.05, neck: 1.08, tall: 1.02 },
-  big: { chest: 1.13, waist: 1.22, hips: 1.13, arm: 1.16, leg: 1.12, neck: 1.1, out: 0.022, belly: 0.045 }, curvy: { chest: 0.87, waist: 0.76, hips: 1.03, arm: 0.78, leg: 0.96, neck: 0.82, head: 0.97, jaw: 0.1, bust: 0.03, out: 0.012, tall: 0.95 },
-  petite: { chest: 0.82, waist: 0.74, hips: 0.92, arm: 0.74, leg: 0.84, neck: 0.78, head: 0.98, jaw: 0.1, bust: 0.018, out: 0.008, tall: 0.91 }, teen: { chest: 0.83, waist: 0.82, hips: 0.87, arm: 0.78, leg: 0.84, neck: 0.8, head: 1.05, jaw: 0.05, tall: 0.86 },
+  big: { chest: 1.13, waist: 1.22, hips: 1.13, arm: 1.16, leg: 1.12, neck: 1.1, out: 0.022, belly: 0.045 }, curvy: { chest: 0.87, waist: 0.76, hips: 1.03, arm: 0.78, leg: 0.96, neck: 0.82, head: 0.97, jaw: 0.14, bust: 0.03, out: 0.012, tall: 0.95 },
+  petite: { chest: 0.82, waist: 0.74, hips: 0.92, arm: 0.74, leg: 0.84, neck: 0.78, head: 0.98, jaw: 0.14, bust: 0.018, out: 0.008, tall: 0.91 }, teen: { chest: 0.83, waist: 0.82, hips: 0.87, arm: 0.78, leg: 0.84, neck: 0.8, head: 1.05, jaw: 0.05, tall: 0.86 },
 };
 // The same figures as a woman
 const HERS = {
-  average: { chest: 0.86, waist: 0.76, hips: 0.98, arm: 0.76, leg: 0.91, neck: 0.8, head: 0.97, jaw: 0.12, bust: 0.026, out: 0.01, tall: 0.95 }, slim: { chest: 0.81, waist: 0.69, hips: 0.89, arm: 0.68, leg: 0.81, neck: 0.75, head: 0.97, jaw: 0.13, bust: 0.018, out: 0.008, tall: 0.96 },
-  athletic: { chest: 0.92, waist: 0.78, hips: 0.98, arm: 0.88, leg: 0.97, neck: 0.85, head: 0.97, jaw: 0.1, bust: 0.022, out: 0.01, tall: 0.98 }, big: { chest: 1.02, waist: 1.06, hips: 1.16, arm: 1, leg: 1.1, neck: 0.93, head: 0.99, jaw: 0.06, bust: 0.036, belly: 0.024, out: 0.024, tall: 0.95 },
+  average: { chest: 0.86, waist: 0.76, hips: 0.98, arm: 0.76, leg: 0.91, neck: 0.8, head: 0.97, jaw: 0.16, bust: 0.026, out: 0.01, tall: 0.95 }, slim: { chest: 0.81, waist: 0.69, hips: 0.89, arm: 0.68, leg: 0.81, neck: 0.75, head: 0.97, jaw: 0.17, bust: 0.018, out: 0.008, tall: 0.96 },
+  athletic: { chest: 0.92, waist: 0.78, hips: 0.98, arm: 0.88, leg: 0.97, neck: 0.85, head: 0.97, jaw: 0.14, bust: 0.022, out: 0.01, tall: 0.98 }, big: { chest: 1.02, waist: 1.06, hips: 1.16, arm: 1, leg: 1.1, neck: 0.93, head: 0.99, jaw: 0.06, bust: 0.036, belly: 0.024, out: 0.024, tall: 0.95 },
   curvy: BUILD.curvy, petite: BUILD.petite, teen: { chest: 0.78, waist: 0.72, hips: 0.86, arm: 0.68, leg: 0.81, neck: 0.74, head: 1.03, jaw: 0.1, bust: 0.01, out: 0.006, tall: 0.86 },
 };
 const PLAIN = { chest: 1, waist: 1, hips: 1, arm: 1, leg: 1, neck: 1, head: 1, jaw: 0, out: 0, belly: 0, bust: 0, tall: 1 };
@@ -30,7 +30,7 @@ export function reshape(b, J) {
     if (y < 0.93) { const c = legX(y), cz = legZ(y), k = y < 0.11 ? 1 : b.leg, leg = c * mix(1, b.hips, ease(0.05, 0.8, y)) + (X - c) * k, near = ease(0, 0.05, X), up = ease(0.76, 0.93, y); px = mix(mix(X * b.hips, leg, near), X * b.hips, up); pz = mix(cz + (z - cz) * k, 0.02 + (z - 0.02) * b.hips, up); }
     else { const k = trunk(y); px = X * k; pz = 0.03 + (z - 0.03) * mix(1, k, 0.85); }
     if (z < 0.03) { const f = ease(0.03, -0.06, z); if (b.belly) pz -= f * b.belly * bell(y, 1.07, 0.15) * bell(X, 0, 0.17); if (b.bust) pz -= f * b.bust * bell(X, 0.072, 0.056) * bell(y, 1.262, 0.066) * 1.15; }
-    if (y > 1.47) { const h = Math.max(ease(1.5, 1.55, y), ease(-0.01, -0.04, z)), k = b.head * (1 - b.jaw * ease(1.625, 1.53, y)); px = mix(px, X * k, h); pz = mix(pz, 0.046 + (z - 0.046) * mix(b.head, k, 0.4), h); py = mix(y, 1.51 + (y - 1.51) * b.head, h); }
+    if (y > 1.47) { const h = Math.max(ease(1.5, 1.55, y), ease(-0.01, -0.04, z)), k = b.head * (1 - b.jaw * ease(1.625, 1.53, y)); px = mix(px, X * k, h); pz = mix(pz, 0.046 + (z - 0.046) * mix(b.head, k, 0.4), h); if (b.jaw && z < -0.066) px *= 1 - 1.7 * b.jaw * ease(-0.066, -0.08, z) * ease(0.026, 0.014, X) * ease(1.572, 1.582, y) * ease(1.64, 1.62, y); py = mix(y, 1.51 + (y - 1.51) * b.head, h); }
     if (arm > 0) { // out from the line that runs through the arm
       const [A, B] = y > E.y ? [S, E] : [E, H], t = (y - A.y) / (B.y - A.y), cx = A.x + (B.x - A.x) * t, cz = A.z + (B.z - A.z) * t, k = mix(1 + (b.arm - 1) * 0.45, b.arm, ease(H.y - 0.02, H.y + 0.06, y)); px = mix(px, cx + away + (X - cx) * k, arm); pz = mix(pz, cz + (z - cz) * k, arm); py = mix(py, y, arm);
     }
@@ -87,7 +87,7 @@ export function dye(m, look) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; varying float vPart; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = aPart; vRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPart; varying vec3 vRest; uniform vec3 uTone, uTop; uniform vec4 uCut;').replace('#include <color_fragment>', `vec3 bare = diffuseColor.rgb;
     #include <color_fragment>
-    if (vPart < 0.5) { float most = max(bare.r, max(bare.g, bare.b)), least = min(bare.r, min(bare.g, bare.b)); diffuseColor.rgb = mix(bare, diffuseColor.rgb, smoothstep(0.22, 0.48, (most - least) / max(most, 1e-4))); }
+    if (vPart < 0.5) { float most = max(bare.r, max(bare.g, bare.b)), least = min(bare.r, min(bare.g, bare.b)); diffuseColor.rgb = mix(bare, diffuseColor.rgb, smoothstep(0.22, 0.48, (most - least) / max(most, 1e-4))); vec2 eye = vec2(abs(vRest.x) - 0.037, vRest.y - 1.62); diffuseColor.rgb = mix(diffuseColor.rgb, bare, smoothstep(0.3, 0.16, most) * (1.0 - smoothstep(0.7, 1.0, length(eye / vec2(0.026, 0.021))))); } /* brown eyes stay brown on every skin */
     else if (vPart > 2.5 && vPart < 3.5) {
       if (uCut.z > 0.5 && uCut.z < 1.5) { float w = abs(fract(vRest.y / 0.062) - 0.5) - 0.17; diffuseColor.rgb = mix(diffuseColor.rgb, dot(uTop, vec3(0.33)) > 0.45 ? vec3(0.05, 0.07, 0.12) : vec3(0.82, 0.8, 0.75), smoothstep(0.02, -0.02, w)); }
       if (uCut.z > 1.5 && vRest.z < 0.0 && vRest.y > 1.31) { float x = abs(vRest.x); diffuseColor.rgb *= 1.0 - 0.45 * smoothstep(0.0016, 0.0004, abs(x - 0.014)); float b = min(length(vec2(vRest.x, vRest.y - 1.34)), length(vec2(vRest.x, vRest.y - 1.39))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.73, 0.68), smoothstep(0.0055, 0.0042, b)); }

@@ -9,9 +9,8 @@ A task is ticked only after it has been tested and is in the game.
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
 - [ ] Tag, high fives, and Go to a friend (same)
-- [ ] The ghost can be shot, also on top of a tree (built and tested, not live yet)
-- [ ] Broken street lights for a few days, and 2 or 3 that flicker (built and tested, not live yet)
-- [ ] A clear choice of male or female in the character maker, with women's versions of the figures (built and tested, not live yet)
+- [ ] Recorded movements from the animated models: walk, jog, run, jump, greet, dances, backflip, roll, punch, kick and more, with a women's walk and jog (built and tested, not live yet)
+- [ ] Better faces for men and women (built and tested, not live yet)
 
 ## Next
 
@@ -19,6 +18,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Needs something from you
 
+- [ ] Universal Base Characters (Standard zip), or another GLB with a face you like (only if the new faces are still not right)
 - [ ] The subdomain for the game server, and starting it with Docker: steps in server/README.md
 - [ ] Try the game on a real phone and say if it runs smoothly (only simulated phones were tested)
 - [ ] Say if the edges of the main park and the height of the hills look right
@@ -26,6 +26,11 @@ A task is ticked only after it has been tested and is in the game.
 - [ ] Which homes have a back gate, and which neighbours live together
 
 ## Done
+
+### New Year
+- [x] The ghost can be shot, also on top of a tree
+- [x] Broken street lights for a few days, and 2 or 3 that flicker
+- [x] A clear choice of male or female in the character maker, with women's versions of the figures
 
 ### Place
 - [x] Setia Eco Garden, The Grove with one entrance, main road to Mercanto

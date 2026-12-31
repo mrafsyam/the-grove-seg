@@ -60,6 +60,7 @@ npm run map:build && npm run map:review
 | `src/mound.js` | The raised main park: its height anywhere, its banks |
 | `src/particles.js` | Dust, grass clippings, puddle spray, tyre smoke, floating specks, falling leaves, fireflies |
 | `src/sculpt.js` | Turns soft shapes described by distance functions into smooth meshes |
+| `src/motion.js` | Recorded movements for the grown-up: standing, walking, jogging, running and the moves, for men and women. Checked by `tests/motion.test.js` |
 | `src/man.js`, `src/man/` | The grown-up: shaped by `tools/sculpt-man.mjs`, painted by `tools/paint-man.py`, seated at the grips or walking |
 | `src/look.js`, `src/wardrobe.js`, `src/maker.js` | Your own character: what can be chosen and how it is written down in a few numbers, how the grown-up is reshaped and dressed as it, and the maker in the menu. `tools/sculpt-man.mjs` also makes the haircuts and clothes (`src/man/wardrobe.js`, fetched only when needed); `tools/shoot-samples.mjs` takes the small pictures. A list in `look.js` only grows at its end, so that saved characters keep their meaning |
 | `src/manmoves.js` | His moves on foot, such as jumping, sniping and sleeping, and the face that goes with each. Checked by `tests/manmoves.test.js` |
@@ -130,7 +131,7 @@ Not affiliated with Cyclone, SP Setia or any school or business.
 
 ## Surfaces
 
-The grown-up's body is [A-Pose Male Character](https://mint.gg/free-3d-models/a-pose-male-character) by Mint, released as CC0 and cut into shirt, skin and trousers by `tools/pack-man-body.py`. His head, shoes and backpack are made for this game. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
+The grown-up's body is [A-Pose Male Character](https://mint.gg/free-3d-models/a-pose-male-character) by Mint, released as CC0 and cut into shirt, skin and trousers by `tools/pack-man-body.py`. His head, shoes and backpack are made for this game. Standing, walking, running, jumping and a dozen of the moves are recordings by Mesh2Motion that came with that model and with Anime Gamer Girl (both CC0), turned for his bones by `tools/pack-moves.mjs`. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
 
 The other neighbours are from that library too, all CC0, given bones by `tools/pack-walkers.py` and `tools/pack-crowd.py`; the file names are listed at the top of those scripts. The newest four are Anime Woman Character, Teenage Girl Character, Woman in Maxi Dress and Girl in Dress; the eyes of the last two are drawn anew with `tools/rig.py`.
 
