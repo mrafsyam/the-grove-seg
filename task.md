@@ -10,7 +10,7 @@ A task is ticked only after it has been tested and is in the game.
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
 - [ ] Tag, high fives, and Go to a friend (same)
 - [ ] Recorded movements from the animated models: walk, jog, run, jump, greet, dances, backflip, roll, punch, kick and more, with a women's walk and jog (built and tested, not live yet)
-- [ ] Better faces for men and women (needs a head to build from)
+- [ ] Better faces for men and women (built and tested, not live yet)
 
 ## Next
 
@@ -18,7 +18,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Needs something from you
 
-- [ ] Universal Base Characters (Standard zip), or another GLB with a face you like
+- [ ] Universal Base Characters (Standard zip), or another GLB with a face you like (only if the new faces are still not right)
 - [ ] The subdomain for the game server, and starting it with Docker: steps in server/README.md
 - [ ] Try the game on a real phone and say if it runs smoothly (only simulated phones were tested)
 - [ ] Say if the edges of the main park and the height of the hills look right
