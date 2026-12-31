@@ -128,7 +128,7 @@ Not affiliated with Cyclone, SP Setia or any school or business.
 
 ## Surfaces
 
-The grown-up is made for this game. Only his hands are from [Brazilian Man](https://mint.gg/free-3d-models/brazilian-man) by Mint, released as CC0. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
+The grown-up's body is [A-Pose Male Character](https://mint.gg/free-3d-models/a-pose-male-character) by Mint, released as CC0 and cut into shirt, skin and trousers by `tools/pack-man-body.py`. His head, shoes and backpack are made for this game. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
 
 The other neighbours are from that library too, all CC0, given bones by `tools/pack-walkers.py` and `tools/pack-crowd.py`; the file names are listed at the top of those scripts. The newest four are Anime Woman Character, Teenage Girl Character, Woman in Maxi Dress and Girl in Dress; the eyes of the last two are drawn anew with `tools/rig.py`.
 
