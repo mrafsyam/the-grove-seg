@@ -1,0 +1,56 @@
+// The character maker: a panel in the place of the menu, where a player puts their own character together while it stands live beside it.
+import { tidy } from './catnames.js';
+import { CLOTH, FIELDS, FIRST, HAIRS, SAMPLES, SAMPLE_COLUMNS, SKINS, WRAPPED, idOf, surprise, write } from './look.js';
+
+const sheet = new URL('./man/samples.webp', import.meta.url).href, ROWS = Math.ceil(SAMPLES.length / SAMPLE_COLUMNS);
+// Each tab: what it is about, which part of the character the camera goes to, and its questions
+const TABS = [
+  ['body', 'Body', [['pictures', 'body', 'Figure'], ['colours', 'skin', 'Skin', SKINS]]],
+  ['head', 'Face & hair', [['pictures', 'hair', 'Hair'], ['colours', 'hairColour', 'Hair colour', HAIRS], ['colours', 'wrapColour', 'Colour', CLOTH], ['pictures', 'face', 'Face'], ['switch', 'glasses', 'Glasses']]],
+  ['top', 'Top', [['pictures', 'top', 'Style'], ['colours', 'topColour', 'Colour', CLOTH], ['switch', 'pack', 'Backpack']]],
+  ['legs', 'Bottoms', [['pictures', 'legs', 'Style'], ['colours', 'legsColour', 'Colour', CLOTH], ['colours', 'shoeColour', 'Shoe colour', CLOTH]]],
+];
+const make = (tag, o = {}, ...inside) => { const e = Object.assign(document.createElement(tag), o); e.append(...inside); return e; };
+
+// lobby: shows the character; saved(): { name, look } or null; done({ name, look } or null): saved, or left without saving
+export function makeMaker($, lobby, { saved, done }) {
+  const box = $('#maker'), name = $('#makername'), note = $('#makernote'), state = $('#makerstate'), again = $('#makeragain'), undo = $('#makerundo'), tablist = $('#makertabs'), sheets = $('#makersheets'); box.style.setProperty('--samples', `url("${sheet}")`); box.style.setProperty('--sheet', `${SAMPLE_COLUMNS * 100}% ${ROWS * 100}%`);
+  let look = { ...FIRST }, before = null, tab = 'body', open = false; const inputs = {}, chosen = {}, groups = {};
+
+  for (const [id, title, questions] of TABS) {
+    const b = make('button', { type: 'button', id: `tab-${id}`, textContent: title }), panel = make('div', { id: `sheet-${id}`, className: 'sheet' }); b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', panel.id); panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', b.id);
+    b.addEventListener('click', () => turnTo(id)); tablist.append(b); sheets.append(panel);
+    for (const [kind, part, text, colours] of questions) {
+      if (kind === 'switch') { const i = inputs[part] = make('input', { type: 'checkbox' }); i.setAttribute('role', 'switch'); i.addEventListener('change', () => set(part, +i.checked)); panel.append(make('label', { className: 'flip' }, make('span', { textContent: text }), i, make('i'))); continue; }
+      const now = chosen[part] = make('span'), list = make('div', { className: kind }), group = groups[part] = make('fieldset', {}, make('legend', {}, text + ' ', now), list); inputs[part] = FIELDS[part].map(([key, label], i) => {
+        const radio = make('input', { type: 'radio', name: `make-${part}`, value: i }), face = make('i'); radio.addEventListener('change', () => set(part, i)); if (colours) { face.style.background = colours[i][1]; radio.setAttribute('aria-label', key); } else { const at = SAMPLES.findIndex(s => s[0] === part && s[1] === i); face.style.backgroundPosition = `${at % SAMPLE_COLUMNS / (SAMPLE_COLUMNS - 1) * 100}% ${Math.floor(at / SAMPLE_COLUMNS) / (ROWS - 1) * 100}%`; }
+        list.append(make('label', colours ? { title: key } : {}, radio, face, ...(colours ? [] : [make('span', { textContent: label })]))); return radio;
+      }); panel.append(group);
+    }
+  }
+  function mark() {
+    for (const part in inputs) { const i = inputs[part]; if (Array.isArray(i)) i[look[part]].checked = true; else i.checked = !!look[part]; }
+    for (const [part, colours] of [['skin', SKINS], ['hairColour', HAIRS], ['wrapColour', CLOTH], ['topColour', CLOTH], ['legsColour', CLOTH], ['shoeColour', CLOTH]]) chosen[part].textContent = colours[look[part]][0];
+    const head = idOf(look, 'hair'), wrapped = WRAPPED.has(head); groups.wrapColour.hidden = !wrapped; groups.wrapColour.querySelector('legend').firstChild.data = head === 'cap' ? 'Cap colour ' : 'Headscarf colour '; groups.hairColour.hidden = head === 'bald' || head === 'scarf'; undo.hidden = !before; more();
+  }
+  const say = (text, retry = false) => { state.textContent = text; again.hidden = !retry; state.parentElement.hidden = !text; };
+  function wear() { // the clothes are fetched the first time; until then the panel says so
+    const slow = setTimeout(() => say('Getting the clothes ready…'), 250); lobby.dress(look, () => { clearTimeout(slow); say(''); }, () => { clearTimeout(slow); say('The clothes did not load. Check your connection.', true); });
+  }
+  function set(part, v) { look = { ...look, [part]: v }; before = null; mark(); wear(); }
+  function turnTo(id, focus) { tab = id; for (const [t] of TABS) { const b = $(`#tab-${t}`), on = t === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(`#sheet-${t}`).hidden = !on; if (on && focus) b.focus(); } sheets.scrollTop = 0; more(); lobby.near(id); }
+  const more = () => sheets.classList.toggle('more', sheets.scrollHeight - sheets.clientHeight - sheets.scrollTop > 6); sheets.addEventListener('scroll', more, { passive: true }); addEventListener('resize', () => { if (open) more(); }); // the last row fades while there is more below
+  const wrong = text => { note.textContent = text; note.classList.toggle('bad', !!text); name.setAttribute('aria-invalid', !!text); if (!text) note.textContent = 'Other players see it above your head.'; };
+  function close(result) { open = false; before = null; box.hidden = true; document.body.classList.remove('making'); lobby.near(null); done(result); }
+
+  tablist.addEventListener('keydown', e => { const n = TABS.length, i = TABS.findIndex(t => t[0] === tab), to = { ArrowRight: i + 1, ArrowLeft: i - 1 + n, Home: 0, End: n - 1 }[e.code]; if (to === undefined) return; e.preventDefault(); e.stopPropagation(); turnTo(TABS[to % n][0], true); });
+  name.addEventListener('input', () => wrong('')); again.addEventListener('click', wear); $('#makerback').addEventListener('click', () => close(null));
+  $('#makersurprise').addEventListener('click', () => { const was = before ?? look; look = surprise(); before = was; mark(); wear(); });
+  undo.addEventListener('click', () => { look = before; before = null; mark(); wear(); $('#makersurprise').focus(); });
+  box.addEventListener('submit', e => { e.preventDefault(); const as = tidy(name.value); if (!as) { wrong('Type a name first.'); return name.focus(); } close({ name: as, look }); });
+  return {
+    get isOpen() { return open; }, close: () => close(null),
+    open() { const mine = saved(); if (mine?.look) look = { ...mine.look }; name.value = mine?.name ?? ''; wrong(''); before = null; open = true; box.hidden = false; document.body.classList.add('making'); $('#makertitle').textContent = mine?.look ? 'Edit your character' : 'Create your character'; mark(); say(''); $('#angles [data-view=top]').textContent = 'Back'; lobby.meet(look); turnTo('body'); wear(); $('#makertitle').focus({ preventScroll: true }); },
+    get look() { return write(look); },
+  };
+}

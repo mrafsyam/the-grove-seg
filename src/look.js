@@ -1,0 +1,25 @@
+// A character of your own: what can be chosen, and how a choice is written down in a few characters, for this device and for
+// the other players. No rendering and no page here, so it can be tested in Node. Each list only ever grows at its end: a look
+// that was saved before keeps its meaning.
+export const BODIES = [['average', 'Average'], ['slim', 'Slim'], ['athletic', 'Athletic'], ['big', 'Big'], ['curvy', 'Curvy'], ['petite', 'Petite'], ['teen', 'Teen']];
+export const FACES = [['bold', 'Bold'], ['soft', 'Soft']];
+export const HAIR = [['swept', 'Swept back'], ['buzz', 'Buzz cut'], ['fringe', 'Fringe'], ['curly', 'Curly'], ['bob', 'Bob'], ['long', 'Long'], ['pony', 'Ponytail'], ['bun', 'Top bun'], ['bald', 'Bald'], ['scarf', 'Headscarf'], ['cap', 'Cap']];
+export const TOPS = [['tee', 'T-shirt'], ['stripes', 'Striped tee'], ['polo', 'Polo shirt'], ['sleeves', 'Long sleeves'], ['hoodie', 'Hoodie']];
+export const LEGS = [['jeans', 'Jeans'], ['trousers', 'Trousers'], ['track', 'Track pants'], ['shorts', 'Shorts']];
+export const SKINS = [['Porcelain', '#f3d3bb'], ['Fair', '#e6b994'], ['Honey', '#d39d72'], ['Tan', '#bd8259'], ['Brown', '#ab704d'], ['Deep brown', '#7d4c33'], ['Dark', '#54321f']];
+export const HAIRS = [['Black', '#15110f'], ['Dark brown', '#36231a'], ['Brown', '#5f3b24'], ['Copper', '#8f4522'], ['Blonde', '#c79a56'], ['Grey', '#8d8d8f'], ['Blue', '#26508f'], ['Pink', '#c4557f']];
+export const CLOTH = [['Charcoal', '#34373d'], ['White', '#e9e7e1'], ['Red', '#b92c2e'], ['Orange', '#d9702a'], ['Yellow', '#e2b53a'], ['Green', '#2f7a4f'], ['Teal', '#1f7f86'], ['Blue', '#2f5fa8'], ['Navy', '#22304f'], ['Purple', '#69489a'], ['Pink', '#d9829f'], ['Sand', '#b9a17c']];
+// In the order in which they are written down
+const PARTS = [['body', BODIES], ['skin', SKINS], ['face', FACES], ['hair', HAIR], ['hairColour', HAIRS], ['wrapColour', CLOTH], ['top', TOPS], ['topColour', CLOTH], ['legs', LEGS], ['legsColour', CLOTH], ['shoeColour', CLOTH], ['pack', [0, 1]], ['glasses', [0, 1]]];
+export const FIELDS = Object.fromEntries(PARTS), FIRST = { body: 0, skin: 2, face: 0, hair: 0, hairColour: 0, wrapColour: 11, top: 0, topColour: 6, legs: 0, legsColour: 8, shoeColour: 1, pack: 0, glasses: 0 };
+export const write = look => PARTS.map(([k]) => look[k]).join('.');
+// Back from text, or null if it is no look. Something newer than this game knows becomes the usual choice.
+export function read(text) { if (typeof text !== 'string' || !/^\d{1,2}(\.\d{1,2}){12,23}$/.test(text)) return null; const n = text.split('.').map(Number); return Object.fromEntries(PARTS.map(([k, list], i) => [k, n[i] < list.length ? n[i] : FIRST[k]])); }
+export const idOf = (look, part) => FIELDS[part][look[part]][0];
+export const WRAPPED = new Set(['scarf', 'cap']); // what is on the head has the colour of cloth
+// Everything by chance, but the shirt and the trousers never in the same colour. rand: 0 to 1
+export function surprise(rand = Math.random) {
+  const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; return o;
+}
+// The small pictures of these are beside each other in man/samples.webp, in this order (tools/shoot-samples.mjs)
+export const SAMPLE_COLUMNS = 8, SAMPLES = ['body', 'face', 'hair', 'top', 'legs'].flatMap(part => FIELDS[part].map(([id], i) => [part, i, id]));

@@ -11,10 +11,10 @@ A task is ticked only after it has been tested and is in the game.
 - [ ] Tag, high fives, and Go to a friend (same)
 - [ ] The ghost can be shot, also on top of a tree (built and tested, not live yet)
 - [ ] Broken street lights for a few days, and 2 or 3 that flicker (built and tested, not live yet)
+- [ ] Create your own character: figure, skin, face, hair, clothes, colours and a name that other players see; the maker designed with Impeccable (built and tested, not live yet)
 
 ## Next
 
-- [ ] New body for the grown-up from the mint.gg model, with his own clothes and backpack (built and tested, not live yet)
 - [ ] Race to Mercanto against each other
 
 ## Needs something from you
@@ -40,6 +40,7 @@ A task is ticked only after it has been tested and is in the game.
 - [x] Sky, shadows, reflections, materials and other picture effects
 
 ### You
+- [x] New body for the grown-up from the mint.gg model, with his own clothes and backpack
 - [x] Postures on the start screen redone from Raf's picture: Father low on his heel behind a scoped rifle, Son in a deep squat with both hands on the pole
 - [x] Redesign the grown-up: heavier build, new face, charcoal T-shirt, jeans, trainers, backpack, short dark hair
 - [x] His 20 poses, such as jump, happy, sleep, sniping, crouch, climb and swim

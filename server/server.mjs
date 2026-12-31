@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { makePlay } from './play.mjs';
 
-export const VERSION = 1, ROOM = /^[a-z0-9]{8}$/, LONGEST = 14;
+export const VERSION = 1, ROOM = /^[a-z0-9]{8}$/, LONGEST = 14, LOOK = /^\d{1,2}(\.\d{1,2}){12,23}$/; // a character somebody made: only numbers, see src/look.js
 const WORD = /^[a-z0-9]{1,12}$/, KINDS = new Set(['rt5', 'kid', 'walk', 'adult', 'car']), RATES = new Set(['stop', 'normal', 'fast']);
 // A name as others see it: one line, no control or direction-changing characters, no more than 14 characters
 export const tidyName = t => [...String(t ?? '').normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, LONGEST).join('').trim() || 'Player';
@@ -17,6 +17,7 @@ export function checked(s) {
   for (const [i] of words) if (s[i] !== 0 && !(typeof s[i] === 'string' && WORD.test(s[i]))) return null;
   if (typeof s[16] !== 'number' || !(s[16] >= 0 && s[16] < 1e6) || s[18] !== 0 && s[18] !== 1) return null; return s;
 }
+const looks = t => typeof t === 'string' && LOOK.test(t) ? t : '';
 const time = m => typeof m.hour === 'number' && m.hour >= 0 && m.hour < 24 && Number.isInteger(m.day) && m.day >= 0 && m.day < 1e6 && RATES.has(m.rate) ? { hour: m.hour, day: m.day, rate: m.rate } : null;
 
 export function startServer({ port = 8080, host, origins = ['https://the-grove-seg.vercel.app'], most = 12, rooms: mostRooms = 200, perAddress = 12, behindProxy = false, beat = 100, quiet = 20000, log = () => {} } = {}) {
@@ -43,10 +44,11 @@ export function startServer({ port = 8080, host, origins = ['https://the-grove-s
       if (!me) {
         if (m.t !== 'hi') return; clearTimeout(late); if (m.v !== VERSION) return bye('old'); if (typeof m.room !== 'string' || !ROOM.test(m.room)) return bye('bad');
         code = m.room; room = rooms.get(code); if (!room) { if (rooms.size >= mostRooms) return bye('full'); rooms.set(code, room = { players: new Map(), time: null, tag: null }); } if (room.players.size >= most) { room = null; return bye('full'); }
-        me = { id: nextId++, name: tidyName(m.name), ws, state: null, fresh: false }; send(ws, { t: 'in', id: me.id, who: [...room.players.values()].map(p => [p.id, p.name, p.state]), time: room.time && { ...room.time, ago: (now - room.time.at) / 1000, at: undefined }, ...play.news(room) });
-        tell(room, { t: 'come', id: me.id, name: me.name }); room.players.set(me.id, me); log(`in: ${room.players.size} in a room, ${rooms.size} rooms`); return;
+        me = { id: nextId++, name: tidyName(m.name), look: looks(m.look), ws, state: null, fresh: false }; send(ws, { t: 'in', id: me.id, who: [...room.players.values()].map(p => [p.id, p.name, p.state, p.look]), time: room.time && { ...room.time, ago: (now - room.time.at) / 1000, at: undefined }, ...play.news(room) });
+        tell(room, { t: 'come', id: me.id, name: me.name, look: me.look }); room.players.set(me.id, me); log(`in: ${room.players.size} in a room, ${rooms.size} rooms`); return;
       }
       if (m.t === 'me') { const s = m.s === null ? null : checked(m.s); if (m.s !== null && !s) return; me.state = s; me.fresh = true; }
+      else if (m.t === 'look') { me.look = looks(m.look); me.name = tidyName(m.name); tell(room, { t: 'look', id: me.id, look: me.look, name: me.name }, me); }
       else if (m.t === 'time') { const q = time(m); if (q) { room.time = { ...q, at: now }; tell(room, { t: 'time', ...q, by: me.id }, me); } } else play.hear(me, room, m);
     });
     ws.on('close', () => { clearTimeout(late); if (!me || !room) return; room.players.delete(me.id); if (!room.players.size) rooms.delete(code); else tell(room, { t: 'go', id: me.id }); log(`out: ${rooms.size} rooms`); });

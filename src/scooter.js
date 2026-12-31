@@ -18,7 +18,7 @@ const KID = 0.35; // how finely the kid is sculpted here; the lobby uses 1
 const PLACE = { side: { kid: -1, man: 1 } };
 function onLegs(who, body, step, kid, kit) { // you, off the scooter: standing, walking, jogging or running
   const root = new THREE.Group(), feet = footShadows(kid ? 0.6 : 1), { bones, rig } = body; body.root.add(feet.root); root.add(body.root); let far = 0, much = 0, run = 0, t = 0, look = 0; const blend = kit && new Blend([...Object.values(bones).slice(0, kid ? 14 : undefined), body.mesh]); const cloth = [0, 1, 2].map(() => ({ x: 0, v: 0 })), was = [], at = new THREE.Vector3();
-  return { root, person: body.root, bones, kit, kind: 'walk', setPaint() {}, setSky() {}, setLight() {},
+  return { root, person: body.root, bones, kit, kind: 'walk', dress: body.dress, setPaint() {}, setSky() {}, setLight() {},
     pose(s, dt) {
       const v = Math.abs(s.v), ease = q => 1 - Math.exp(-dt * q); root.position.set(s.x, s.y, s.z); root.rotation.set(0, -s.h, -s.lean, 'YXZ'); t += dt; run += (runniness(v, WALK_SPEED) - run) * ease(7); much += (Math.min(1, v / (kid ? 2.2 : 2)) - much) * ease(10); look += ((s.steer ?? 0) * 0.3 + (run > 0.4 ? glance(t) : 0) - look) * ease(6);
       const k = Math.min(1, run * 2.2), r = Math.max(0, run * 2 - 1), pace = kid ? 0.45 + v * 0.36 : 0.75 + v * 0.36, long = Math.max(kid ? 0.87 : 1.37, pace + (strideLength(v, rig.leg) - pace) * k); far = (far + s.v * dt * TAU / long) % TAU;
@@ -47,7 +47,7 @@ export function makeScooter(kind, paint, renderer, apart = false) {
   if (kind === 'kid') { kid = makeKid('ride', KID); person.add(kid.root); blend = new Blend([...Object.values(kid.bones).slice(0, 14), v.tip]); }
   else { man = makeMan(undefined, apart); person.add(man.root); if (!apart) { beam = new THREE.SpotLight('#fff1d6', 0, 70, 0.5, 0.65, 1.1); beam.position.set(0, 0.95, -1.2); beam.target.position.set(0, -0.2, -14); v.root.add(beam, beam.target); } }
   const barsZ = v.bars.rotation.z;
-  return { root: v.root, person, kind, kit: kid ? kidKit : seatedKit, setPaint: v.setPaint,
+  return { root: v.root, person, kind, kit: kid ? kidKit : seatedKit, dress: man?.dress, setPaint: v.setPaint,
     park(on) { person.visible = !on; if (v.stand) v.stand.visible = on; if (beam) beam.visible = !on; },
     setSky(t, k) { for (const m of Object.values(v.mats)) if ('envMapIntensity' in m) { m.envMap = t; m.envMapIntensity = k; } },
     setLight(time) { if (beam) beam.intensity = time === 'night' ? 70 : 0; },
