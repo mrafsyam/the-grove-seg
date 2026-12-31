@@ -5,13 +5,13 @@ import { treeAt } from './overhead.js';
 export const STUN = 60, REACH = 45, SPEED = 58, LONG = 1.9, PAUSE = 0.26, OUT = 3.5; // seconds; metres; metres a second; length of a bolt; between two shots; how long it stays in your hand
 const CHEST = 0.66; // of the height
 export const chest = t => ({ x: t.n.x, y: (t.n.y ?? 0) + t.tall * CHEST, z: t.n.z });
-// list: [{ n, tall, pet, bird }]. With the key: whoever is nearest to where you look, within a narrow cone. People come before cats; a bird has to be aimed at.
+// list: [{ n, tall, pet, bird, far }]; far: how many metres away this one can still be hit, if not REACH. With the key: whoever is nearest to where you look, within a narrow cone. People come before cats; a bird has to be aimed at.
 export function ahead(s, facing, list, clear = () => true) {
-  let best = null, least = 0.26; for (const t of list) { if (t.bird) continue; const dx = t.n.x - s.x, dz = t.n.z - s.z, d = Math.hypot(dx, dz); if (d < 0.3 || d > REACH) continue; const off = Math.max(0, Math.abs(angleDiff(headingOf(dx, dz), facing)) - 0.3 / d) + d * 0.0015 + (t.pet ? 0.1 : 0); if (off < least && clear(chest(t))) { least = off; best = t; } } return best;
+  let best = null, least = 0.26; for (const t of list) { if (t.bird) continue; const dx = t.n.x - s.x, dz = t.n.z - s.z, d = Math.hypot(dx, dz); if (d < 0.3 || d > (t.far ?? REACH)) continue; const off = Math.max(0, Math.abs(angleDiff(headingOf(dx, dz), facing)) - 0.3 / d) + d * 0.0015 + (t.pet ? 0.1 : 0); if (off < least && clear(chest(t))) { least = off; best = t; } } return best;
 }
 // With a click: whoever stands under the pointer. from, dir: the line of sight
 export function under(from, dir, s, list, clear = () => true) {
-  let best = null, least = 1e9; for (const t of list) { if (Math.hypot(t.n.x - s.x, t.n.z - s.z) > REACH) continue; const y = (t.n.y ?? 0), k = (t.n.x - from.x) * dir.x + (y + t.tall / 2 - from.y) * dir.y + (t.n.z - from.z) * dir.z; if (k < 0.3 || k > least) continue;
+  let best = null, least = 1e9; for (const t of list) { if (Math.hypot(t.n.x - s.x, t.n.z - s.z) > (t.far ?? REACH)) continue; const y = (t.n.y ?? 0), k = (t.n.x - from.x) * dir.x + (y + t.tall / 2 - from.y) * dir.y + (t.n.z - from.z) * dir.z; if (k < 0.3 || k > least) continue;
     const side = Math.hypot(from.x + dir.x * k - t.n.x, from.z + dir.z * k - t.n.z), up = Math.abs(from.y + dir.y * k - y - t.tall / 2); if (side < 0.38 + k * 0.012 && up < t.tall / 2 + 0.15 + k * 0.012 && clear(chest(t))) { least = k; best = t; } } return best;
 }
 // Where a shot that meets nobody ends: at a wall, a tree, the ground or the ceiling, or far away in the sky. slope: metres up for each metre ahead
@@ -26,7 +26,8 @@ export class Blaster {
   fire(from, end, target = null) { // target: { n, tall }
     this.wait = PAUSE; this.out = OUT; const d = Math.hypot(end.x - from.x, end.y - from.y, end.z - from.z) || 1; this.pitch = Math.asin((end.y - from.y) / d); const b = { from, end, target, x: from.x, y: from.y, z: from.z, gone: 0, dir: [(end.x - from.x) / d, (end.y - from.y) / d, (end.z - from.z) / d], left: d }; this.bolts.push(b); return b;
   }
-  stun(t) { t.n.stun = STUN; t.n.act = null; this.asleep.set(t.n, t); }
+  show(from, end) { const d = Math.hypot(end.x - from.x, end.y - from.y, end.z - from.z) || 1; this.bolts.push({ from, end, target: null, ...from, gone: 0, dir: [(end.x - from.x) / d, (end.y - from.y) / d, (end.z - from.z) / d], left: d }); } // somebody else's shot
+  stun(t) { if (t.mate) return; /* another player: the server says whether it counts */ t.n.stun = STUN; t.n.act = null; this.asleep.set(t.n, t); }
   step(dt) { // returns { hits: [{ x, y, z, target }], awake: [who] }
     this.wait -= dt; this.out -= dt; const hits = [], awake = [];
     for (const b of this.bolts) {

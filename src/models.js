@@ -148,7 +148,8 @@ export function shop() { // 6.6 wide, 14 deep: three-storey shoplot with a five-
   for (const y of [4.6, 7.4]) for (const x of [-1.6, 1.6]) window_(m, x, y, 7, 1.4, 1.2, 1);
   return m.geometry();
 }
-export function lamp() { const m = new Model(); m.cyl(0, 0, 0, 0.09, 0.06, 7, '#9aa0a3', {}, 6); m.limb([0, 6.9, 0], [1.9, 7.35, 0], 0.05, 0.04, '#9aa0a3', 5); m.box(2.1, 7.25, 0, 0.75, 0.12, 0.24, '#fff0cf', { glow: 1 }); return m.geometry(); }
+export function lampHead() { const m = new Model(); m.box(2.1, 7.25, 0, 0.75, 0.12, 0.24, '#fff0cf', { glow: 1 }); return m.geometry(); }
+export function lamp() { const m = new Model(); m.cyl(0, 0, 0, 0.09, 0.06, 7, '#9aa0a3', {}, 6); m.limb([0, 6.9, 0], [1.9, 7.35, 0], 0.05, 0.04, '#9aa0a3', 5); return m.geometry(); }
 export function rainTree() { // broad roadside tree
   const m = new Model(); m.cyl(0, 0, 0, 0.24, 0.14, 3.2, '#6d5640', {}, 6); m.limb([0, 2.4, 0], [1.1, 4, 0.4], 0.1, 0.06, '#6d5640', 5); m.limb([0, 2.6, 0], [-1, 4.1, -0.5], 0.1, 0.06, '#6d5640', 5);
   for (const [x, y, z, r, c] of [[0, 5, 0, 1.9, '#467a34'], [1.5, 4.4, 0.6, 1.45, '#3c6e2e'], [-1.4, 4.5, -0.6, 1.5, '#51883a'], [0.2, 4.4, -1.5, 1.35, '#3f7331']]) m.add(new THREE.IcosahedronGeometry(r, 1), c, { x, y, z, s: [1, 0.72, 1] });
