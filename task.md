@@ -14,13 +14,12 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Next
 
-- [ ] New body for the grown-up from the mint.gg model, with his own clothes and backpack (needs the model file)
+- [ ] New body for the grown-up from the mint.gg model, with his own clothes and backpack (built and tested, not live yet)
 - [ ] Race to Mercanto against each other
 
 ## Needs something from you
 
 - [ ] The subdomain for the game server, and starting it with Docker: steps in server/README.md
-- [ ] The mint.gg model file
 - [ ] Try the game on a real phone and say if it runs smoothly (only simulated phones were tested)
 - [ ] Say if the edges of the main park and the height of the hills look right
 - [ ] Photos of the guardhouse and Mercanto, to make them more accurate

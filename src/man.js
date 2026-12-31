@@ -34,7 +34,7 @@ export function makeMan(mat, apart = false) {
   const limb = (up, low, end, goal, pole, rest) => { settle(up); const a = J[low].clone().sub(J[up]), b = J[end].clone().sub(J[low]), r = reach(at[up], goal, a.length(), b.length(), pole); aim(up, from(a, rest, r.mid.clone().sub(at[up]), pole)); settle(low); aim(low, from(b, rest, r.end.clone().sub(r.mid), pole)); settle(end); };
   // Seated: hips in place, back leaning a little, hands on the grips and feet on the boards, wherever those are.
   function sit({ hips, lean, hands, feet, look = 0, turn = 0 }) { loose.value.set(0, 0, 0);
-    bones.hips.position.copy(hips); bones.hips.rotation.set(0.12, 0, 0); settle('hips'); const bend = lean + Math.abs(turn) * 0.62; bones.chest.rotation.set(-bend - 0.12, turn * 0.8, 0); settle('chest'); bones.head.rotation.set(bend * 0.7, look - turn * 0.5, 0); // the shoulders follow the bars
+    bones.hips.position.copy(hips); bones.hips.rotation.set(0.12, 0, 0); settle('hips'); const bend = lean + 0.03 + Math.abs(turn) * 0.72; bones.chest.rotation.set(-bend - 0.12, turn * 0.8, 0); settle('chest'); bones.head.rotation.set(bend * 0.7, look - turn * 0.5, 0); // the shoulders follow the bars
     settle('head');
     for (const [s, k] of [['L', -1], ['R', 1]]) { const g = hands[k < 0 ? 0 : 1], f = feet[k < 0 ? 0 : 1];
       limb('arm' + s, 'fore' + s, 'hand' + s, V(g.x, g.y + 0.05, g.z + 0.068), V(k * 0.55, -1, 0.25), V(0, 0, 1)); aim('hand' + s, from(V(0, -1, 0), V(-k, 0, 0), V(-k * 0.06, -0.38, -1), V(-k * 0.2, -1, 0.38))); bones['grip' + s].rotation.z = -k * 1.35;
