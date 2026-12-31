@@ -43,3 +43,11 @@ test('another website may not use the server, one address cannot take every plac
   try { assert.equal(await open({ origin: 'https://evil.test' }), null); const w = await open({ origin: 'https://game.test' }), v = await open({ origin: 'https://game.test' }); assert.ok(w && v); assert.equal(await open({ origin: 'https://game.test' }), null); let shut = 0; w.onclose = e => { shut = e.code; }; for (let i = 0; i < 100; i++) w.send('{"t":"x"}'); await until(() => shut); assert.equal(shut, 1008); v.close(); } finally { await srv.stop(); }
 });
 test('the health page tells how many play, and no names', async () => { const srv = await serve(), a = player(srv.port); try { a.join('ffff2222', 'Secret'); await until(() => a.state === 'on'); const t = await (await fetch(`http://127.0.0.1:${srv.port}/health`)).text(); assert.deepEqual(JSON.parse(t), { ok: true, rooms: 1, players: 1 }); } finally { a.leave(); await srv.stop(); } });
+test('a character of your own reaches the others: when you come, when they come, and when you change it', async () => {
+  const s = await serve(), A = '0.2.0.0.0.6.0.6.0.8.1.0.0', B = '4.1.1.9.0.3.4.9.1.2.1.1.1', a = player(s.port), b = player(s.port); a.dress(A, 'Aisyah');
+  try {
+    a.join('abcd2345', 'Aisyah'); await until(() => a.state === 'on'); b.dress(B); b.join('abcd2345', 'Ben'); await until(() => a.people.size && b.people.size); const hers = () => [...b.people.values()][0], his = () => [...a.people.values()][0];
+    assert.equal(hers().look.body, 0); assert.equal(his().look.body, 4); assert.equal(his().look.hair, 9);
+    a.dress(B, 'Aisy'); await until(() => hers().look.body === 4 && hers().name === 'Aisy'); a.dress('', 'Aisy'); await until(() => hers().look === null); a.dress('<script>', 'Aisy'); a.dress(A, 'Aisy'); await until(() => hers().look?.body === 0);
+  } finally { a.leave(); b.leave(); await s.stop(); }
+});

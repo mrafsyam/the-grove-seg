@@ -38,6 +38,8 @@ import { shuts, treesNear } from './overhead.js';
 import { makeCrosshair } from './crosshair.js';
 import { begin, end, onFoot, tickMove } from './moves.js';
 import { encode } from './friends.js';
+import { read, write } from './look.js';
+import { makeMaker } from './maker.js';
 import { makeOnline } from './online.js';
 import { makeOthers } from './others.js';
 import { makeTogether } from './together.js';
@@ -58,9 +60,10 @@ camera.layers.enable(FLAT); let shine = []; Object.assign(opts, { renderer, onSk
 let lobby, others; const bikes = {}, world = buildWorld(scene, W, roads, opts), sound = new Sound(saved.sound ?? true);
 
 // ---- which scooter ----
+let own = read(saved.look), mine = saved.who === 'me' && saved.kind === 'rt5' && !!own; // the player's own character, and whether they play as it: it rides the RT5 and walks like the father
 let chosen = SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
   paint = PAINTS[saved.paint] ? saved.paint : 0, bike; const best = { rt5: 'bestMercanto', kid: 'bestMercantoKid', walk: 'bestMercantoWalk' };
-const build = k => bikes[k] ??= (m => { scene.add(m.root); m.root.visible = false; m.setSky(...shine); m.setLight(lamps); m.setPaint(paint); return m; })(k === 'car' ? makeCar(world.carpark) : k === 'adult' || k === 'walk' ? makeWalker(k === 'walk' ? 'kid' : k) : makeScooter(k, paint, renderer));
+const build = k => bikes[k] ??= (m => { scene.add(m.root); m.root.visible = false; m.setSky(...shine); m.setLight(lamps); m.setPaint(paint); m.dress?.(mine ? own : null); return m; })(k === 'car' ? makeCar(world.carpark) : k === 'adult' || k === 'walk' ? makeWalker(k === 'walk' ? 'kid' : k) : makeScooter(k, paint, renderer));
 const body = () => kind !== 'walk' ? kind : who === 'adult' ? 'adult' : 'walk', small = () => body() === 'walk' || kind === 'kid'; // which model is moving, and whether it is child-sized
 const useBike = () => { bike = build(body()); for (const k in bikes) bikes[k].root.visible = bikes[k] === bike || k === parked?.kind; for (const k of ['rt5', 'kid']) bikes[k]?.park(k === parked?.kind); document.body.classList.toggle('afoot', kind === 'walk'); };
 const settle = t => { for (let i = 0; i < 4; i++) { solids.resolve(t, SPECS.walk.radius, true); homes.resolve(t, SPECS.walk.radius, true); } };
@@ -75,7 +78,7 @@ function hop() { // off the scooter, or back on
   else { if (homes.inside || !canMount(s, parked)) return; const p = parked; kind = p.kind; parked = null; s = Object.assign(newRide(p.x, p.z, p.h), { y: p.y, climb: p.climb, tilt: p.tilt }); }
   useBike(); sound.thud(0.8); if (kind === 'walk') hintWalk();
 }
-const panel = $('#menu'); lobby = makeLobby(renderer, fx, $('#view'), () => { const r = panel.getBoundingClientRect(), bar = 72; return r.width < innerWidth * 0.9 ? { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight - bar } : { x: 0, y: 0, w: innerWidth, h: r.top - 92 }; }, world, scene.fog.color, touch);
+const panel = $('#menu'); lobby = makeLobby(renderer, fx, $('#view'), () => { const r = (document.body.classList.contains('making') ? $('#maker') : panel).getBoundingClientRect(), bar = 72; return r.width < innerWidth * 0.9 ? { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight - bar } : (up => ({ x: 0, y: up, w: innerWidth, h: r.top - 92 - up }))(mine && !document.body.classList.contains('making') ? 46 : 0); }, world, scene.fog.color, touch);
 
 const G = W.grove, solids = townSolids(W), openRoads = new RoadIndex(W.roads.filter(r => !r.s)), zones = zonesOf(W), homes = world.homes; for (const h of homes.all) h.box = solids.houses[h.n];
 const cars = new Cars(W, solids, (x, z) => homes.all.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return h.car && d < (m ? Math.hypot(m.x - x, m.z - z) : 7) ? h : m; }, null)), clearCar = s => keepClear(s, s.long, (p, r) => { solids.resolve(p, r); homes.resolve(p, r, false); keepOff(p, parked, r); });
@@ -167,7 +170,7 @@ function openLobby() { mode = 'menu'; world.guide.visible = beam.visible = false
 const resume = () => { paused = false; document.body.classList.remove('menu', 'lobby'); lobby.active(false); document.activeElement?.blur?.(); };
 function openMenu(title = 'Paused', lead) {
   press = null; aimOff(); sights.near = 0; paused = true; openDial(false); moves.open(false); for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); const inLobby = mode === 'menu', b = document.body.classList; b.add('menu'); b.toggle('lobby', inLobby); lobby.active(inLobby); $('#resume').hidden = $('#change').hidden = $('#road').hidden = inLobby; panel.scrollTop = 0;
-  $('h1').textContent = inLobby ? 'The Grove -\nSetia Eco Garden' : title; $('#lead').textContent = inLobby ? 'Pick Father or Son, then head from The Grove to Mercanto.' : lead ?? (mode === 'loop' ? `Timed loop, checkpoint ${gateNo + 1} of ${gates.length}` : $('#street').textContent);
+  $('h1').textContent = inLobby ? 'The Grove -\nSetia Eco Garden' : title; $('#lead').textContent = inLobby ? 'Pick Father or Son, or create your own character.' : lead ?? (mode === 'loop' ? `Timed loop, checkpoint ${gateNo + 1} of ${gates.length}` : $('#street').textContent);
   $('#resume').textContent = kind === 'walk' ? 'Keep walking' : 'Keep riding'; $('#free span').textContent = inLobby ? 'Start from The Grove' : 'Start again from The Grove'; $('#loop').textContent = !inLobby && mode === 'loop' ? 'Restart the timed loop' : 'Timed loop to Mercanto'; showBest(); if (!inLobby) $('#resume').focus({ preventScroll: true });
 }
 function showBest() { $('#best').textContent = `${(total / 1000).toFixed(1)} km • Best time: ${saved[best[chosen]] ? fmt(saved[best[chosen]]) : '--:--'}`; }
@@ -230,7 +233,8 @@ addEventListener('keydown', e => {
   if (together?.isOpen) { if (e.code === 'Escape') together.close(); return; }
   if (naming.open) { if (e.code === 'Escape') naming.close(); return; } // typing a name
   if (e.key === 'Shift') { running = true; showPace(); }
-  if (mode === 'menu') { if (e.target.closest?.('button,a')) return; const t = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.code]; if (t) { lobby.turn(...t); e.preventDefault(); } else if (e.key === '+' || e.key === '=') lobby.zoom(0.8); else if (e.key === '-') lobby.zoom(1.25); return; }
+  if (maker.isOpen && e.code === 'Escape') return maker.close();
+  if (mode === 'menu') { if (e.target.closest?.('button,a,input')) return; const t = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.code]; if (t) { lobby.turn(...t); e.preventDefault(); } else if (e.key === '+' || e.key === '=') lobby.zoom(0.8); else if (e.key === '-') lobby.zoom(1.25); return; }
   if (e.code === 'Escape' && !$('#dial').hidden) return openDial(false);
   if (e.code === 'Escape' && moves.on) return moves.open(false);
   if (document.body.classList.contains('menu')) { if (e.code === 'Escape' && mode !== 'menu') resume(); return; }
@@ -273,12 +277,20 @@ for (const b of document.querySelectorAll('[data-ride]')) b.addEventListener('cl
 for (const d of dials) { const r = d.querySelector('input'); let due = false; r.addEventListener('input', () => { if (!due) { due = true; requestAnimationFrame(() => { due = false; setTime(r.value / 60, false); }); } }); r.addEventListener('change', () => { setTime(r.value / 60); if (d.id === 'dial') r.blur(); }); }
 for (const b of document.querySelectorAll('[data-rate]')) b.addEventListener('click', () => { setRate(b.dataset.rate); if (b.closest('#hud')) b.blur(); }); setRate(rate);
 $('#road').addEventListener('click', () => { sound.start(); resume(); DO.reset(); }); $('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', openLobby);
-const pick = k => { // `kid` and `walk` are both the son: on the scooter, or on foot beside it
-  chosen = kind = k; save({ kind: k }); const son = k !== 'rt5', foot = k === 'walk' || !son && !!saved.foot; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', (b.dataset.who === 'son') === son); for (const b of document.querySelectorAll('[data-foot]')) b.setAttribute('aria-pressed', (b.dataset.foot === '1') === foot);
-  document.body.classList.toggle('kid', son); showBest(); lobby.show(k, paint); moves.show();
-}, pickWho = (son, foot) => { save({ foot }); pick(!son ? 'rt5' : foot ? 'walk' : 'kid'); };
-for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => pickWho(b.dataset.who === 'son', chosen === 'walk' || chosen === 'rt5' && !!saved.foot));
-for (const b of document.querySelectorAll('[data-foot]')) b.addEventListener('click', () => pickWho(chosen !== 'rt5', b.dataset.foot === '1'));
+const pick = (k, my = false) => { // `kid` and `walk` are both the son: on the scooter, or on foot beside it. my: the player's own character
+  mine = my && !!own; chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad', foot = k === 'walk' || !son && !!saved.foot; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now); for (const b of document.querySelectorAll('[data-foot]')) b.setAttribute('aria-pressed', (b.dataset.foot === '1') === foot);
+  for (const m of [bikes.rt5, bikes.adult]) m?.dress(mine ? own : null); if (online) online.dress(mine ? write(own) : '', saved.name); $('#angles [data-view=top]').textContent = mine ? 'Back' : 'Top';
+  document.body.classList.toggle('kid', son); showBest(); lobby.show(k, paint, mine); moves.show();
+}, pickWho = (now, foot) => { save({ foot }); pick(now !== 'son' ? 'rt5' : foot ? 'walk' : 'kid', now === 'me'); };
+const mineButton = $('[data-who=me]'), showMine = () => { // the third card: an invitation, or the character with its name
+  mineButton.querySelector('b').textContent = own ? saved.name || 'Your character' : 'Create your own'; mineButton.querySelector('small').textContent = own ? 'Your character' : 'Body, hair, clothes and name'; mineButton.querySelector('svg').toggleAttribute('hidden', !!own); mineButton.querySelector('canvas').hidden = $('#edit').hidden = !own; $('#edit').setAttribute('aria-label', `Edit ${saved.name || 'your character'}`); if (own) lobby.portrait(mineButton.querySelector('canvas'), own);
+}, maker = makeMaker($, lobby, { saved: () => ({ name: saved.name, look: own }), done(made) {
+  if (made) { own = made.look; save({ name: made.name, look: write(own) }); $('#myname').value = made.name; showMine(); pick('rt5', true); mineButton.focus({ preventScroll: true }); }
+  else { if (own) lobby.dress(own); pick(kind, mine); (own ? $('#edit') : mineButton).focus({ preventScroll: true }); }
+} });
+$('#edit').addEventListener('click', () => maker.open());
+for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { const now = b.dataset.who; now === 'me' && !own ? maker.open() : pickWho(now, chosen === 'walk' || chosen === 'rt5' && !!saved.foot); });
+for (const b of document.querySelectorAll('[data-foot]')) b.addEventListener('click', () => pickWho(mine ? 'me' : chosen !== 'rt5' ? 'son' : 'dad', b.dataset.foot === '1'));
 for (const v in VIEWS) { const b = document.createElement('button'); b.dataset.view = v; b.textContent = { orbit: 'Orbit', front: 'Front', side: 'Side', top: 'Top' }[v]; b.addEventListener('click', () => lobby.view(v)); $('#angles').append(b); }
 lobby.onView = v => { for (const b of $('#angles').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.view === v); }; $('#closer').addEventListener('click', () => lobby.zoom(0.76)); $('#further').addEventListener('click', () => lobby.zoom(1.3));
 const mute = $('#mute'), showMute = () => { mute.querySelector('span').textContent = `Sound: ${sound.on ? 'ON' : 'OFF'}`; mute.setAttribute('aria-checked', sound.on); }; mute.addEventListener('click', () => { sound.set(!sound.on); save({ sound: sound.on }); showMute(); }); showMute();
@@ -402,5 +414,5 @@ const manReady = loadMan(); // starts now, awaited below
 // the lettering on the scooters is drawn with the web font, so give it a moment to arrive
 await manReady; loadNeighbour().then(() => { her.body = Object.assign(makeNeighbour(), { tall: 1.6 }); her.body.root.visible = false; scene.add(her.body.root); }).catch(() => console.warn('The neighbour could not come today.')).then(async () => { for (const p of passers) try { p.body = makeWalkerBody(await loadWalker(p), p.swing, p.pace || 1, p.long, p.name === 'knit' ? '' : p.swing, ['jeans', 'tracksuit', 'turban'].includes(p.name)); p.body.root.visible = false; scene.add(p.body.root); } catch { console.warn(`${p.name} could not come today.`); } }); // the game does not wait for her
 await Promise.race([Promise.allSettled(['800 90px', 'italic 800 90px', '600 44px'].map(f => document.fonts.load(`${f} "Barlow Condensed"`))), new Promise(r => setTimeout(r, 1800))]);
-pick(kind); lobby.portraits([...document.querySelectorAll('[data-who]')].map(b => [b.dataset.who, b.querySelector('canvas')])); document.body.classList.add('ready'); if (together?.invited) together.open(); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
-if (import.meta.env.DEV) window.game = { online, others, together, mates, flock, cats, extras, sights, aiming, aimOn, aimOff, aimedShot, look3: look, cross, facing, view, get parked() { return parked; }, everybody, blaster, laser, shoot, shots, cars, get kind() { return kind; }, get s() { return s; }, get mode() { return mode; }, get gate() { return gateNo; }, get clock() { return clock; }, gates, W, renderer, keys, ride, setTime, placeAt, sim, finish, solids, set cam(c) { cam = c; }, cam3: camera, setCam(h) { camH = h; }, fx, world, scene, lobby, pick, get bike() { return bike; }, get pal() { return her.n; }, town, flock, cats, names, DOit: DO, get held() { return held; }, get crows() { return crows; }, get hour() { return hour; }, social, DO, get pace() { return pace; }, get neighbour() { return her.body; }, passers, streets, ground, get kind() { return kind; }, get parked() { return parked; }, hop, pushing: push, look: view };
+pick(kind, mine); lobby.portraits([...document.querySelectorAll('[data-who]:not([data-who=me])')].map(b => [b.dataset.who, b.querySelector('canvas')])); showMine(); document.body.classList.add('ready'); if (together?.invited) together.open(); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
+if (import.meta.env.DEV) window.game = { maker, online, others, together, mates, flock, cats, extras, sights, aiming, aimOn, aimOff, aimedShot, look3: look, cross, facing, view, get parked() { return parked; }, everybody, blaster, laser, shoot, shots, cars, get kind() { return kind; }, get s() { return s; }, get mode() { return mode; }, get gate() { return gateNo; }, get clock() { return clock; }, gates, W, renderer, keys, ride, setTime, placeAt, sim, finish, solids, set cam(c) { cam = c; }, cam3: camera, setCam(h) { camH = h; }, fx, world, scene, lobby, pick, get bike() { return bike; }, get pal() { return her.n; }, town, flock, cats, names, DOit: DO, get held() { return held; }, get crows() { return crows; }, get hour() { return hour; }, social, DO, get pace() { return pace; }, get neighbour() { return her.body; }, passers, streets, ground, get kind() { return kind; }, get parked() { return parked; }, hop, pushing: push, look: view };

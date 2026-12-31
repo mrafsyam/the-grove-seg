@@ -1,0 +1,21 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import shape from '../src/man/shape.js'; import { BODIES, FIELDS, FIRST, HAIR, LEGS, SAMPLES, TOPS, WRAPPED, idOf, read, surprise, write } from '../src/look.js'; import { loadMan, makeMan } from '../src/man.js'; import { poseMan } from '../src/manmoves.js'; import { makeShape, loadWardrobe } from '../src/wardrobe.js';
+
+test('a character is written down in a few numbers and comes back the same', () => {
+  for (let i = 0; i < 50; i++) { const a = surprise(); assert.deepEqual(read(write(a)), a); assert.notEqual(a.topColour, a.legsColour); } assert.ok(write(FIRST).length < 40);
+});
+test('what is no character is refused, and what this game does not know yet becomes the usual choice', () => {
+  for (const t of [undefined, null, 5, '', '1.2', '<b>', '0.2.0.0.0.6.0.6.0.8.1.0.x', write(FIRST) + '.' + '1.'.repeat(20) + '1', '-1.2.0.0.0.6.0.6.0.8.1.0.0']) assert.equal(read(t), null, String(t));
+  const newer = write(FIRST).split('.'); newer[0] = 88; assert.equal(read(newer.join('.')).body, FIRST.body); assert.deepEqual(read(write(FIRST) + '.3.1'), FIRST);
+});
+test('there is a picture for every choice that needs one', () => { assert.equal(SAMPLES.length, BODIES.length + 2 + HAIR.length + TOPS.length + LEGS.length); for (const id of WRAPPED) assert.ok(HAIR.some(h => h[0] === id)); });
+
+const boot = async () => { await loadMan().catch(() => {}); await loadWardrobe(shape); };
+test('every figure, haircut and piece of clothing makes a whole person: no broken points, feet on the ground', async () => {
+  await boot(); const looks = ['body', 'face', 'hair', 'top', 'legs', 'pack', 'glasses'].flatMap(part => FIELDS[part].map((_, i) => ({ ...FIRST, [part]: i })));
+  for (const l of looks) { const { geometry: g, joints, tall } = makeShape(l), p = g.attributes.position, n = g.index.array; let lo = 9, hi = -9; for (let i = 0; i < p.count; i++) { const y = p.getY(i); assert.ok(Number.isFinite(p.getX(i) + y + p.getZ(i))); lo = Math.min(lo, y); hi = Math.max(hi, y); } let top = 0; for (const i of n) top = Math.max(top, i); assert.ok(top < p.count); assert.ok(Math.abs(lo) < 0.02, `${write(l)} feet ${lo}`); assert.ok(hi * tall > 1.4 && hi * tall < 2, `${write(l)} tall ${hi * tall}`); assert.ok(joints.head.y > joints.chest.y); g.dispose(); }
+});
+test('getting dressed and undressed: the father himself comes back exactly', async () => {
+  await boot(); const man = makeMan(undefined, true), was = man.mesh.geometry, joint = man.rig.J.handL.clone(); let done = 0; man.dress({ ...FIRST, body: 5, hair: 9 }, () => done++); assert.equal(done, 1); assert.notEqual(man.mesh.geometry, was); assert.ok(man.tall < 1); assert.equal(idOf(man.look, 'hair'), 'scarf'); poseMan(man, 'celebrate', 1);
+  man.dress(null); assert.equal(man.mesh.geometry, was); assert.equal(man.look, null); assert.equal(man.tall, 1); assert.ok(man.rig.J.handL.distanceTo(joint) < 1e-6);
+});
