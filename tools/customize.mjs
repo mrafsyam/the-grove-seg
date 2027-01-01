@@ -41,6 +41,16 @@ for (const [no, c] of Object.entries(homes)) {
   for (const no of D.empty) home(no)[6] |= 512; W.looks = Object.fromEntries(Object.entries(D.looks).map(([no, look]) => [W.houses.indexOf(home(no)), look]));
   for (const g of W.gardens) delete g.wall; for (const [kind, no, from, to] of D.walls) { const h = home(no), g = W.gardens.reduce((a, b) => near2([a.x, a.z], h[1], h[2], Math.hypot(b.x - h[1], b.z - h[2])) ? a : b); g.wall = [kind, from, to]; } // from which corner of the fence to which
 }
+// ---- the basketball court and what stands around it, from a film taken from the bench: data/park.json ----
+{
+  const K = read('data/park.json'), rad = Math.PI / 180, C = W.court = K.court, { at, local } = frame([, C.x, C.z, C.h]), home = no => W.houses[numbers.find(h => h.no === +no).index], within = (x, z) => inPolygon(x, z, W.mound.p) && local(x, z)[0] > -15;
+  W.park = { paved: K.paved, paths: K.paths, rubber: K.rubber, stains: K.stains, worn: K.worn }; W.trees = W.trees.filter(t => t[0] < 4 || !within(t[1], t[2])); W.props = W.props.filter(q => !(K.replaces.includes(q[0]) && (within(q[1], q[2]) || q[0] === 'flood')));
+  for (const [kind, u, v, s] of K.trees) { const [x, z] = at([u, v]); W.trees.push([{ round: 5, tall: 6, bare: 7 }[kind], r1(x), r1(z), s, r3(C.h + u), 1]); }
+  for (const [kind, ...q] of K.items) { const big = q[3 + (typeof q[0] === 'string')], h = q[0][0] === '#' ? home(q[0].slice(1)) : null, [x, z] = h ? frame(h).at([q[1], q[2]]) : q[0] === 'xy' ? [q[1], q[2]] : at([q[0], q[1]]), turn = (h?.[3] ?? C.h) + q[typeof q[0] === 'string' ? 3 : 2] * rad; (kind === 'stop' ? W.items : W.props).push([kind, r2(x), r2(z), r3(turn), ...big ? [big] : []]); }
+  const row = (kind, a, b, piece) => { const [p, q] = [at(a), at(b)], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / piece)), h = Math.atan2(q[1] - p[1], q[0] - p[0]); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; W.props.push([kind, r2(p[0] + (q[0] - p[0]) * t), r2(p[1] + (q[1] - p[1]) * t), r3(h)]); } };
+  for (const no of K.corner) home(no)[6] &= ~2; for (const [no, look] of Object.entries(K.looks)) { const n = W.houses.indexOf(home(no)); W.looks[n] = Object.fromEntries(Object.entries({ ...W.looks[n], ...look }).filter(([, v]) => v !== null)); } // the fronts in the film; null takes away what an earlier film showed
+  for (const [kind, a, b] of K.rows) row(kind, a, b, 2); for (const [a, b] of K.tape) row('tapeRed', a, b, 5);
+}
 // ---- the verges: a stop sign where a road ends, one electricity cabinet a road, and smaller things here and there ----
 let seed = 313; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const roads = new RoadIndex(W.roads), streets = GROVE.streets.filter(r => r.k === 'street'), done = W.items.map(q => [q[1], q[2]]), fenced = W.gardens.flatMap(g => g.p.slice(1).map((q, i) => [...g.p[i], ...q]));
