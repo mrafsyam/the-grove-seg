@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import W from '../data/world.json';
-import { RoadIndex, angleDiff, blocks, forward, headingOf, inPolygon, right } from './geo.js';
+import { RoadIndex, angleDiff, blocks, forward, headingOf, inPolygon, right, toLocal } from './geo.js';
 import { ON_FOOT, SPECS, keepToRoads, newRide, step, townSolids, zonesOf } from './ride.js';
 import { buildWorld } from './world.js';
 import { makeScooter, makeWalker } from './scooter.js';
@@ -71,12 +71,14 @@ let own = read(saved.look), mine = saved.who === 'me' && saved.kind === 'rt5' &&
 let chosen = saved.kind === 'walk' ? 'kid' : SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
   paint = PAINTS[saved.paint] ? saved.paint : 0, bike;
 const build = k => bikes[k] ??= (m => { scene.add(m.root); m.root.visible = false; m.setSky(...shine); m.setLight(lamps); m.setPaint(paint); m.dress?.(mine ? own : null); return m; })(k === 'car' ? makeCar(world.carpark) : k === 'bike' ? makeMotor(motos) : k === 'adult' || k === 'walk' ? makeWalker(k === 'walk' ? 'kid' : k) : makeScooter(k, paint, renderer));
-const body = () => kind !== 'walk' ? kind : who === 'adult' ? 'adult' : 'walk', small = () => body() === 'walk' || kind === 'kid' || kind === 'bike' && who !== 'adult'; // which model is moving, and whether it is child-sized
+const body = () => kind !== 'walk' ? kind : who === 'adult' ? 'adult' : 'walk', small = () => body() === 'walk' || kind === 'kid'; // which model is moving, and whether it is child-sized
 const useBike = () => { bike = build(body()); for (const k in bikes) bikes[k].root.visible = bikes[k] === bike || k === parked?.kind; for (const k of ['rt5', 'kid']) bikes[k]?.park(k === parked?.kind); document.body.classList.toggle('afoot', kind === 'walk'); };
 const settle = t => { for (let i = 0; i < 4; i++) { solids.resolve(t, SPECS.walk.radius, true); homes.resolve(t, SPECS.walk.radius, true); } };
 function leave(k, p) { parked = { kind: k, x: p.x, z: p.z, y: p.y, h: p.h, climb: p.climb, tilt: p.tilt }; build(k).pose({ ...newRide(p.x, p.z, p.h), y: p.y, climb: p.climb, tilt: p.tilt }, 0.5); }
 const carHere = () => { const c = homes.inside ? null : cars.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z)); return c && world.carpark.body(c.kind) ? c : null; }; // not before its shape has arrived
-const bikeHere = () => homes.inside ? null : motos.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z));
+const tooYoung = () => who !== 'adult', gap = b => { const [u, v] = toLocal(s.x, s.z, b); return Math.hypot(Math.max(0, Math.abs(u) - b.w / 2), Math.max(0, Math.abs(v) - b.d / 2)); };
+const bikeHere = () => { const b = bikeBy(), c = b && tooYoung() && carHere(); return c && gap(c) < gap(b) ? null : b; }; // a child is stopped only at a bike nearer than a car it can get in
+const bikeBy = () => homes.inside ? null : motos.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z));
 function leaveBike() { motos.leave(s); garage.refresh(); }
 function leaveCar() { const c = cars.leave(s); if (c) world.carpark.put(c.i, s); return c; }
 function hop() { // off the scooter, or back on
@@ -84,7 +86,8 @@ function hop() { // off the scooter, or back on
   if (kind === 'car') { if (!slowEnough(s)) return toast('Stop first', 900); stand(); const c = leaveCar(), t = stepOff(s, 'car', settle); kind = 'walk'; s = t; stand(); if (!c) return; }
   else if (kind === 'bike') { if (!slowEnough(s)) return toast('Stop first', 900); stand(); leaveBike(); const t = stepOff(s, 'bike', settle); kind = 'walk'; s = t; stand(); }
   else if (kind !== 'walk') { if (!slowEnough(s)) return toast('Stop first', 900); const k = kind, t = stepOff(s, k, settle); leave(k, s); kind = 'walk'; who = PERSON[k]; s = t; stand(); }
-  else if (!canMount(s, parked) && bikeHere()) { const b = motos.take(bikeHere()); garage.refresh(); kind = 'bike'; build('bike').set(bikeWord(b.i, who !== 'adult')); s = Object.assign(newRide(b.x, b.z, b.h), { y: s.y }); camH = b.h; view.yaw = view.pitch = 0; stand(); sound.start(); toast(b.name, 1600); hint('bike', touch ? 'Hold Go. Slide your left thumb to steer. Tap Get off when you have parked.' : 'W to go, S to brake, A and D to steer. F to get off.'); }
+  else if (!canMount(s, parked) && bikeHere() && tooYoung()) { sound.tone([330, 247], 0.14, 'square', 0.05); return toast("You're too young to ride a motorbike!", 3000, true); }
+  else if (!canMount(s, parked) && bikeHere()) { const b = motos.take(bikeHere()); garage.refresh(); kind = 'bike'; build('bike').set(bikeWord(b.i)); s = Object.assign(newRide(b.x, b.z, b.h), { y: s.y }); camH = b.h; view.yaw = view.pitch = 0; stand(); sound.start(); toast(b.name, 1600); hint('bike', touch ? 'Hold Go. Slide your left thumb to steer. Tap Get off when you have parked.' : 'W to go, S to brake, A and D to steer. F to get off.'); }
   else if (!homes.inside && !canMount(s, parked) && carHere()) { const c = cars.take(carHere()); world.carpark.take(c.i); kind = 'car'; build('car').set(c.kind); s = newRide(c.x, c.z, c.h); s.long = c.d; camH = c.h; view.yaw = view.pitch = 0; stand(); sound.start(); hint('car', touch ? 'Hold Go to drive, Brake to stop and reverse. Tap Get out when you have parked.' : 'W to drive, S to brake and reverse, A and D to steer. F to get out.'); }
   else { if (homes.inside || !canMount(s, parked)) return; const p = parked; kind = p.kind; parked = null; s = Object.assign(newRide(p.x, p.z, p.h), { y: p.y, climb: p.climb, tilt: p.tilt }); }
   useBike(); sound.thud(0.8); if (kind === 'walk') hintWalk();
@@ -154,7 +157,7 @@ let pace = ON_FOOT[saved.pace] ? saved.pace : 'walk', running = false; // on foo
 const spec = () => kind === 'bike' ? BIKES[motos.ridden.kind].ride : kind === 'walk' ? ON_FOOT[running ? 'run' : pace] : SPECS[kind], folk = () => (homes.inside ? hosts() : everybody).filter(p => awake(p.n)), hosts = () => everybody.filter(p => p.m && !p.m.bed && p.home.h === homes.here && Math.abs(p.m.y - s.y) < 1).map(p => ({ name: p.name, n: p.m }));
 let mode = 'menu', paused = false, cam = 0, { hour, day: today } = worldClock(), lamps = 'day', // the clock is the same for everybody, see day.js
   s = newRide(0, 0, 0), lastRoad = null;
-let toastLeft = 0; const toast = (m, ms = 2200) => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); toastLeft = ms / 1000; }; // counted in frames you saw, so a slow start cannot swallow it
+let toastLeft = 0; const toast = (m, ms = 2200, warn = false) => { const e = $('#toast'); e.textContent = m; e.classList.toggle('warn', warn); e.classList.add('on'); toastLeft = ms / 1000; }; // counted in frames you saw, so a slow start cannot swallow it
 const hint = (id, text) => { if (!saved.hints?.includes(id)) { save({ hints: [...(saved.hints ?? []), id] }); toast(text, 5200); return true; } }; // each one is shown once
 const leftOf = (x, z, h, road) => { const [rx, rz] = right(h), o = road && !road.o ? road.w / 4 : 0; return [x - rx * o, z - rz * o]; };
 const placeAt = (x, z, h) => { const n = roads.nearest(x, z, 30); s = newRide(...leftOf(x, z, h, n?.road), h); camH = h; view.yaw = view.pitch = 0; };
@@ -205,7 +208,7 @@ const online = SERVER && makeOnline(SERVER, {
 }); let players = null, mates = null, shared = null, lostFor = 0;
 const voice = { meow: (n, k, much, i) => k.d < 30 && sound.meow(0.2 * Math.min(1, 6 / Math.max(1, k.d)), cats[i]?.pitch ?? 1), caw: (n, k, much, i) => flock.birds[i] && caw(flock.birds[i]), horn: (n, k) => sound.beep(1 / Math.max(1, k.c / 14)), howl: (n, k, much, i) => sound.howl(Math.max(0.05, 1 / Math.max(1, k.c / 20)) * (homes.inside ? 0.3 : 1), 0.86 + i * 0.12) }; // what is heard from those who live here
 shared = online && makeShared({ everybody, cats, flock, extras, homes, blaster, get you() { return s; }, get held() { return held; }, lost() { held = null; },
-  holder: id => { const p = online.people.get(id); return p?.here && p.at && [p.at, p.at.kind === 'walk' || p.at.kind === 'kid' || p.at.car?.[0] === 'k' && p.at.kind === 'bike' ? 'kid' : 'adult']; }, greeted(p) { if (kind === 'walk' && !s.act && Math.hypot(p.n.x - s.x, p.n.z - s.z) < 14 && Math.random() < 0.5) reply = 1.1; },
+  holder: id => { const p = online.people.get(id); return p?.here && p.at && [p.at, p.at.kind === 'walk' || p.at.kind === 'kid' ? 'kid' : 'adult']; }, greeted(p) { if (kind === 'walk' && !s.act && Math.hypot(p.n.x - s.x, p.n.z - s.z) < 14 && Math.random() < 0.5) reply = 1.1; },
   hear(what, x, z, much, i) { const k = { d: Math.hypot(x - s.x, z - s.z), c: Math.hypot(x - camera.position.x, z - camera.position.z) }; if (voice[what]) return voice[what](null, k, much, i); const v = much / Math.max(1, k.c / 6); if (v > 0.12) sound.ball(what, v); } }, () => online.id);
 // Everybody is in the one world while the server answers. Without it the same people move about by themselves, and only you see them.
 function company(dt) {

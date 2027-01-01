@@ -20,8 +20,8 @@ export const COATS = {
 };
 export const coatOf = (kind, n) => COATS[kind][n % COATS[kind].length];
 
-// What other players hear of the bike you ride, in one word: which bike, and whether a child rides it
-export const bikeWord = (i, child) => (child ? 'k' : 'b') + i, readBike = w => { const m = /^([kb])(\d{1,3})$/.exec(w ?? ''); return m && { i: +m[2], child: m[1] === 'k' }; };
+// What other players hear of the bike you ride, in one word. Only adults ride: a child is told it is too young (hop in src/main.js)
+export const bikeWord = i => 'b' + i, readBike = w => { const m = /^b(\d{1,3})$/.exec(w ?? ''); return m && { i: +m[1] }; };
 
 const REACH = 0.95;
 export class Bikes {
