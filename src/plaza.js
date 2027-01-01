@@ -57,6 +57,6 @@ export function makePlaza(scene, few) {
   const gold = new THREE.Color('#ffc987'); scene.fog = new THREE.Fog('#fff', 22, 95); const air = { sun, dir: new THREE.Vector3(), color: new THREE.Color(), lamps: lamps.map(l => l.position), glow: 0, grade: null }; while (air.lamps.length < 6) air.lamps.push(new THREE.Vector3(0, -999, 0));
   return { sun, air, follow(world, fog, dark) { // the same hour as in The Grove
     const day = 1 - dark, high = Math.asin(world.dir.y), low = high + (Math.min(high, 0.56) - high) * day; air.dir.set(Math.cos(low) * 0.98, Math.sin(low), Math.cos(low) * -0.2).lerp(world.dir, dark).normalize(); // by day it always comes low from the right, for long warm shadows
-    sun.position.copy(air.dir).multiplyScalar(28); sun.color.copy(world.sun.color).lerp(gold, 0.6 * day); sun.intensity = world.sun.intensity * (1 + 0.15 * day); fill.intensity = 0.75 * day + 0.3 * dark; air.color.copy(world.color); air.glow = world.glow * 0.5; air.grade = world.grade; scene.fog.color.copy(fog); for (const l of lamps) l.intensity = dark * 38; glass.color.set('#ffdca8').multiplyScalar(0.25 + dark * 1.6); } };
+    sun.position.copy(air.dir).multiplyScalar(28); sun.color.copy(world.sun.color).lerp(gold, 0.35 * day); sun.intensity = world.sun.intensity * (1 + 0.15 * day); fill.intensity = 0.25 * day + 0.3 * dark; air.color.copy(world.color); air.glow = world.glow * 0.5; air.grade = world.grade; scene.fog.color.copy(fog); for (const l of lamps) l.intensity = dark * 38; glass.color.set('#ffdca8').multiplyScalar(0.25 + dark * 1.6); } };
 }
 export { FLAT };
