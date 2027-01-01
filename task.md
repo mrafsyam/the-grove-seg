@@ -5,6 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] Subtle grading: gentle contrast and darker corners, and no milky planters or trees (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
