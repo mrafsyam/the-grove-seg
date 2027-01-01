@@ -5,12 +5,6 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] One world for everybody, no rooms: Start joins it. The server runs every neighbour, animal and night creature, so all players see the same (built and tested, not live yet)
-- [ ] The gun and a natural shooting posture, as other players see it (built and tested, not live yet)
-- [ ] The timed loop, Playing together and Back to the road taken out of the menu, one Start button (built and tested, not live yet)
-- [ ] Change Character, 3 times only, with how many are left on the button (built and tested, not live yet)
-- [ ] A username of 2 to 20 characters that nobody else has, with a 6-digit password to save (built and tested, not live yet)
-- [ ] One clock for everybody, the server's (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
 - [ ] House #132 and its corner as in Raf's three photos: garden wall, brown end wall, garden roof and plants, young trees, hydrant, signs, road arrows (built and tested, not live yet)
 
@@ -30,6 +24,12 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] One world for everybody, no rooms: Start joins it. The server runs every neighbour, animal and night creature, so all players see the same
+- [x] The gun and a natural shooting posture, as other players see it
+- [x] The timed loop, Playing together and Back to the road taken out of the menu, one Start button
+- [x] Change Character, 3 times only, with how many are left on the button
+- [x] A username of 2 to 20 characters that nobody else has, with a 6-digit password to save
+- [x] One clock for everybody, the server's
 - [x] Playing together on our own server: see each other walk, run and ride, with names
 - [x] Chat with players nearby
 - [x] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds
