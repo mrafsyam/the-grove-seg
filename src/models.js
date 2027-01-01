@@ -141,8 +141,12 @@ export function fence() { // 2.5 m of galvanised mesh on a low white wall
   const m = new Model(), S = '#9aa1a6'; m.box(0, 0, 0, 2.5, 0.42, 0.16, '#f0eee8'); m.box(-1.25, 0.3, 0, 0.09, 1.65, 0.09, '#7b8288');
   for (let i = 0; i < 19; i++) m.box(-1.18 + i * 0.131, 0.45, 0, 0.014, 1.4, 0.014, S); for (let i = 0; i < 6; i++) m.box(0, 0.5 + i * 0.26, 0, 2.5, 0.018, 0.018, S); return m.geometry();
 }
-export function substation() { // small cream switch house behind a fence line
-  const m = new Model(); m.box(0, 0, 0, 7.4, 0.25, 6.4, '#b9b6ae'); m.box(0, 0.25, 0, 6.4, 3, 5.2, '#efe9da'); m.box(0, 3.25, 0, 7, 0.3, 5.8, '#d3cec1'); for (const x of [-1.5, 1.5]) { m.box(x, 0.25, -2.62, 1.9, 2.4, 0.08, '#5f6f66'); for (let i = 0; i < 5; i++) m.box(x, 0.7 + i * 0.3, -2.68, 1.5, 0.05, 0.05, '#4a5750'); } m.box(0, 1.6, -2.64, 0.5, 0.5, 0.06, '#f2c62e'); return m.geometry();
+export function substation() { // the grey switch house: a flat roof that hangs over, a band of air bricks under it, and a red and a blue stripe
+  const m = new Model(), G = '#a5a6a7', W = 8.4, D = 6.6, H = 3; m.box(0, 0, 0, 9, 0.12, 7.6, '#a9a59d'); m.box(0, 0.12, 0, W, H, D, G); m.box(0, H + 0.12, 0, 9, 0.62, 7.4, '#b0b1b1'); m.box(0, H + 0.74, 0, 8.7, 0.05, 7.1, '#85868a'); m.box(0, H + 0.08, 0, 8.9, 0.05, 7.3, '#76777a');
+  for (const s of [-1, 1]) { for (const [y, c] of [[1.34, '#a53338'], [1.22, '#2b3f86']]) { m.box(0, y, s * (D / 2 + 0.012), W + 0.05, 0.11, 0.02, c); m.box(s * (W / 2 + 0.012), y, 0, 0.02, 0.11, D + 0.05, c); }
+    for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 2.02; m.box(x, 2.28, s * (D / 2 + 0.01), 1.86, 0.56, 0.03, '#a7a8a8'); for (let r = 0; r < 3; r++) for (let k = 0; k < 9; k++) m.box(x + (k - 4) * 0.2, 2.33 + r * 0.17, s * (D / 2 + 0.028), 0.15, 0.1, 0.012, '#4f5154'); }
+    for (const z of [-1.6, 1.6]) { m.box(s * (W / 2 + 0.01), 2.28, z, 0.03, 0.56, 2.2, '#a7a8a8'); for (let r = 0; r < 3; r++) for (let k = 0; k < 10; k++) m.box(s * (W / 2 + 0.028), 2.33 + r * 0.17, z + (k - 4.5) * 0.21, 0.012, 0.1, 0.16, '#4f5154'); } m.box(s * (W / 2 - 0.9), 2.94, -D / 2 - 0.12, 1.1, 0.07, 0.1, '#d8d9d6'); }
+  m.box(0, 0.12, D / 2 + 0.02, 2.2, 2.05, 0.05, '#6f7274'); return m.geometry();
 }
 export const RING_OUT = 2.25; // from the post to the middle of the ring
 export function hoop() { // a thick yellow post that bends over, a white board with a black edge, and a red ring without a net
