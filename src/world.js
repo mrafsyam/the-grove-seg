@@ -177,7 +177,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
   sky.renderOrder = 2000; sky.frustumCulled = false; scene.add(sky);
   const sun = new THREE.DirectionalLight('#fff', 2); scene.add(sun, sun.target);
   sun.castShadow = opts.shadows; sun.shadow.mapSize.set(opts.shadowMap, opts.shadowMap); Object.assign(sun.shadow.camera, { left: -opts.shade, right: opts.shade, top: opts.shade, bottom: -opts.shade, near: 10, far: 320 }); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.06; sunSize(sun.shadow, 0.022);
-  scene.fog = new THREE.Fog('#fff', 90, opts.far);
+  scene.fog = new THREE.FogExp2('#fff', 1.6 / opts.far);
   const TIMES = {
     day: { top: '#2f7fc8', sunC: '#fff3d0', light: 3.3, shade: 1.1, bounce: [0.12, 0.13, 0.08], night: 0, sign: 1, water: '#2f7d8c' },
     dusk: { top: '#40558f', sunC: '#ffb469', light: 2.9, shade: 0.9, bounce: [0.12, 0.1, 0.07], night: 0.65, sign: 0.95, water: '#6d7a86' },
