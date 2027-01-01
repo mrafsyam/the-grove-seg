@@ -16,3 +16,4 @@ test('one sun carries the shadows: the sky fills in less than 40 percent of it b
   for (const f of files) assert.doesNotMatch(read(f), /new THREE\.(AmbientLight|HemisphereLight)/, f);
   const all = [...read('world.js').matchAll(/(day|dusk|night): \{ top:.*?light: ([\d.]+), shade: ([\d.]+)/g)]; assert.equal(all.length, 3); for (const [, name, light, shade] of all) if (name !== 'night') assert.ok(shade / light < 0.4, name);
 });
+test('the finishing contrast and the dark corners stay gentle', () => { const all = [...read('world.js').matchAll(/rim: ([\d.]+), curve: ([\d.]+), exposure/g)]; assert.equal(all.length, 3); for (const [, rim, curve] of all) { assert.ok(rim <= 0.3); assert.ok(curve <= 0.15); } });
