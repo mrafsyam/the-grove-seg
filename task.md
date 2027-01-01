@@ -60,7 +60,7 @@ A task is ticked only after it has been tested and is in the game.
 - [x] Redesign the kid from Raf's pictures: red T-shirt, light grey shorts, sandals, swept hair, and a scooter to match
 - [x] Ten moves on the scooter and ten on foot for the kid
 - [x] Ten expressions for the kid
-- [ ] New face for the kid from Raf's face model, close to Raf's picture: real eyes, lids, lips, teeth and tousled hair, with the ten expressions moving the skin
+- [x] New face for the kid from Raf's face model, close to Raf's picture: real eyes, lids, lips, teeth and tousled hair, with the ten expressions moving the skin
 - [x] New start screen like Raf's picture: panel on the left with Father and Son, start, timed loop, time and sound; both of them live in 3D in a garden square, Father behind a scoped rifle and Son squatting at his scooter, at 2:24 pm
 - [x] Menu to choose RT5, kid scooter or walking, with zoom and angles
 - [x] Get off, walk, and get back on
