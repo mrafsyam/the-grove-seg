@@ -24,6 +24,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] Main page: a witty note from Raf in a bar under the picture (in the panel on an upright phone)
 - [x] Main page: the line above the title is now "Gated. Guarded. Slightly haunted."
 - [x] Main page: take out "More options"; everybody begins on the scooter
 - [x] Menu: take out "Houses are generated, not the real ones."
