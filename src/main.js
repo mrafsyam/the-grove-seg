@@ -43,7 +43,7 @@ import { read, write } from './look.js';
 import { makeMaker } from './maker.js';
 import { makeOnline } from './online.js';
 import { makeOthers } from './others.js';
-import { makePlayers } from './hereby.js';
+import { IN } from './ride.js'; import { makeRules } from './rules.js'; import { makePlayers } from './hereby.js';
 import { makeAccount } from './account.js';
 import { accountsAt } from './username.js';
 import { makeShared } from './shared.js';
@@ -151,16 +151,16 @@ const hint = (id, text) => { if (!saved.hints?.includes(id)) { save({ hints: [..
 const leftOf = (x, z, h, road) => { const [rx, rz] = right(h), o = road && !road.o ? road.w / 4 : 0; return [x - rx * o, z - rz * o]; };
 const placeAt = (x, z, h) => { const n = roads.nearest(x, z, 30); s = newRide(...leftOf(x, z, h, n?.road), h); camH = h; view.yaw = view.pitch = 0; };
 let camH = 0;
-const atGrove = () => placeAt(W.start.x, W.start.z, W.start.h);
+const atGrove = () => { const a = -1.8 * Math.random(), [rx, rz] = right(IN.h); placeAt(IN.x + rx * a, IN.z + rz * a, IN.h); }; // a little apart, so that two who come in together do not stand in each other
 function toRoad() {
   const n = openRoads.nearest(s.x, s.z, 400) ?? lastRoad; if (!n) return atGrove();
   let h = n.h; if (!n.road.o && Math.cos(angleDiff(s.h, h)) < 0) h += Math.PI; placeAt(n.x, n.z, h);
 }
 function ride() {
   if (kind === 'car') { stand(); leaveCar(); }
-  kind = chosen; who = PERSON[kind] ?? 'kid'; parked = null; if (kind !== 'walk') build(who === 'adult' ? who : 'walk'); mode = 'free'; paused = false; atGrove(); if (!(chosen === 'walk' ? hintWalk() : hint('ride', touch ? 'Hold Go. Slide your left thumb to steer.' : 'W to go, A and D to steer. Drag to look around.'))) toast('Go through the gate for Mercanto, or stay in The Grove', 3000); if (chosen === 'walk') { stand(); const [rx, rz] = right(s.h), p = newRide(s.x - rx * 1.1, s.z - rz * 1.1, s.h), me = s; s = p; stand(); s = me; leave('kid', p); }
+  kind = chosen; who = PERSON[kind] ?? 'kid'; parked = null; if (kind !== 'walk') build(who === 'adult' ? who : 'walk'); mode = 'free'; paused = false; atGrove(); if (!(chosen === 'walk' ? hintWalk() : hint('ride', touch ? 'Hold Go. Slide your left thumb to steer.' : 'W to go, A and D to steer. Drag to look around.'))) toast('Welcome to The Grove', 3000); if (chosen === 'walk') { stand(); const [rx, rz] = right(s.h), p = newRide(s.x - rx * 1.1, s.z - rz * 1.1, s.h), me = s; s = p; stand(); s = me; leave('kid', p); }
   useBike(); if (chosen === 'rt5' && saved.foot) hop(); if (!shared?.on) settleIn();
-  sound.start(); resume();
+  sound.start(); resume(); rules.show();
 }
 function settleIn() { // everybody takes their place: the guard at the gate, the sweeper along your way, the others about the streets
   for (const p of passers) if (!p.pace) p.post = postOf(p.name, W, ground);
@@ -209,6 +209,8 @@ if (online) mates = makeMates($, online, others, { get you() { return s; }, get 
 const quiet = () => { for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); };
 const meet = dt => { mates.step(mode !== 'menu'); online.tell(mode === 'menu' ? null : encode(s, { now: performance.now(), kind: body(), paint, car: kind === 'car' ? cars.driven?.kind : 0, facing: facing(), indoors: homes.inside, gun: kind === 'walk' && !held && blaster.out > 0 ? s.stance === 'snipe' ? 2 : 1 : 0, pitch: blaster.pitch })); if (mode !== 'menu') others.update(online.people, performance.now(), dt, camera, sight); };
 
+const rules = makeRules($, { letGo: () => { for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); } });
+
 // ---- controls ----
 const keys = { left: false, right: false, gas: false, brake: false }, MAP = { KeyW: 'gas', ArrowUp: 'gas', KeyS: 'brake', ArrowDown: 'brake', Space: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' };
 const isIn = name => { const p = everybody.find(p => p.name === name); return p ? p.phase === 'home' : wants(name, hour, today) === 'home'; };
@@ -253,6 +255,7 @@ addEventListener('keydown', e => {
   if (mates?.typing) return;
   if (players?.isOpen) { if (e.code === 'Escape') players.close(); return; }
   if (panelOf?.isOpen) return;
+  if (rules.isOpen) { if (e.code === 'Escape') rules.close(); return; }
   if (naming.open) { if (e.code === 'Escape') naming.close(); return; } // typing a name
   if (e.key === 'Shift') { running = true; showPace(); }
   if (maker.isOpen && e.code === 'Escape') return maker.close();
