@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import SKIES from './skies.json' with { type: 'json' };
 
 const FILES = { day: new URL('./sky/day.webp', import.meta.url).href, dusk: new URL('./sky/dusk.webp', import.meta.url).href, night: new URL('./sky/night.webp', import.meta.url).href };
-export const POWER = { day: 1.15, dusk: 0.5, night: 0.13 }; // exposure of each photograph
+export const POWER = { day: 0.85, dusk: 0.38, night: 0.13 }; // exposure of each photograph
 export const skyUniforms = { uSky: { value: null }, uSkyOn: { value: 0 }, uSkyPower: { value: 1 }, uSkyKnee: { value: 1 }, uSkyTurn: { value: 0 }, uTop: { value: new THREE.Color() }, uLow: { value: new THREE.Color() } };
 // skyAt(direction) is the sky seen that way. Until the photograph has arrived it is a plain gradient.
 export const SKY = /* glsl */`

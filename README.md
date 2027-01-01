@@ -110,7 +110,7 @@ npm run map:build && npm run map:review
 | `src/hills.js` | Forested hills, from outlines in `data/corrections.json` |
 | `src/scatter.js` | Grass, flowers and stones that the graphics card places by itself around the rider |
 | `src/sky.js`, `src/sky/`, `src/skies.json` | HDRI skies, and the light they give |
-| `src/fx.js` | Soft shadows, ambient occlusion, planar reflection and the final picture |
+| `src/fx.js` | Soft shadows, ambient occlusion, planar reflection and the final picture (ACES Filmic tone mapping; its exposure for each time of day is `GRADE` in `src/world.js`) |
 | `tools/pack-sky.py` | Packs .hdr skies into small images (needs numpy and Pillow) |
 | `src/lobby.js`, `src/rifle.js`, `src/plaza.js`, `src/axes.js`, `src/menu.css` | The start screen: father (with a scoped rifle, for show only) and son posed live in a garden square that follows the game's clock, the views, the pictures on the two buttons, and the look of the panel |
 | `src/rt5.js`, `src/kidscooter.js` | The two detailed scooters |
