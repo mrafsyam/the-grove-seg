@@ -71,8 +71,9 @@ export class Neighbourhood {
   }
   hide(p, want) { p.n = null; p.path = null; p.spot = null; p.stop = undefined; p.phase = want === 'work' ? 'work' : 'home'; }
   // The clock was changed by hand, or the game has just begun: everybody is where they would be by now.
-  jump(hour, day, you, facing, all = false) {
+  jump(hour, day, from, facing0, all = false) { // from: you, or with many players view(p), which gives [you, facing] for that person
     for (const p of this.people) {
+      const [you, facing] = typeof from === 'function' ? from(p) : [from, facing0];
       const want = this.want(p, hour, day), d = p.n ? Math.hypot(p.n.x - you.x, p.n.z - you.z) : 0; if (p.company && want === 'out') continue; // she turns up by herself
       if (want === 'house') { if (all || !p.n || p.phase !== 'yard' && (d > 7 || unseen(p.n, you, facing))) { if (p.path) this.shut(p); p.n = null; p.spot = null; if (!this.settle(p)) this.hide(p, 'home'); } }
       else if (want === 'out') { if (all || !p.n) this.place(p, you, facing, all ? 12 : 30, all ? 130 : 120, true); else if (p.phase === 'back') { p.n.way = null; p.phase = 'out'; } } else if (all || !p.n || d > 7 || unseen(p.n, you, facing) || p.path) { if (p.path) this.shut(p); this.hide(p, want); }

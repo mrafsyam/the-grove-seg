@@ -1,32 +1,37 @@
-// The Grove's game server: passes on where everybody in a room is, and forgets a room when the last player leaves. Only the cats' names are kept, see cats.mjs.
+// The Grove's game server. There is one world, and everybody is in it: the server runs the neighbours, animals and night creatures (src/village.js), and passes on where
+// the players are. Only the usernames (accounts.mjs) and the cats' names (cats.mjs) are kept.
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { Village, STEP, walker } from '../src/village.js';
+import { worldClock } from '../src/day.js';
+import { VERSION, decode } from '../src/friends.js';
+import { makeAccounts } from './accounts.mjs';
 import { makeCats } from './cats.mjs';
-import { makePlay } from './play.mjs';
+import { BOLT, makePlay } from './play.mjs';
 
-export const VERSION = 1, ROOM = /^[a-z0-9]{8}$/, LONGEST = 14, LOOK = /^\d{1,2}(\.\d{1,2}){12,23}$/; // a character somebody made: only numbers, see src/look.js
-const WORD = /^[a-z0-9]{1,12}$/, KINDS = new Set(['rt5', 'kid', 'walk', 'adult', 'car']), RATES = new Set(['stop', 'normal', 'fast']);
-// A name as others see it: one line, no control or direction-changing characters, no more than 14 characters
+export { VERSION };
+const LONGEST = 14; // of a cat's name
+const WORD = /^[a-z0-9]{1,12}$/, KINDS = new Set(['rt5', 'kid', 'walk', 'adult', 'car']);
+// One line, no control or direction-changing characters
 const tidy = t => [...String(t ?? '').normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, LONGEST).join('').trim();
-export const tidyName = t => tidy(t) || 'Player';
-// What a player says about themselves, checked: [ms, x, y, z, heading, speed, steer, lean, climb, tilt, throttle, braking, kind, paint, car, move, seconds into it, face, waving]
+// What a player says about themselves, checked: [ms, x, y, z, heading, speed, steer, lean, climb, tilt, throttle, braking, kind, paint, car, move, seconds into it, face, waving, where they look, indoors, gun (0 none, 1 standing, 2 kneeling), how high it points]
 const LIMITS = [1e13, 5000, 500, 5000, 1e4, 80, 2, 2, 2, 2, 1, 1], words = [[14, 1], [15, 1], [17, 1]];
 export function checked(s) {
-  if (!Array.isArray(s) || s.length !== 19) return null;
+  if (!Array.isArray(s) || s.length !== 23) return null;
   for (let i = 0; i < 12; i++) if (typeof s[i] !== 'number' || !Number.isFinite(s[i]) || Math.abs(s[i]) > LIMITS[i]) return null;
   if (!KINDS.has(s[12]) || !Number.isInteger(s[13]) || s[13] < 0 || s[13] > 20) return null;
   for (const [i] of words) if (s[i] !== 0 && !(typeof s[i] === 'string' && WORD.test(s[i]))) return null;
-  if (typeof s[16] !== 'number' || !(s[16] >= 0 && s[16] < 1e6) || s[18] !== 0 && s[18] !== 1) return null; return s;
+  if (typeof s[16] !== 'number' || !(s[16] >= 0 && s[16] < 1e6) || s[18] !== 0 && s[18] !== 1) return null; if (typeof s[19] !== 'number' || !(Math.abs(s[19]) < 1e4) || s[20] !== 0 && s[20] !== 1 || ![0, 1, 2].includes(s[21]) || typeof s[22] !== 'number' || !(Math.abs(s[22]) <= 2)) return null; return s;
 }
-const looks = t => typeof t === 'string' && LOOK.test(t) ? t : '';
-const time = m => typeof m.hour === 'number' && m.hour >= 0 && m.hour < 24 && Number.isInteger(m.day) && m.day >= 0 && m.day < 1e6 && RATES.has(m.rate) ? { hour: m.hour, day: m.day, rate: m.rate } : null;
 
-export async function startServer({ port = 8080, host, origins = ['https://the-grove-seg.vercel.app'], most = 12, rooms: mostRooms = 200, perAddress = 12, behindProxy = false, beat = 100, quiet = 20000, folder, often, log = () => {} } = {}) {
-  const rooms = new Map(), from = new Map(); let nextId = 1;
-  const allowed = o => origins.includes('*') || origins.includes(o), cats = await makeCats({ folder, tidy, allowed, often, log });
-  const http = createServer(async (q, r) => { if (q.url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, rooms: rooms.size, players: [...rooms.values()].reduce((n, x) => n + x.players.size, 0) })); } else if (!await cats.answer(q, r, addressOf(q))) { r.writeHead(404); r.end(); } });
+const data = f => JSON.parse(readFileSync(new URL('../data/' + f, import.meta.url)));
+export async function startServer({ port = 8080, host, origins = ['https://the-grove-seg.vercel.app'], most = 40, perAddress = 12, behindProxy = false, beat = 100, quiet = 20000, folder, often, limits, clock = worldClock, log = () => {} } = {}) {
+  const from = new Map(), village = new Village(data('world.json'), data('spots.json'), { ...clock(), clock }), world = { players: new Map(), tag: null, village }; let nextId = 1;
+  const allowed = o => origins.includes('*') || origins.includes(o), cats = await makeCats({ folder, tidy, allowed, often, log }), accounts = await makeAccounts({ folder, allowed, limits, log });
   const addressOf = q => behindProxy && String(q.headers['x-forwarded-for'] ?? '').split(',').pop().trim() || q.socket.remoteAddress; // the last one is the one the proxy itself saw
+  const http = createServer(async (q, r) => { if (q.url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, players: world.players.size })); } else if (!await cats.answer(q, r, addressOf(q)) && !await accounts.answer(q, r, addressOf(q))) { r.writeHead(404); r.end(); } });
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
   http.on('upgrade', (q, socket, head) => {
     const no = (code, why) => { socket.end(`HTTP/1.1 ${code} ${why}\r\nConnection: close\r\n\r\n`); }, a = addressOf(q); socket.on('error', () => {});
@@ -34,32 +39,42 @@ export async function startServer({ port = 8080, host, origins = ['https://the-g
     from.set(a, (from.get(a) ?? 0) + 1); socket.once('close', () => { const n = from.get(a) - 1; n > 0 ? from.set(a, n) : from.delete(a); });
     wss.handleUpgrade(q, socket, head, ws => wss.emit('connection', ws));
   });
-  const send = (ws, m) => { if (ws.readyState === 1 && ws.bufferedAmount < 65536) ws.send(typeof m === 'string' ? m : JSON.stringify(m)); }; // whoever cannot keep up misses a few
-  const tell = (room, m, but) => { const text = JSON.stringify(m); for (const p of room.players.values()) if (p !== but) send(p.ws, text); };
-  const play = makePlay({ send, tell });
+  const send = (ws, m) => { if (ws.readyState !== 1 || ws.bufferedAmount >= 65536) return false; ws.send(typeof m === 'string' ? m : JSON.stringify(m)); return true; }; // whoever cannot keep up misses a few
+  const tell = (room, m, but) => { const text = JSON.stringify(m); for (const p of room.players.values()) if (p !== but) send(p.ws, text); }, hours = () => ({ hour: village.hour, day: village.day });
+  const play = makePlay({ send, tell }), looks = a => a.who?.startsWith('me:') ? a.who.slice(3) : '';
+  accounts.onChange = a => { for (const p of world.players.values()) if (p.account === a) { p.look = looks(a); tell(world, { t: 'look', id: p.id, look: p.look, name: p.name }, p); } };
+  const gone = me => { if (world.players.get(me.id) !== me) return; world.players.delete(me.id); village.put(me.id, null); tell(world, { t: 'go', id: me.id }); log(`out: ${world.players.size} players`); };
+  const DO = { // what a player does with those who live here
+    hi(me, m) { const t = Date.now(); if (t < (me.greets ?? 0)) return; me.greets = t + 400; village.hi(me.id, Number(m.reach) || 12, m.horn === true); },
+    cat(me, m) { if (m.on === true) { if (Number.isInteger(m.i)) village.pick(me.id, m.i); } else village.putDown(me.id); },
+  };
   wss.on('connection', ws => {
-    let me = null, room = null, code = '', allowance = 40, last = Date.now(); ws.alive = true; const late = setTimeout(() => ws.close(1008, 'no hello'), 8000);
+    let me = null, allowance = 40, last = Date.now(); ws.alive = true; const late = setTimeout(() => ws.close(1008, 'no hello'), 8000);
     const bye = why => { send(ws, { t: 'no', why }); ws.close(1008, why); };
     ws.on('pong', () => { ws.alive = true; }); ws.on('error', () => {});
     ws.on('message', (data, binary) => {
       const now = Date.now(); allowance = Math.min(40, allowance + (now - last) * 0.03); last = now; if (--allowance < 0) return ws.close(1008, 'too fast'); if (binary) return ws.close(1003);
       let m; try { m = JSON.parse(data); } catch { return ws.close(1007); } if (!m || typeof m !== 'object') return ws.close(1007);
       if (!me) {
-        if (m.t !== 'hi') return; clearTimeout(late); if (m.v !== VERSION) return bye('old'); if (typeof m.room !== 'string' || !ROOM.test(m.room)) return bye('bad');
-        code = m.room; room = rooms.get(code); if (!room) { if (rooms.size >= mostRooms) return bye('full'); rooms.set(code, room = { players: new Map(), time: null, tag: null }); } if (room.players.size >= most) { room = null; return bye('full'); }
-        me = { id: nextId++, name: tidyName(m.name), look: looks(m.look), ws, state: null, fresh: false }; send(ws, { t: 'in', id: me.id, who: [...room.players.values()].map(p => [p.id, p.name, p.state, p.look]), time: room.time && { ...room.time, ago: (now - room.time.at) / 1000, at: undefined }, ...play.news(room) });
-        tell(room, { t: 'come', id: me.id, name: me.name, look: me.look }); room.players.set(me.id, me); log(`in: ${room.players.size} in a room, ${rooms.size} rooms`); return;
+        if (m.t !== 'hi') return; clearTimeout(late); if (m.v !== VERSION) return bye('old'); const account = accounts.known(m.name, m.key); if (!account) return bye('name');
+        for (const p of [...world.players.values()]) if (p.account === account) { gone(p); send(p.ws, { t: 'no', why: 'twice' }); p.ws.close(1008, 'twice'); } if (world.players.size >= most) return bye('full'); // the same player on a second device: the last one counts
+        me = { id: nextId++, name: account.name, account, look: looks(account), ws, state: null, fresh: false, told: new Map() }; send(ws, { t: 'in', id: me.id, who: [...world.players.values()].map(p => [p.id, p.name, p.state, p.look]), time: hours(), ...play.news(world) });
+        tell(world, { t: 'come', id: me.id, name: me.name, look: me.look }); world.players.set(me.id, me); log(`in: ${world.players.size} players`); return;
       }
-      if (m.t === 'me') { const s = m.s === null ? null : checked(m.s); if (m.s !== null && !s) return; me.state = s; me.fresh = true; }
-      else if (m.t === 'look') { me.look = looks(m.look); me.name = tidyName(m.name); tell(room, { t: 'look', id: me.id, look: me.look, name: me.name }, me); }
-      else if (m.t === 'time') { const q = time(m); if (q) { room.time = { ...q, at: now }; tell(room, { t: 'time', ...q, by: me.id }, me); } } else play.hear(me, room, m);
+      if (world.players.get(me.id) !== me) return;
+      if (m.t === 'me') { const s = m.s === null ? null : checked(m.s); if (m.s !== null && !s) return; me.state = s; me.fresh = true; village.put(me.id, s && walker(decode(s))); if (!s) me.told.clear(); }
+      else if (Object.hasOwn(DO, m.t)) DO[m.t](me, m); else if (play.hear(me, world, m) === 'shot') { const { from: a, to: b } = m; village.shoot(me.id, typeof m.npc === 'string' ? m.npc : null, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / BOLT); }
     });
-    ws.on('close', () => { clearTimeout(late); if (!me || !room) return; room.players.delete(me.id); if (!room.players.size) rooms.delete(code); else tell(room, { t: 'go', id: me.id }); log(`out: ${rooms.size} rooms`); });
+    ws.on('close', () => { clearTimeout(late); if (me) gone(me); });
   });
-  // Ten times a second, everybody hears where the others who moved are
-  const ticking = setInterval(() => { for (const room of rooms.values()) { play.step(room); const news = [...room.players.values()].filter(p => p.fresh); if (!news.length) continue; for (const p of news) p.fresh = false; for (const p of room.players.values()) { const others = news.filter(q => q !== p); if (others.length) send(p.ws, { t: 's', p: others.map(q => [q.id, q.state]) }); } } }, beat);
+  // Ten times a second the world moves on, and everybody hears where the players are who moved, and what is new about those who live here
+  let then = performance.now(), behind = 0, beats = 0; const turn = () => {
+    const now = performance.now(); behind = Math.min(0.5, behind + (now - then) / 1000); then = now; while (behind >= STEP) { behind -= STEP; village.step(STEP); } play.step(world); const all = [...world.players.values()];
+    const news = all.filter(p => p.fresh); for (const p of news) p.fresh = false; if (news.length) for (const p of all) { const others = news.filter(q => q !== p); if (others.length) send(p.ws, { t: 's', p: others.map(q => [q.id, q.state]) }); }
+    if (++beats % 50 === 0) tell(world, { t: 'clock', ...hours() }); if (!village.players.size) return; const now2 = village.snapshot(); for (const p of all) { const you = village.players.get(p.id); if (you && !send(p.ws, Village.told(now2, you, p.told))) p.told.clear(); } // somebody who missed one is told everything again
+  }, ticking = setInterval(() => { try { turn(); } catch (e) { log(`the world stumbled: ${e.stack}`); } }, beat);
   const checking = setInterval(() => { for (const ws of wss.clients) { if (!ws.alive) { ws.terminate(); continue; } ws.alive = false; ws.ping(); } }, quiet);
-  return new Promise((yes, no) => { http.once('error', no); http.listen(port, host, () => yes({ port: http.address().port, rooms, stop: () => new Promise(done => { clearInterval(ticking); clearInterval(checking); for (const ws of wss.clients) ws.terminate(); http.close(done); }) })); });
+  return new Promise((yes, no) => { http.once('error', no); http.listen(port, host, () => yes({ port: http.address().port, world, village, accounts, stop: () => new Promise(done => { clearInterval(ticking); clearInterval(checking); for (const ws of wss.clients) ws.terminate(); http.close(done); }) })); });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

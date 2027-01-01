@@ -1,5 +1,7 @@
 // The clock: what the light is like at each hour, and how fast time goes by. Hours run from 0 to 24. No rendering here, so it can be tested in Node.
-export const RATES = { stop: 0, normal: 1 / 120, fast: 1 / 20 }; // hours a second: a day takes 48 minutes, or 8
+export const PACE = 1 / 120; // hours a second: a day takes 48 minutes
+// The one clock: worked out from the real time, so that it is the same for everybody and goes on while the server is restarted. Nobody can change it.
+export const worldClock = (ms = Date.now()) => { const t = ms / 1000 * PACE; return { hour: t % 24, day: Math.floor(t / 24) }; };
 const KEYS = [[0, 'night'], [6.4, 'night'], [7.15, 'dusk'], [8.4, 'day'], [17.4, 'day'], [18.95, 'dusk'], [19.9, 'night'], [24, 'night']]; // sunrise is at about seven all year, sunset twelve hours later
 const ease = k => k * k * (3 - 2 * k);
 export const wrap = h => ((h % 24) + 24) % 24;

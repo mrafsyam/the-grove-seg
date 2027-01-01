@@ -27,9 +27,10 @@ export class Pack { // covers: the trees and the cars
     if (!best && flee) { const y = people.reduce((m, p) => off(p, n) < off(m, n) ? p : m, people[0]), a = headingOf(n.x - y.x, n.z - y.z); for (const [t, r] of [0, 0.5, -0.5, 1, -1, 1.5, -1.5].flatMap(t => [[t, 22], [t, 13]])) { const to = { x: n.x + Math.sin(a + t) * r, z: n.z - Math.cos(a + t) * r }; if (this.open(n, to, ground)) return { cover: { ...to, r: 0 }, to }; } } // nothing in reach: just away
     return best;
   }
-  step(dt, hour, you, facing, ground, { sight = 70, people = [you], inRoad = () => false } = {}) { // returns those who begin to howl now
-    const { rand } = this, howls = [], [lx, lz] = forward(facing);
+  step(dt, hour, from, facing0, ground, { /* from: you, or with many players view(n), which gives [you, facing] for that wolf */ sight = 70, people = [from], inRoad = () => false } = {}) { // returns those who begin to howl now
+    const { rand } = this, howls = [];
     for (const w of this.all) {
+      const [you, facing] = typeof from === 'function' ? from(w.n) : [from, facing0], [lx, lz] = forward(facing);
       if (!w.n) { if (!prowling(hour) || (w.wait -= dt) > 0) continue; w.n = this.appear(you, facing, people, ground, inRoad); w.wait = 3; if (!w.n) continue; }
       const n = w.n, d = off(n, you), front = ((n.x - you.x) * lx + (n.z - you.z) * lz) / (d || 1), unseen = d > sight || d > 25 && front < -0.2; if (unseen && (!prowling(hour) || d > 140 || n.lost > 5)) { w.n = null; w.wait = 2 + rand() * 3; continue; }
       if (n.stun > 0) { n.v = 0; n.howl = 0; continue; }

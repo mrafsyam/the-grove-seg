@@ -1,8 +1,21 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { RoadIndex, inPolygon, angleDiff, headingOf, right } from '../src/geo.js';
-import { checkpoints, keepToRoads, newRide, step, townSolids, zonesOf } from '../src/ride.js';
+import { keepToRoads, newRide, step, townSolids, zonesOf } from '../src/ride.js';
 const W = JSON.parse(readFileSync(new URL('../data/world.json', import.meta.url))), solids = townSolids(W), roads = new RoadIndex(W.roads), open = new RoadIndex(W.roads.filter(r => !r.s));
-test('a steady rider can finish the timed loop without crashing', () => {
+// points along the way to Mercanto
+function checkpoints(route, gap = 220) {
+  const total = route.reduce((s, p, i) => i ? s + Math.hypot(p[0] - route[i - 1][0], p[1] - route[i - 1][1]) : 0, 0);
+  const n = Math.round(total / gap), out = [];
+  let run = 0, next = total / n;
+  for (let i = 1; i < route.length; i++) {
+    const [ax, az] = route[i - 1], [bx, bz] = route[i], len = Math.hypot(bx - ax, bz - az);
+    while (out.length < n - 1 && next <= run + len) { const t = (next - run) / len; out.push([ax + (bx - ax) * t, az + (bz - az) * t]); next += total / n; }
+    run += len;
+  }
+  out.push(route.at(-1));
+  return { points: out, total };
+}
+test('a steady rider can ride to Mercanto and back without crashing', () => {
   // the line a rider would take: every 3 m along the route, on the left of two-way roads
   const line = []; W.route.forEach(([bx, bz], i) => { if (!i) return; const [ax, az] = W.route[i - 1], l = Math.hypot(bx - ax, bz - az), h = headingOf(bx - ax, bz - az), [rx, rz] = right(h); for (let q = 0; q < l; q += 3) { const x = ax + (bx - ax) * q / l, z = az + (bz - az) * q / l, n = roads.nearest(x, z, 15), o = n && !n.road.o ? n.road.w / 4 : 0; line.push([x - rx * o, z - rz * o]); } });
   const { points } = checkpoints(W.route), s = newRide(...line[0], headingOf(line[2][0] - line[0][0], line[2][1] - line[0][1]));

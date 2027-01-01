@@ -1,0 +1,8 @@
+*
+!server/*.mjs
+!server/package*.json
+!src/*.js
+!data/world.json
+!data/spots.json
+!src/skies.json
+!src/crowd/index.js

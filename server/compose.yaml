@@ -1,7 +1,7 @@
 # The game server, and Caddy in front of it for the https certificate. See README.md.
 services:
   game:
-    build: .
+    build: { context: .., dockerfile: server/Dockerfile }
     restart: unless-stopped
     read_only: true
     cap_drop: [ALL]
@@ -10,7 +10,7 @@ services:
       ORIGINS: ${ORIGINS:-https://the-grove-seg.vercel.app}
       BEHIND_PROXY: "1"
     ports: ["127.0.0.1:8080:8080"]
-    volumes: [names:/data] # the cats' names
+    volumes: [names:/data] # the usernames and the cats' names
   caddy: # leave this out if the server already has a web server on ports 80 and 443: docker compose up -d --build game
     image: caddy:2-alpine
     restart: unless-stopped

@@ -3,7 +3,6 @@
 A browser game: pick the father, on a Cyclone RT5 maxi scooter, or the son, on a three-wheeled kid scooter, then ride around The Grove in Setia Eco Garden, Gelang Patah, Johor.
 
 - **Free ride** anywhere inside The Grove, out through the guardhouse (the only entrance), and down Persiaran Laman Setia to Mercanto
-- **Timed loop**, 2.5 km from The Grove to Mercanto and back, with your best time saved in the browser
 - A clock that runs from sunrise to night and that you can set, stop or speed up: the sky, lamps and windows follow it, and so do the neighbours, who each have a home and keep their own hours. By day most of them are out, along the road or in front of their house, where they stand about, walk through the gate and talk to whoever lives with them
 - Four cats you can pick up and name: the name is on the tag at the cat's collar, and everybody who plays sees it
 - Homes furnished in different ways: other sofas, living rooms and kitchens, in other colours and places, and each with its own curtains or blinds and its own colour of light
@@ -14,7 +13,7 @@ A browser game: pick the father, on a Cyclone RT5 maxi scooter, or the son, on a
 - A stun blaster, on foot only: X or a click, the Laser button on a phone, RB on a gamepad. To aim, hold X, the right mouse button, the Laser button or the left trigger: the camera moves in over your shoulder, a crosshair and a thin beam show where the shot goes, and whoever you are on is framed with a name and distance. The mouse wheel zooms from 1.5 to 4 times. You can aim almost straight up, at the sky and the trees, and almost straight down, at a cat by your feet. Your hand is steadiest when you stand still. Every living thing that is hit cannot move for 60 seconds: neighbours, awake or in bed, players, the delivery rider, werewolves, cats, which topple over, and crows, which drop to the grass. The ghost can be hit too, from up to 90 metres: she hangs there stunned, and when it wears off she is gone
 - Some street lights are broken for three to five nights at a time, and two or three in The Grove flicker
 - Your own character: "Create your own" in the menu, beside Father and Son. Choose male or female, a figure, skin, face, beard, hair or headwear, clothes, colours, glasses and a backpack, and give it a name. It rides the RT5, walks and does all the moves, and other players see it with its name.
-- Playing together: "Play together" in the menu makes a private room with an invite link, for up to 12 players. You see each other ride, drive, walk and run, with names. Enter (or the Chat button) talks to players within 25 metres. A shot stuns another player for 10 seconds, and for 10 seconds after that shots go through them. Say hi to each other up close for a high five, play tag for three minutes, and use "Go to" to join a friend. This needs the small server in `server/`, and shows only when the game was built with its address in `VITE_GAME_SERVER`; see [server/README.md](server/README.md)
+- One shared world: Start puts you in The Grove with everybody else who plays. The neighbours, cats, crows and night creatures are run by the game server, so all players see the same ones in the same place, under one clock. You choose a username (2 to 20 characters, nobody else can have it) and get a 6-digit password for your other devices. You can change character 3 times. You see each other ride, drive, walk, run and aim. Enter (or the Chat button) talks to players within 25 metres. A shot stuns another player for 10 seconds, and for 10 seconds after that shots go through them. Say hi to each other up close for a high five, play tag for three minutes, and use "Go to" to join a friend. Without the server (`VITE_GAME_SERVER`, see [server/README.md](server/README.md)) you play alone
 - The kid has ten moves on the scooter, ten on foot and ten expressions: M or the smiley button opens the list, J jumps, Z crouches, and 1 to 0 change the face. Some start by themselves: running beside the scooter to set off, leaning in at speed, falling over after a hard knock, sitting down for a rest, stumbling, climbing at a wall, bending down for a cat and cheering at the finish
 - The grown-up has 17 moves on foot and 11 expressions in the same list; the expressions also work on the scooter. He braces to aim, kneels when you stand still and zoom in to 3× or more, and leans in at speed
 - Three cameras; keyboard, touch and gamepad controls. On a gamepad, press the right stick to name the cat you hold
@@ -104,7 +103,9 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/players.js`, `src/court/` | The players and the ball, packed by `tools/pack-court.py`. The four children share one body, with another face, skin, hair, vest and pair of shoes each |
 | `src/wolves.js` | The werewolves, from 8 pm to 5.30 am: what they hide behind, when they dash on, four times as fast as you walk and off the road where they can, how they flee, and when they howl |
 | `src/streetlights.js` | Which street lights are out or flicker on which night |
-| `server/` | The server for playing together: rooms and positions (`server.mjs`), chat, shots, tag and high fives (`play.mjs`) |
+| `server/` | The game server: the one world, its clock and the players (`server.mjs`), usernames (`accounts.mjs`), cat names (`cats.mjs`), chat, shots, tag and high fives (`play.mjs`) |
+| `src/village.js`, `src/wire.js` | Everybody who lives here, as the server runs them, and how that is sent. `src/shared.js` shows it in the game |
+| `src/account.js`, `src/username.js` | The username window, and the rules for usernames and character changes |
 | `src/friends.js`, `src/online.js`, `src/others.js`, `src/mates.js`, `src/together.js` | Playing together in the game: what is sent about you, the connection, drawing the others, what you do to each other, and the panel in the menu |
 | `src/ghosts.js` | The ghost, from about 7.35 pm to 6 am: where she stands, and how she fades away or drifts to another place after 15 to 30 real minutes |
 | `src/delivery.js` | The delivery rider, from 8.30 am to 11 pm: the way in, the stop at a house, going round you if you stand in the way, and the way out |
@@ -121,7 +122,7 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/rt5.js`, `src/kidscooter.js` | The two detailed scooters |
 | `src/kit.js` | Curved panels, tubes and materials used by those models |
 | `src/scooter.js` | The scooter you ride: a lighter copy of the lobby model, animated |
-| `src/main.js` | Controls, cameras, timed loop, map and menus |
+| `src/main.js` | Controls, cameras, map and menus |
 
 ## What is real and what isn't
 

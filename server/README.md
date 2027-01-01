@@ -1,6 +1,13 @@
 # The Grove's game server
 
-A small Node program that lets players in the same private room see each other, chat, shoot, and play tag. Players' names, chat and positions are passed on and forgotten. The only thing it keeps is the names of the four cats, which are the same for everybody who plays, also alone. They are in the Docker volume `names` (`cats.json`) and stay there when you update or restart. The game itself stays on Vercel.
+A small Node program that runs the one world everybody plays in. It decides where every neighbour, cat, crow, basketball player, werewolf and the ghost is and what they do, keeps the one clock, and passes on what the players do: moving, chat, shots, tag.
+
+Positions and chat are passed on and forgotten. Two files are kept, in the Docker volume `names`, and stay there when you update or restart:
+
+- `cats.json`: the names of the four cats, the same for everybody.
+- `players.json`: the usernames, how often each has changed character, and a salted hash of each 6-digit password. Nobody can read a password back from it. Nothing makes a backup of this file by itself. If it is damaged the server does not start, so that no username is given away twice.
+
+The game itself stays on Vercel. A player who cannot reach the server plays alone.
 
 ## What you need
 
@@ -32,14 +39,16 @@ A small Node program that lets players in the same private room see each other, 
      }
      ```
 4. Open `https://play.example.com/health` in a browser. It should say `"ok":true`.
-5. In Vercel, open the project, then Settings, Environment Variables, and add `VITE_GAME_SERVER` with the value `wss://play.example.com`. Redeploy. "Play together" now shows in the menu.
+5. In Vercel, open the project, then Settings, Environment Variables, and add `VITE_GAME_SERVER` with the value `wss://play.example.com`. Redeploy. Start now joins the shared world.
 
 ## Update it
 
 ```
 git pull && docker compose up -d --build
 ```
-Add `game` at the end if you use your own web server. Players come back into their room by themselves.
+Add `game` at the end if you use your own web server. Players come back by themselves. Update the server before the game when both change: an older game is told to load the page again.
+
+The image is built from the folder above this one, because the server uses the same rules for the neighbours as the game. `data/spots.json` (where crows and the ghost can be) is made by `tools/pack-spots.mjs`; run it again when houses, trees or roads change.
 
 ## Settings
 
@@ -48,7 +57,7 @@ Put these in `.env` or in `compose.yaml` under `environment`.
 | Name | What it does | If you leave it out |
 |---|---|---|
 | `ORIGINS` | Which websites may connect, with commas in between | `https://the-grove-seg.vercel.app` |
-| `MOST` | Players in one room | 12 |
+| `MOST` | Players at the same time | 40 |
 | `PORT` | The port inside the container | 8080 |
-| `DATA` | The folder where the cats' names are kept | `/data` in Docker; without it they last until the server stops |
+| `DATA` | The folder where `cats.json` and `players.json` are kept | `/data` in Docker; without it they last until the server stops |
 | `BEHIND_PROXY` | `1` when a web server sits in front, so that it counts players by their real address | off; on in `compose.yaml` |

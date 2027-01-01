@@ -27,7 +27,7 @@ export class Blaster {
     this.wait = PAUSE; this.out = OUT; const d = Math.hypot(end.x - from.x, end.y - from.y, end.z - from.z) || 1; this.pitch = Math.asin((end.y - from.y) / d); const b = { from, end, target, x: from.x, y: from.y, z: from.z, gone: 0, dir: [(end.x - from.x) / d, (end.y - from.y) / d, (end.z - from.z) / d], left: d }; this.bolts.push(b); return b;
   }
   show(from, end) { const d = Math.hypot(end.x - from.x, end.y - from.y, end.z - from.z) || 1; this.bolts.push({ from, end, target: null, ...from, gone: 0, dir: [(end.x - from.x) / d, (end.y - from.y) / d, (end.z - from.z) / d], left: d }); } // somebody else's shot
-  stun(t) { if (t.mate) return; /* another player: the server says whether it counts */ t.n.stun = STUN; t.n.act = null; this.asleep.set(t.n, t); }
+  stun(t) { if (t.mate || this.shared) return; /* the server says whether it counts */ t.n.stun = STUN; t.n.act = null; this.asleep.set(t.n, t); }
   step(dt) { // returns { hits: [{ x, y, z, target }], awake: [who] }
     this.wait -= dt; this.out -= dt; const hits = [], awake = [];
     for (const b of this.bolts) {

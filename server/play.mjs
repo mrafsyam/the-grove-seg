@@ -18,8 +18,8 @@ export function makePlay({ send, tell, now = Date.now, later = setTimeout, rand 
     },
     shot(me, room, m) {
       const t = now(); if (!me.state || !['walk', 'adult'].includes(me.state[12]) || stunned(me) || t < (me.shoots ?? 0) || !spot(m.from) || !spot(m.to)) return; const a = at(me); if (Math.hypot(m.from[0] - a.x, m.from[1] - a.y, m.from[2] - a.z) > 6) return;
-      me.shoots = t + 200; tell(room, { t: 'shot', id: me.id, from: m.from, to: m.to }, me); const p = room.players.get(m.at); if (!p || p === me) return; const far = gap(me, p); if (far > REACH) return;
-      later(() => { if (room.players.get(p.id) !== p || !p.state || stunned(p) || safe(p)) return; p.stunned = now() + STUN * 1000; p.safe = p.stunned + SAFE * 1000; tell(room, { t: 'hit', id: p.id, by: me.id, stun: STUN, safe: SAFE }); }, far / BOLT * 1000);
+      me.shoots = t + 200; tell(room, { t: 'shot', id: me.id, from: m.from, to: m.to }, me); const p = room.players.get(m.at); if (!p || p === me) return 'shot'; const far = gap(me, p); if (far > REACH) return 'shot';
+      later(() => { if (room.players.get(p.id) !== p || !p.state || stunned(p) || safe(p)) return; p.stunned = now() + STUN * 1000; p.safe = p.stunned + SAFE * 1000; tell(room, { t: 'hit', id: p.id, by: me.id, stun: STUN, safe: SAFE }); }, far / BOLT * 1000); return 'shot';
     },
     wave(me, room) { const t = now(); me.waved = t; const p = out(room).find(p => p !== me && t - (p.waved ?? -1e9) < 4000 && gap(me, p) < FIVE); if (!p) return; me.waved = p.waved = -1e9; tell(room, { t: 'five', a: me.id, b: p.id }); },
     tag(me, room, m) {
@@ -28,7 +28,7 @@ export function makePlay({ send, tell, now = Date.now, later = setTimeout, rand 
     },
   };
   return {
-    hear(me, room, m) { if (!Object.hasOwn(DO, m.t)) return false; DO[m.t](me, room, m); return true; },
+    hear(me, room, m) { if (!Object.hasOwn(DO, m.t)) return false; return DO[m.t](me, room, m) ?? true; },
     // for somebody who has just come in
     news(room) { const t = now(); return { tag: room.tag && { it: room.tag.it, left: (room.tag.ends - t) / 1000 }, hits: [...room.players.values()].filter(p => t < (p.safe ?? 0)).map(p => [p.id, Math.max(0, (p.stunned - t) / 1000), Math.min(SAFE, (p.safe - t) / 1000)]) }; },
     step(room) {
