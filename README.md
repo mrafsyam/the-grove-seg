@@ -111,6 +111,7 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/creatures.js`, `src/night/`, `src/rider/` | The bodies of the werewolves, the ghost and the delivery rider, and how they move; packed by `tools/pack-night.py`, `tools/pack-crowd.py` (the ghost) and `tools/pack-rider.py`. `tests/night.test.js` checks what they do |
 | `src/extras.js` | Puts the players, the delivery rider, the werewolves and the ghost into the game: loads them one by one after the start, and draws those near you |
 | `src/glow.js` | Subsurface scattering: sun through leaves and grass, soft light in skin |
+| `data/river.json`, `src/river.js`, `src/riverside.js` | The almost dry river: its shape below the level ground, what grows in it, its fences and the corner beside home 132 |
 | `src/hills.js` | Forested hills, from outlines in `data/corrections.json` |
 | `src/scatter.js` | Grass, flowers and stones that the graphics card places by itself around the rider |
 | `src/sky.js`, `src/sky/`, `src/skies.json` | HDRI skies, and the light they give |
