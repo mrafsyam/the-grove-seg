@@ -1,10 +1,12 @@
 // Where cars stand: in the porches of The Grove and along the kerb in front of the homes. No rendering here, so it can be tested in Node.
+import { lawnOf } from './plans.js';
 import { RoadIndex, boxesOverlap, forward, headingOf, inPolygon, right } from './geo.js';
 
 export const KINDS = { sedan: { w: 1.8, d: 4.45 }, saloon: { w: 1.8, d: 4.45 }, hatch: { w: 1.72, d: 3.95 }, mpv: { w: 1.82, d: 4.45 }, suv: { w: 1.84, d: 4.4 }, crossover: { w: 1.8, d: 4.15 } }; // width without the mirrors, and length
 const NAMES = Object.keys(KINDS), rand = (x, z, k = 1) => { const v = Math.sin(x * 12.9898 * k + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 export const carKind = (x, z) => NAMES[Math.floor(rand(x, z, 3) * NAMES.length)];
 export const PORCH = { u: 1.05, v: 5.4 }; // from the middle of the home: sideways, and towards the street
+export const porchOf = v => lawnOf(v) < 0 ? { ...PORCH, u: 0.34 } : PORCH; // behind the gate, which is not on the same side in every home
 export const inPorch = (x, z) => rand(x, z) < 0.65; // does this home keep a car in the porch?
 export const nosedIn = (x, z) => rand(x, z, 5) < 0.4;
 
@@ -27,7 +29,7 @@ export function allCars(W) {
   const roads = new RoadIndex(W.roads), out = streetCars(W).map(c => [c.kind, c.x, c.z, c.h]);
   for (const [t, x, z, h, , d, v] of W.houses) {
     const [fx, fz] = forward(h), [rx, rz] = right(h), at = (u, o) => [x + fx * o + rx * u, z + fz * o + rz * u];
-    if (t === 3) { if (inPorch(x, z) && !(v & 128)) out.push([carKind(x, z), ...at(v & 1 ? PORCH.u : -PORCH.u, PORCH.v), h + (nosedIn(x, z) ? Math.PI : 0)]); continue; }
+    if (t === 3) { if (inPorch(x, z) && !(v & 256)) out.push([carKind(x, z), ...at((v & 1 ? 1 : -1) * porchOf(v).u, PORCH.v), h + (nosedIn(x, z) ? Math.PI : 0)]); continue; }
     if (rand(x, z, 2) >= (t === 1 ? 0.3 : 0.45)) continue; const [cx, cz] = t === 1 ? at(5.4, 0) : at(0.8, 4.4 * d / 14); if (t === 1 ? (roads.nearest(cx, cz, 20)?.edge ?? 9) > 1.5 : d >= 14) out.push([carKind(x, z), cx, cz, h]);
   }
   return out;

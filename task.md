@@ -6,6 +6,8 @@ A task is ticked only after it has been tested and is in the game.
 ## Doing now
 
 - [ ] House 313 as in the photos: open porch to the lawn, side wall, fence, trees, stop sign, electricity cabinet and small things on the verge (built and tested, not live yet)
+- [ ] The same for all 48 corner lots: porch open to the lawn, meter pillar on the lawn side, beige side wall with slit window and glass door, mesh fence with the corner cut off (built and tested, not live yet)
+- [ ] Stop signs where roads end, an electricity cabinet on each road, white posts, concrete boxes, drain covers and more staked trees across The Grove (same)
 - [ ] Ground that doesn't read as a flat sheet, in the whole game: slabs, roads, bricks and walls with their own tones, stains and shine (built and tested, not live yet)
 - [ ] Light for faces in the menu: sky in skin and hair, a rim light, finer creases and smoother edges (built and tested, not live yet)
 - [ ] More detail on the grown-ups' heads, from Raf's list: smoother head, hair in strands, skin with pores and soft light, eyes with a clear cornea; also for characters players make (built and tested, not live yet)
