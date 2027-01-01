@@ -46,13 +46,15 @@ const GROUND = {
     c = mix(c, c * vec3(0.72, 0.74, 0.68), 0.6 * smoothstep(0.54, 0.7, big * 0.45 + mid * 0.55)); // rain stains and moss`,
   paint: `
     c *= 0.84 + 0.22 * nValue(p * 0.8); if (px < 0.15) c = mix(c, c * 0.52, nKeep(4.0, px) * smoothstep(0.58, 0.7, nFbm(p * 3.2)) * 0.75); // worn by tyres`,
+  court: `
+    c *= 0.9 + 0.14 * nValue(p * 0.6) + 0.05 * nFbm(p * 2.0); // a smooth painted floor`,
   water: `
     float big = nFbm(p * 0.35 + uTime * vec2(0.05, 0.03)); c *= 0.7 + 0.38 * big;
     if (px < 0.4) { float rip = nFbm(p * vec2(0.9, 2.1) + big * 2.0 - uTime * vec2(0.22, 0.13)); c *= 0.88 + 0.24 * rip; c += nKeep(2.0, px) * 0.075 * pow(1.0 - min(1.0, abs(rip - 0.5) * 7.0), 3.0); }`,
 };
 
 // Which scan covers each surface, the metres one tile spans, and how deep the bumps are.
-const TILE = { grass: ['grass', 1.5, 1.1], dirt: ['dirt', 1.5, 1.2], tar: ['tar', 1.7, 1.5], slab: ['slab', 2.2, 1.3], paved: ['slab', 2.2, 1.3], paint: ['tar', 1.7, 0.8], water: ['water', 6, 0.55] };
+const TILE = { grass: ['grass', 1.5, 1.1], dirt: ['dirt', 1.5, 1.2], tar: ['tar', 1.7, 1.5], slab: ['slab', 2.2, 1.3], paved: ['slab', 2.2, 1.3], paint: ['tar', 1.7, 0.8], court: ['tar', 1.7, 0.4], water: ['water', 6, 0.55] };
 // The second sample is turned and larger, which hides the repeat.
 const READ = `${SKY}
   uniform sampler2D uMirror; uniform float uMirrorOn; uniform vec2 uView;
@@ -84,7 +86,7 @@ export function groundNoise(material, kind) {
   if (!GROUND[kind]) throw Error(`no surface called ${kind}`);
   const [map, metres, deep] = TILE[kind];
   material.onBeforeCompile = s => {
-    patch(s, 'varying vec2 vNoise; varying vec3 vRise;', 'vNoise = (modelMatrix * vec4(transformed, 1.0)).xz; vRise = normal;', `vec2 p = vNoise; float px = max(length(dFdx(p)), length(dFdy(p)));${GROUND[kind]}${kind === 'water' ? '' : `\n    scan(uMapTone, uMap, p / ${metres.toFixed(1)}, smoothstep(0.35, 0.65, nValue(p * 0.7 + 5.0))); c *= ${kind === 'paint' ? 'mix(vec3(1.0), sTone, 0.45)' : 'sTone'};${kind === 'grass' || kind === 'dirt' ? ' c *= mix(vec3(1.0), texture2D(uMapTone, mat2(0.071, 0.083, -0.083, 0.071) * p).rgb / 0.3, 0.6); // clumps, for the middle distance' : ''}`}`);
+    patch(s, 'varying vec2 vNoise; varying vec3 vRise;', 'vNoise = (modelMatrix * vec4(transformed, 1.0)).xz; vRise = normal;', `vec2 p = vNoise; float px = max(length(dFdx(p)), length(dFdy(p)));${GROUND[kind]}${kind === 'water' ? '' : `\n    scan(uMapTone, uMap, p / ${metres.toFixed(1)}, smoothstep(0.35, 0.65, nValue(p * 0.7 + 5.0))); c *= ${kind === 'paint' || kind === 'court' ? `mix(vec3(1.0), sTone, ${kind === 'court' ? 0.25 : 0.45})` : 'sTone'};${kind === 'grass' || kind === 'dirt' ? ' c *= mix(vec3(1.0), texture2D(uMapTone, mat2(0.071, 0.083, -0.083, 0.071) * p).rgb / 0.3, 0.6); // clumps, for the middle distance' : ''}`}`);
     if (kind === 'water') relief(s, { uMap: map }, `
       vec2 q = vNoise / ${metres.toFixed(1)}; vec4 a = nMap(uMap, q + uTime * vec2(0.012, 0.007)), b = nMap(uMap, q.yx * 1.7 - uTime * vec2(0.009, 0.015)); vec2 k = (a.xy + b.yx) * ${deep.toFixed(2)}; wn = normalize(vec3(k.x, 1.0, k.y)); ro = 0.5 * (a.z + b.z);`, `
       { vec3 to = normalize(cameraPosition - vec3(vNoise.x, 0.0, vNoise.y)), back = reflect(-to, wn); back.y = abs(back.y); outgoingLight = mix(outgoingLight, seenIn(back, wn.xz * vec2(0.05, 0.09)), fresnel(dot(wn, to)) * 0.92); }`);

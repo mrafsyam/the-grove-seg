@@ -14,6 +14,7 @@ import { PACE, clockText, hash, partOf, worldClock, wrap } from './day.js';
 import { NAMES, Neighbourhood, atHome, giveHomes, lightsOf, wants } from './residents.js';
 import { appear, giveWay, newCompany, sidestep, stroll } from './company.js';
 import { NEXT } from './gait.js';
+import { bumpInto, cameraUnder, floorAt } from './villa.js';
 import { FIT, HEAR, Social, attend, greeting, line, pitch, tick } from './greet.js';
 import { makeBubbles } from './bubbles.js';
 import { layDown, pickUp, posture, wakeUp } from './sleep.js';
@@ -97,7 +98,7 @@ function hop() { // off the scooter, or back on
 const panel = $('#menu'); lobby = makeLobby(renderer, fx, $('#view'), () => { const r = (document.body.classList.contains('making') ? $('#maker') : panel).getBoundingClientRect(), bar = 72; return r.width < innerWidth * 0.9 ? { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight - bar } : (up => ({ x: 0, y: up, w: innerWidth, h: r.top - 92 - up }))(mine && !document.body.classList.contains('making') ? 46 : 0); }, world, scene.fog.color, touch);
 
 const G = W.grove, solids = townSolids(W), openRoads = new RoadIndex(W.roads.filter(r => !r.s)), zones = zonesOf(W), homes = world.homes; for (const h of homes.all) h.box = solids.houses[h.n];
-const cars = new Cars(W, solids, (x, z) => homes.all.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return h.car && d < (m ? Math.hypot(m.x - x, m.z - z) : 7) ? h : m; }, null)), clearCar = s => keepClear(s, s.long, (p, r) => { solids.resolve(p, r); homes.resolve(p, r, false); keepOff(p, parked, r); motos.keepOff(p, r); });
+const cars = new Cars(W, solids, (x, z) => homes.all.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return h.car && d < (m ? Math.hypot(m.x - x, m.z - z) : 7) ? h : m; }, null)), clearCar = s => keepClear(s, s.long, (p, r) => { solids.resolve(p, r); homes.resolve(p, r, false); keepOff(p, parked, r); motos.keepOff(p, r); if (world.villa) bumpInto(world.villa, p, r, false); });
 const motos = new Bikes(W, solids), garage = makeBikePark(scene, motos, (x, z) => world.hill.at(x, z), { near: opts.shade, far: opts.far * 0.5 });
 
 // ---- who lives here ----
@@ -378,7 +379,7 @@ function look(dt, t) {
   if (cam === 2) { eye.set(s.x - fx * (kid ? 0.05 : 0.1) + Math.cos(s.h) * Math.sin(s.lean) * 1.5, (kid ? 0.88 : kind === 'walk' ? 1.66 : kind === 'car' ? 1.22 : 1.56) * Math.cos(s.lean), s.z - fz * (kid ? 0.05 : 0.1) + Math.sin(s.h) * Math.sin(s.lean) * 1.5); aim.set(eye.x + fx * 10, eye.y - (kid ? 2.2 : 1.7) - view.pitch * 9, eye.z + fz * 10); camera.up.set(Math.cos(s.h) * Math.sin(s.lean * 0.6), 1, Math.sin(s.h) * Math.sin(s.lean * 0.6)); }
   else if (homes.inside) { eye.set(s.x - fx * 1.7, kid ? 1.32 : 1.95, s.z - fz * 1.7); aim.set(s.x + fx * 1.2, kid ? 0.62 : 1.15, s.z + fz * 1.2); camera.up.set(0, 1, 0); }
   else { const d = (cam ? 7.5 : 4.1) * S + v * 0.035, h = (cam ? 3.6 : 2.05) * (kid ? 0.72 : kind === 'car' ? 1.3 : 1); eye.set(s.x - fx * d, h, s.z - fz * d); aim.set(s.x + fx * 5, kid ? 0.6 : 1.0, s.z + fz * 5); camera.up.set(Math.cos(s.h) * Math.sin(s.lean * 0.12), 1, Math.sin(s.h) * Math.sin(s.lean * 0.12)); }
-  if (cam !== 2) eye.y += view.pitch * Math.hypot(eye.x - s.x, eye.z - s.z); aim.y += s.y; eye.y = Math.max(eye.y + s.y, world.hill.at(eye.x, eye.z) + 0.5); if (homes.room >= 0 && cam !== 2) { head.set(s.x, s.y + (kid ? 0.95 : 1.6), s.z); homes.camera(head, eye); if (Math.hypot(eye.x - s.x, eye.z - s.z) < 0.42) { bike.person.visible = false; aim.copy(eye).addScaledVector(head.set(fx, -0.15, fz), 3); } } camera.position.copy(eye); camera.lookAt(aim); camera.fov = (innerHeight > innerWidth ? 74 : 60) + Math.min(14, v * 0.4);
+  if (cam !== 2) eye.y += view.pitch * Math.hypot(eye.x - s.x, eye.z - s.z); aim.y += s.y; eye.y = Math.max(eye.y + s.y, world.hill.at(eye.x, eye.z) + 0.5); if (homes.room >= 0 && cam !== 2) { head.set(s.x, s.y + (kid ? 0.95 : 1.6), s.z); homes.camera(head, eye); if (Math.hypot(eye.x - s.x, eye.z - s.z) < 0.42) { bike.person.visible = false; aim.copy(eye).addScaledVector(head.set(fx, -0.15, fz), 3); } } if (world.villa && cam !== 2) cameraUnder(world.villa, s, eye); camera.position.copy(eye); camera.lookAt(aim); camera.fov = (innerHeight > innerWidth ? 74 : 60) + Math.min(14, v * 0.4);
   if (sights.near > 0) { // in over your shoulder, and closer
     const k = sights.near, e = k * k * (3 - 2 * k); if (sights.on) scope.p.set(sights.eye.x, sights.eye.y, sights.eye.z), scope.d.set(Math.sin(sights.h) * Math.cos(sights.tilt), Math.sin(sights.tilt), -Math.cos(sights.h) * Math.cos(sights.tilt)); scope.q.copy(camera.quaternion); camera.position.lerp(scope.p, e); camera.up.set(0, 1, 0); aim.copy(camera.position).add(scope.d); camera.lookAt(aim); camera.quaternion.slerpQuaternions(scope.q, scope.r.copy(camera.quaternion), e); camera.fov = 2 / Math.PI * 180 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / (1 + (sights.zoom - 1) * e));
   }
@@ -386,15 +387,16 @@ function look(dt, t) {
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(); cross.draw(sights, dt, camera, sights.target && (NAMES[sights.target.name] ?? sights.target.label) || '', sights.target?.n.stun ?? 0);
 }
 let edgeT = 0, hitT = 0, asked = false, stuck = false; // asked: you want to go somewhere; stuck: something is in the way
+const outside = (n, low) => { const G = world.villa; if (!G || Math.abs(n.x - G.x) > 25 || Math.abs(n.z - G.z) > 25) return null; const [u, z] = G.local(n.x, n.z); return floorAt(u, z, n.y, low); }; // the loft, its stairs and the pool of #313
 function stand() { // on the ground, tipped the way it slopes
-  const floor = homes.floor(s); if (floor !== null) { s.y = floor; s.climb = s.tilt = 0; return; }
+  const floor = homes.floor(s) ?? outside(s, kind === 'walk' && small()); if (floor !== null) { s.y = floor; s.climb = s.tilt = 0; return; }
   const [ax, az] = world.hill.slope(s.x, s.z), [fx, fz] = forward(s.h), [rx, rz] = right(s.h); s.y = world.hill.at(s.x, s.z); s.climb = Math.atan(ax * fx + az * fz); s.tilt = Math.atan(ax * rx + az * rz);
 }
 function roadway(dt) { if (Math.abs(s.v) > 0.3 && !shared?.on) for (const n of [...everybody.map(p => p.n), ...cats.map(c => c.n), ...extras.near()]) if (n && Math.abs(n.x - s.x) < 14 && Math.abs(n.z - s.z) < 14 && makeWay(n, s, KINDS[cars.driven.kind], dt)) ground.settle(n); }
 function sim(dt) {
   const near = roads.nearest(s.x, s.z, 40), surface = near && near.edge < 1.8 ? (near.road.k === 'track' ? 0.8 : 1) : 0.5;
   const held0 = s.move?.still || mates?.frozen, x0 = s.x, z0 = s.z, steady = sights.on && kind === 'walk', p = push(), foot = kind === 'walk' && p.much > 0 && !mates?.frozen; if (steady) sights.walk(s, (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || p.x, (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0) || -p.y, dt); else if (foot) s.h = walkTowards(s.h, facing(), p, dt);
-  if (!steady) step(s, held0 ? { gas: 0, brake: s.v > 0.1 ? 1 : 0, steer: 0 } : { gas: keys.gas ? 1 : foot ? p.much : joy.gas, brake: keys.brake ? 1 : joy.brake, steer: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (foot ? 0 : steering(p.x)) }, surface, dt, spec()); if (kind === 'car') { clearCar(s); roadway(dt); } else { const r = spec().radius; solids.resolve(s, r, kind === 'walk'); homes.resolve(s, r, kind === 'walk'); if (kind !== 'walk') keepOff(s, parked, r); motos.keepOff(s, r); } if (kind === 'walk') keepOff(s, parked, SPECS.walk.radius); if (homes.inside) s.v = Math.min(s.v, 1.5); stand();
+  if (!steady) step(s, held0 ? { gas: 0, brake: s.v > 0.1 ? 1 : 0, steer: 0 } : { gas: keys.gas ? 1 : foot ? p.much : joy.gas, brake: keys.brake ? 1 : joy.brake, steer: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (foot ? 0 : steering(p.x)) }, surface, dt, spec()); if (kind === 'car') { clearCar(s); roadway(dt); } else { const r = spec().radius; solids.resolve(s, r, kind === 'walk'); homes.resolve(s, r, kind === 'walk'); if (world.villa) { bumpInto(world.villa, s, r, kind === 'walk'); if (s.y < -0.3) s.v = Math.min(s.v, 1.1); } if (kind !== 'walk') keepOff(s, parked, r); motos.keepOff(s, r); } if (kind === 'walk') keepOff(s, parked, SPECS.walk.radius); if (homes.inside) s.v = Math.min(s.v, 1.5); stand();
   asked = !steady && !held0 && (foot || keys.gas || keys.brake || joy.gas > 0.1 || joy.brake > 0.1); stuck = kind === 'walk' && asked && Math.hypot(s.x - x0, s.z - z0) < 0.25 * dt;
   if (s.hit > 2.5 && hitT <= 0) { sound.thud(s.hit); hitT = 0.4; if (s.hit > (kind === 'walk' ? 3.5 : 3) && !s.move?.still) begin(s, bike.kit, kind === 'walk' ? 'stumble' : 'crash', true); } hitT -= dt; edgeT -= dt;
   if (near && near.edge < 0) lastRoad = near;

@@ -9,7 +9,7 @@ const near = (a, b, d) => Math.hypot(a[0] - b[0], a[1] - b[1]) < d, ours = W.hou
 W.trees = W.trees.filter(t => !t[5]); W.lamps = W.lamps.filter(l => !l[3]); W.items = []; W.fence = W.fence.filter(f => !f[5]).map(f => f.slice(0, 4)); // a 1 at the end of a tree: added here
 
 // ---- corner lots: a porch open to the lawn, and a mesh fence with its outer corner cut off ----
-for (const h of ours) h[6] &= ~896;
+for (const h of ours) h[6] &= ~1920;
 for (const g of W.gardens) {
   const own = ours.find(h => { const [u, v] = frame(h).local(g.x, g.z); return Math.abs(v) < 2 && Math.abs(Math.abs(u) - h[4] / 2 - g.w / 2) < 0.6; }), { at, local } = frame(own), [u] = local(g.x, g.z), s = Math.sign(u), v = own[6] |= 128, lawn = s * (v & 1 ? -1 : 1), k = own[4] / 7, pine = v & 16;
   const out = Math.abs(u) + g.w / 2, cut = Math.min(3.7, g.w * 0.45), yard = (pine ? 2.65 : 2.45) * lawn * k; // on the side of the lawn the mesh runs on behind the yard, up to its gate
@@ -19,7 +19,8 @@ for (const g of W.gardens) {
 for (const [no, c] of Object.entries(homes)) {
   const house = W.houses[numbers.find(h => h.no === +no).index], { at } = frame(house), h = house[3];
   if (c.bare) house[6] |= 256;
-  if (c.fence) { const [mx, mz] = at([c.fence[1][0] / 2, 0]), g = W.gardens.reduce((a, b) => near([a.x, a.z], [mx, mz], Math.hypot(b.x - mx, b.z - mz)) ? a : b); g.p = c.fence.map(q => at(q).map(r2)); }
+  for (const g of W.gardens) if (c.villa) delete g.villa; if (c.villa) house[6] = (house[6] | 1024) & ~64; // renovated: see src/villa.js
+  if (c.fence) { const [mx, mz] = at([c.fence[1][0] / 2, 0]), g = W.gardens.reduce((a, b) => near([a.x, a.z], [mx, mz], Math.hypot(b.x - mx, b.z - mz)) ? a : b); g.p = c.fence.map(q => at(q).map(r2)); if (c.villa) g.villa = 1; }
   const gone = [...c.clear ?? [], ...c.trees ?? []].map(at); W.trees = W.trees.filter(t => t[0] !== 3 || !gone.some(q => near([t[1], t[2]], q, 1.2)));
   for (const [u, v, s] of c.trees ?? []) W.trees.push([3, ...at([u, v]).map(r1), s, r3(h), 1]);
   for (const [from, to] of c.lamps ?? []) { const l = W.lamps.find(q => near(q, at(from), 1)); if (l) [l[0], l[1]] = at(to).map(r1); }
@@ -72,7 +73,7 @@ let bare = () => false; // where no tree may stand
 }
 // ---- the verges: a stop sign where a road ends, one electricity cabinet a road, and smaller things here and there ----
 let seed = 313; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const roads = new RoadIndex(W.roads), streets = GROVE.streets.filter(r => r.k === 'street'), done = W.items.map(q => [q[1], q[2]]), fenced = W.gardens.flatMap(g => g.p.slice(1).map((q, i) => [...g.p[i], ...q]));
+const roads = new RoadIndex(W.roads), streets = GROVE.streets.filter(r => r.k === 'street'), done = [...W.items.map(q => [q[1], q[2]]), ...Object.entries(homes).flatMap(([no, c]) => (c.empty ?? []).map(frame(W.houses[numbers.find(h => h.no === +no).index]).at))], fenced = W.gardens.flatMap(g => g.p.slice(1).map((q, i) => [...g.p[i], ...q]));
 const toSegment = (x, z, [ax, az, bx, bz]) => { const c = closestOnSegment(x, z, ax, az, bx, bz); return Math.hypot(x - c.x, z - c.z); };
 const driveway = (x, z) => ours.some(h => { if (Math.hypot(h[1] - x, h[2] - z) > 24) return false; const [u, v] = frame(h).local(x, z); return Math.abs(u) < h[4] / 2 + 0.3 && v > -11 && v < 19; });
 const free = (x, z, r, edge, trees = true) => inPolygon(x, z, W.outline) && (roads.nearest(x, z, 20)?.edge ?? 9) > edge && !driveway(x, z) && !fenced.some(f => toSegment(x, z, f) < r + 0.3) && !W.gardens.some(g => inPolygon(x, z, g.p)) && !W.fence.some(f => near([x, z], f, r + 1.3)) && !W.lamps.some(l => near([x, z], l, r + 0.5)) && !W.items.some(q => near([x, z], [q[1], q[2]], r + 1)) && !W.props.some(q => near([x, z], [q[1], q[2]], r + 1.3)) && !W.substations.some(b => near([x, z], [b.x, b.z], 7))

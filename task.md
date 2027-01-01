@@ -6,6 +6,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Doing now
 
 - [ ] Start page for players who already have a username: a greeting and one Continue button, no Father, Son or Create your own (built and tested, not live yet)
+- [ ] House #313 renovated as in Raf's two picture sheets: kitchen extended back to the gate with awning, wall and side door; two-storey outdoor loft, pool, half basketball court, concrete wall instead of the fence (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
 - [ ] House #132 and its corner as in Raf's three photos: garden wall, brown end wall, garden roof and plants, young trees, hydrant, signs, road arrows (built and tested, not live yet)
 
