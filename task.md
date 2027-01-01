@@ -9,7 +9,6 @@ A task is ticked only after it has been tested and is in the game.
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
 - [ ] Tag, high fives, and Go to a friend (same)
-- [ ] By day the neighbours go out and about, in front of their houses and along the road (built and tested, not live yet)
 
 ## Next
 
@@ -27,6 +26,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] By day the neighbours go out and about, in front of their houses and along the road
 - [x] Recorded movements from the animated models: walk, jog, run, jump, greet, dances, backflip, roll, punch, kick and more, with a women's walk and jog
 - [x] Better faces for men and women
 - [x] The ghost can be shot, also on top of a tree
