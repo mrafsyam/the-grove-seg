@@ -1,5 +1,6 @@
 // The last step of the world: every corner lot and road corner of The Grove as in the photos of a real one, then the homes of data/custom.json.
 // Run it again after every build of the world, or after changing custom.json: it is safe to repeat.
+import { placeBikes } from './bikes.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { RoadIndex, boxesOverlap, closestOnSegment, forward, headingOf, inPolygon, right } from '../src/geo.js';
 const read = f => JSON.parse(readFileSync(f)), W = read('data/world.json'), GROVE = read('data/grove.json'), { homes } = read('data/custom.json'), numbers = read('data/house-numbers.json').homes, r1 = n => Math.round(n * 10) / 10, r2 = n => Math.round(n * 100) / 100, r3 = n => Math.round(n * 1000) / 1000;
@@ -103,4 +104,5 @@ for (const s of streets) { const { long } = along(s)(0, 0); if (long < 40) conti
   for (let i = 0; i < long * 2; i++) { const w = rnd() < 0.5 ? 1 : -1, p = walk(rnd() * long, w * (s.w / 2 + 2.3 + rnd() * 0.9)); if (free(p.x, p.z, 0.5, 2) && !bare(p.x, p.z) && !W.way.slice(1).some((q, i) => toSegment(p.x, p.z, [...W.way[i], ...q]) < 9) && !W.trees.some(t => near([p.x, p.z], [t[1], t[2]], 5.2)) && !W.garden.posts.some(q => near([p.x, p.z], q, 1.5))) W.trees.push([3, r1(p.x), r1(p.z), r3(0.86 + rnd() * 0.28), r3(p.h), 1]); } // more young trees, each tied to its wooden frame
 }
 for (const [kind] of W.items) count[kind] = (count[kind] ?? 0) + 1;
-writeFileSync('data/world.json', JSON.stringify(W)); console.log({ cornerLots: W.gardens.length, changed: Object.keys(homes).length, ...count, trees: W.trees.filter(t => t[5]).length, missed });
+delete W.bikes; const bikes = placeBikes(W);
+writeFileSync('data/world.json', JSON.stringify(W)); console.log({ bikes, cornerLots: W.gardens.length, changed: Object.keys(homes).length, ...count, trees: W.trees.filter(t => t[5]).length, missed });
