@@ -29,7 +29,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
-- [ ] Father made anew to match the three sheets Raf sent, as closely as possible from all twelve angles and close up: heavier, round face, charcoal T-shirt, blue jeans, black backpack, black trainers with pink and blue, side-parted hair; same moves, twelve faces, riding and rifle (`tools/father/`)
+- [x] Father made anew to match the three sheets Raf sent, as closely as possible from all twelve angles and close up: heavier, round face, charcoal T-shirt, blue jeans, black backpack, black trainers with pink and blue, side-parted hair; same moves, twelve faces, riding and rifle (`tools/father/`)
 - [x] The kid's face, from Raf's six-part list, redone to match the turnaround sheet Raf sent as closely as possible from every side: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions
 - [x] Ground that doesn't read as a flat sheet, in the whole game: slabs, roads, bricks and walls with their own tones, stains and shine
 - [x] Light for faces in the menu: sky in skin and hair, a rim light, finer creases and smoother edges
