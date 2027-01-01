@@ -63,14 +63,14 @@ export class Solids {
     for (const p of posts) this.posts.add(p, p.x, p.z, p.x, p.z);
   }
   // Pushes the rider out of anything solid and removes the speed that went into it.
-  resolve(s, r = RT5.radius, walking = false, all = false) { // all: even houses you can go into
+  resolve(s, r = RT5.radius, walking = false, all = false) { // all: even houses you can go into, and the lawns behind a fence, which are not for neighbours and cats
     const push = (nx, nz, depth) => {
       s.x += nx * depth; s.z += nz * depth;
       const [fx, fz] = forward(s.h), into = -(fx * nx + fz * nz) * s.v;
       if (into > 0) bump(s, into, walking);
     };
     for (const b of this.boxes.near(s.x, s.z, r)) {
-      if (b.gone || b.off && !all) continue;
+      if (b.gone || (b.off || b.lawn) && !all) continue;
       const [u, v] = toLocal(s.x, s.z, b), w = b.w / 2, d = b.d / 2;
       if (Math.abs(u) >= w + r || Math.abs(v) >= d + r) continue;
       const [fx, fz] = forward(b.h), [rx, rz] = right(b.h);
@@ -90,8 +90,8 @@ export class Solids {
 export function townSolids(W) {
   const part = (b, u, v, w, d) => { const [fx, fz] = forward(b.h), [rx, rz] = right(b.h); return { x: b.x + rx * u - fx * v, z: b.z + rz * u - fz * v, h: b.h, w, d }; }; // u right, v towards the back
   const G = W.grove, houses = W.houses.map(([t, x, z, h, w, d]) => t === 3 ? part({ x, z, h }, 0, 0.7, w, d + 1.4) : { x, z, h, w, d }); // the yard behind a home in The Grove belongs to it
-  const cars = streetCars(W), all = new Solids([...houses, ...W.fence.map(([x, z, h, w]) => ({ x, z, h, w: w + 0.3, d: 0.16 })), ...cars, ...W.shops, ...W.cafes, ...W.substations, ...W.gardens, { ...W.mercanto, w: 5, d: 0.5 }, ...W.landmarks, ...W.blocks.map(b => ({ ...b, w: b.w + 2, d: 0.6 })), part(G, -13.4, 0, 4.2, 1.6), part(G, 13.4, 0, 4.2, 1.6), part(G, 0, 0, 2.6, 3.6)],
-    [...W.trees.map(([t, x, z, s]) => ({ x, z, r: (t === 1 ? 0.4 : 0.22) * s })), ...W.lamps.map(([x, z]) => ({ x, z, r: 0.1 })), ...W.garden.posts.map(([x, z, r]) => ({ x, z, r })), { x: W.court.x + forward(W.court.h)[0] * 8.6, z: W.court.z + forward(W.court.h)[1] * 8.6, r: 0.25 }], W.areas.water); all.houses = houses; all.cars = cars; return all; // in the order of W.houses
+  const cars = streetCars(W), all = new Solids([...houses, ...W.fence.map(([x, z, h, w]) => ({ x, z, h, w: w + 0.3, d: 0.16 })), ...cars, ...W.shops, ...W.cafes, ...W.substations, ...W.gardens.flatMap(g => g.p ? g.p.slice(1).map((q, i) => { const [x, z] = g.p[i], l = Math.hypot(q[0] - x, q[1] - z); return { x: (x + q[0]) / 2, z: (z + q[1]) / 2, h: Math.atan2(q[1] - z, q[0] - x), w: l, d: 0.16 }; }).concat({ x: g.x, z: g.z, h: g.h, w: g.w, d: g.d, lawn: true }) : [g]), ...W.items.flatMap(([kind, x, z, h]) => kind === 'cabinet' ? [{ x, z, h, w: 1, d: 0.66 }] : kind === 'planter' ? [{ x, z, h, w: 0.7, d: 0.7 }] : []), { ...W.mercanto, w: 5, d: 0.5 }, ...W.landmarks, ...W.blocks.map(b => ({ ...b, w: b.w + 2, d: 0.6 })), part(G, -13.4, 0, 4.2, 1.6), part(G, 13.4, 0, 4.2, 1.6), part(G, 0, 0, 2.6, 3.6)],
+    [...W.trees.map(([t, x, z, s]) => ({ x, z, r: (t === 1 ? 0.4 : 0.22) * s })), ...W.lamps.map(([x, z]) => ({ x, z, r: 0.1 })), ...W.items.flatMap(([kind, x, z]) => kind === 'stop' ? [{ x, z, r: 0.06 }] : kind === 'marker' ? [{ x, z, r: 0.14 }] : []), ...W.garden.posts.map(([x, z, r]) => ({ x, z, r })), { x: W.court.x + forward(W.court.h)[0] * 8.6, z: W.court.z + forward(W.court.h)[1] * 8.6, r: 0.25 }], W.areas.water); all.houses = houses; all.cars = cars; return all; // in the order of W.houses
 }
 
 // Evenly spaced checkpoints along the route; the last one is the finish.

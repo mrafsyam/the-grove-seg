@@ -44,6 +44,8 @@ npm run map:build && npm run map:review
 
 `review/index.html` is a zoomable map for marking mistakes. Its grid (A1, B1, ...) is fixed to the ground, so a cell keeps its name when the map changes; `node tools/cell.mjs F7` gives a cell's position.
 
+Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that are changed one by one are described by that number in `data/custom.json`; `node tools/customize.mjs` puts them into the world, together with what all corner lots and road corners share: open porches, mesh fences, stop signs, cabinets and the like. The world build runs it as its last step.
+
 ## How it fits together
 
 | File | Job |

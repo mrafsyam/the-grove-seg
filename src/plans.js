@@ -49,6 +49,9 @@ const pineB = {
 };
 export const PLANS = [maple, pineA, pineB];
 // What is in the number of a home: 1 mirrored, 2 the other front of a Maple, 4 and 8 a corner lot, 16 Pine, 32 Pine B, 64 a gate to the back lane.
+// 128 a corner lot whose porch is open to its lawn, 256 as built: bare windows standing open and no car.
+// lawnOf: on which side of the plan the lawn of an open corner lot lies, -1 or 1 (0: none). On side -1 the gate and the meter pillar change places.
+export const lawnOf = v => v & 128 ? (v & 4 ? -1 : 1) * (v & 1 ? -1 : 1) : 0;
 export const planOf = v => v & 16 ? v & 32 ? pineB : pineA : maple;
 export const inside = (rects, x, z, pad = 0) => rects.some(([a, b, c, d]) => x > a - pad && x < b + pad && z > c - pad && z < d + pad);
 // A point of a thing against a wall: u along it and v away from it in metres, for a home fitted by k. Returns [x, z] on the plan.

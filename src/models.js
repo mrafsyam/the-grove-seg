@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { crown } from './hills.js';
 import { Model } from './build.js';
-import { F, LOT, PLANS, R } from './plans.js';
+import { F, LOT, PLANS, R, lawnOf } from './plans.js';
 const GLASS = '#33434f', TRIM = '#f2efe8', CONC = '#b9b4aa';
 
 function window_(m, x, y, z, w, h, side = -1) { m.box(x, y - 0.06, z, w + 0.16, h + 0.12, 0.1, TRIM); m.box(x, y, z + side * 0.04, w, h, 0.1, GLASS, { glow: 0.5 }); m.box(x, y, z + side * 0.07, 0.05, h, 0.1, TRIM); }
@@ -35,12 +35,12 @@ export function semi() { // 8 wide, 14 deep: a modern semi-detached house, used 
 }
 // The Grove, from photos: two-storey terraces, 7 wide and 17 deep, one dark gable each, built in mirrored pairs.
 const OLIVE = '#b5a77b', TILE = '#4b4d54', BLACK = '#23262b', KHAKI = '#6c6a36';
-export const GATES = { grove: [-3.42, 1.44], long: [-3.2, 1.74] };
+export const GATES = { grove: [-3.42, 1.44], long: [-3.2, 1.74], }; export const gatesOf = v => { const g = v & 16 ? GATES.long : GATES.grove; return lawnOf(v) < 0 ? [-g[1], -g[0]] : g; };
 // The back of a home, and its walled yard. H: a hollow home, whose back door opens. The way out to the lane is a part of its own, see yardEnd().
 const YARD = 2.05, OUT = 0.9; export const YARD_END = { high: YARD, wide: OUT };
-function behind(P, b, win, H) {
+function behind(P, b, win, H, lawn = 0) { // lawn: the side of a corner lot, where only the fence of the lawn goes round the yard
   for (const [x, y, w, h] of P.rear) { win(x, y, R, w, h, 1); if (y > 3) b(x, y + h + 0.08, R + 0.2, w + 0.3, 0.07, 0.4, '#f3f3f0'); } const [x, w] = P.back; if (H) H.back(x, w); else b(x, 0.05, R + 0.02, w, 2.15, 0.08, '#dfe3e4'); b(x, 2.45, R + 0.35, w + 0.5, 0.08, 0.7, '#f3f3f0');
-  b(0, 0, (R + LOT) / 2, 7, 0.08, LOT - R, '#a9a8a3'); for (const s of [-1, 1]) b(s * 3.44, 0, (R + LOT) / 2, 0.12, YARD, LOT - R, '#f1efe9'); for (const [l, r] of [[-3.5, P.yard - OUT / 2], [P.yard + OUT / 2, 3.5]]) { b((l + r) / 2, 0, LOT - 0.07, r - l, YARD, 0.14, '#f1efe9'); b((l + r) / 2, YARD, LOT - 0.07, r - l, 0.06, 0.2, '#d9d6cd'); }
+  b(0, 0, (R + LOT) / 2, 7, 0.08, LOT - R, '#a9a8a3'); for (const s of [-1, 1]) if (s !== lawn) b(s * 3.44, 0, (R + LOT) / 2, 0.12, YARD, LOT - R, '#f1efe9'); for (const [l, r] of [[-3.5, P.yard - OUT / 2], [P.yard + OUT / 2, 3.5]].filter((q, i) => i * 2 - 1 !== lawn)) { b((l + r) / 2, 0, LOT - 0.07, r - l, YARD, 0.14, '#f1efe9'); b((l + r) / 2, YARD, LOT - 0.07, r - l, 0.06, 0.2, '#d9d6cd'); }
   b(-2.2, 2.75, R + 0.2, 0.95, 0.62, 0.34, '#e6e8e6'); b(-2.2, 2.83, R + 0.38, 0.6, 0.46, 0.02, '#8d9296'); b(3.2, 0, R + 0.08, 0.09, 6.1, 0.09, '#dcdcd6'); b(P.back[0] + 0.95, 0.5, R + 0.06, 0.05, 0.05, 0.1, '#8d9296');
 }
 export function yardEnd(P, open, f) { // the end of a yard at the back lane: a gate, or a closed wall
@@ -48,11 +48,11 @@ export function yardEnd(P, open, f) { // the end of a yard at the back lane: a g
   backGate((u, y, w, h, d, c) => b(x - OUT / 2 + u, y, z, w, h, d, c)); return m.geometry();
 }
 export function backGate(q) { const c = '#5b6166'; for (const y of [0.1, 1.0, 1.88]) q(OUT / 2, y, OUT - 0.02, 0.06, 0.05, c); q(OUT / 2, 0.12, OUT - 0.06, 0.9, 0.025, '#6f767b'); for (let i = 0; i < 8; i++) q(0.04 + i * (OUT - 0.08) / 7, 0.1, 0.035, 1.84, 0.035, c); q(OUT - 0.1, 0.98, 0.1, 0.14, 0.09, '#b9bbbb'); }
-export function grove(front, f, H = null) { // front 0: olive panels and charcoal frames, 1: white fins. f: 1 or -1 mirrors it
-  const m = new Model(), P = PLANS[0], O = P.over, deep = R - O, mid = (R + O) / 2, W = '#ffffff', b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
+export function grove(front, f, H = null, lawn = 0, ajar = false) { // lawn: the side of a corner lot, as in the photos: the meter pillar stands on that side and no wall between porch and lawn. ajar: its windows stand open. front 0: olive panels and charcoal frames, 1: white fins. f: 1 or -1 mirrors it
+  const m = new Model(), open = lawn < 0, P = PLANS[0], O = P.over, deep = R - O, mid = (R + O) / 2, W = '#ffffff', b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
   const win = (x, y, z, w, h, side = -1) => { if (H) return H.win(m, x, y, z, w, h, side, BLACK, Math.ceil(h / 0.55), 1); b(x, y, z, w, h, 0.1, BLACK); b(x, y + 0.07, z + side * 0.03, w - 0.14, h - 0.14, 0.1, GLASS, { glow: 0.5, pane: { at: x * f, y, w, h, id: m.panes++ } }); for (let i = 1; i < h / 0.55; i++) b(x, y + i * 0.55, z + side * 0.07, w, 0.06, 0.1, BLACK); };
   if (!H) { b(0, 0, (F + R) / 2, 7, 3.2, R - F, W); b(0, 3.2, mid, 7, 3.3, deep, W); } b(0, 0, -5.6, 7, 0.07, 5.8, '#cfcbc2');
-  { const z = H ? O : F; b(0, 3.05, (z - 6.35) / 2, 7, 0.3, z + 6.35, '#f3f3f0'); } b(3.3, 0, -6.05, 0.34, 3.1, 0.34, W);
+  { const z = H ? O : F; b(0, 3.05, (z - 6.35) / 2, 7, 0.3, z + 6.35, '#f3f3f0'); } b(3.3, 0, -6.05, 0.34, 3.1, 0.34, W); if (open) b(-3.3, 0, -6.05, 0.34, 3.1, 0.34, W);
   m.slab([[-2.8, 6.4], [0, 8.55], [2.8, 6.4]], deep, W, { axis: 'z', x: -0.35 * f, z: mid }); for (const e of [-1, 1]) m.slab([[0, 8.5], [3.1 * e, 6.2], [3.1 * e, 6.7], [0, 8.98]], deep + 0.9, TILE, { axis: 'z', x: -0.35 * f, z: mid - 0.1 }); // two slopes: slab() needs convex outlines
   for (const e of [-1, 1]) m.box(-0.35 * f + e * 2.95, 6.05, O - 0.35, 0.34, 0.62, 0.34, BLACK);
   b(0, 6.45, mid - 0.1, 7, 0.16, deep + 0.3, '#f3f3f0');
@@ -65,11 +65,15 @@ export function grove(front, f, H = null) { // front 0: olive panels and charcoa
   }
   win(-1.75, 0.5, -2.74, 2.4, 1.9); if (H) H.door(0.75, 0.07, -2.76, 1.05, 2.35, BLACK); else b(0.75, 0.07, -2.76, 1.05, 2.35, 0.12, BLACK); win(2.1, 1.1, -2.74, 0.55, 1.35);
   // gate, meter pillar and party wall
-  b(2.45, 0, -7.95, 2, 2.05, 0.95, W); b(2.45, 2.05, -7.95, 2.16, 0.12, 1.1, '#f3f3f0'); b(2.05, 0.1, -8.4, 0.75, 1.35, 0.08, '#8d9092'); b(2.95, 1.05, -8.4, 0.62, 0.65, 0.08, BLACK); b(2.95, 0.3, -8.4, 0.62, 0.6, 0.08, '#b9bbbb');
-  if (H) H.gate(...GATES.grove, front ? KHAKI : '#4a4238', 0.12, 1.6, 8);
-  else { for (let i = 0; i < 17; i++) b(-3.3 + i * 0.285, 0.12, -8.25, 0.045, 1.5, 0.045, front ? KHAKI : '#4a4238'); for (const y of [0.12, 0.55, 1.6]) b(-1.05, y, -8.25, 4.7, 0.08, 0.07, front ? KHAKI : '#4a4238'); }
-  b(-3.44, 0, -5.6, 0.12, 1.15, 5.6, W);
-  behind(P, b, win, H);
+  const e = open ? -1 : 1, bar = front ? KHAKI : '#4a4238', gate = open ? [-GATES.grove[1], -GATES.grove[0]] : GATES.grove; b(2.45 * e, 0, -7.95, 2, 2.05, 0.95, W); b(2.45 * e, 2.05, -7.95, 2.16, 0.12, 1.1, '#f3f3f0');
+  if (open) { b(-2.1, 1.05, -8.4, 0.86, 0.72, 0.1, '#d9dadb'); b(-2.1, 1.12, -8.42, 0.72, 0.58, 0.1, BLACK); b(-2.1, 0.22, -8.4, 0.86, 0.74, 0.08, '#b9bbbb'); b(-2.1, 0.28, -8.42, 0.72, 0.62, 0.08, '#a6a9aa'); b(-3.02, 0.9, -8.43, 0.6, 0.03, 0.03, '#d3d2cd'); for (const x of [-1.75, -2.85]) { b(x, 0, -8.72, 0.045, 0.72, 0.045, '#8d9296'); b(x + 0.06, 0.7, -8.72, 0.16, 0.045, 0.045, '#8d9296'); } } // the meter window and two water pipes
+  else { b(2.05, 0.1, -8.4, 0.75, 1.35, 0.08, '#8d9092'); b(2.95, 1.05, -8.4, 0.62, 0.65, 0.08, BLACK); b(2.95, 0.3, -8.4, 0.62, 0.6, 0.08, '#b9bbbb'); }
+  if (H) H.gate(...gate, bar, 0.12, 1.6, 8);
+  else { for (let i = 0; i < 17; i++) b(gate[0] + 0.12 + i * 0.285, 0.12, -8.25, 0.045, 1.5, 0.045, bar); for (const y of [0.12, 0.55, 1.6]) b((gate[0] + gate[1]) / 2 - 0.06, y, -8.25, 4.7, 0.08, 0.07, bar); }
+  if (open) { b(3.44, 0, -5.6, 0.12, 0.85, 5.6, W); for (let i = 0; i < 38; i++) b(3.44, 0.85, -8.35 + i * 0.148, 0.014, 0.75, 0.014, '#9aa1a6'); for (const y of [0.95, 1.25, 1.55]) b(3.44, y, -5.6, 0.018, 0.018, 5.6, '#9aa1a6'); } else b(-3.44, 0, -5.6, 0.12, 1.15, 5.6, W);
+  if (ajar) { const sash = (x, top, z, w, h) => { const t = 0.55; for (const [W_, H_, d, c, g] of [[w, h, 0.035, BLACK, 0], [w - 0.1, h - 0.1, 0.05, '#7f919b', 0]]) m.box(x * f, top - h / 2 * Math.cos(t) - H_ / 2, z - h / 2 * Math.sin(t), W_, H_, d, c, { rx: t, glow: g }); }; // top-hung panes, standing open
+    for (const i of [1, 2, 3]) { if (front) sash(-2.1, 3.7 + (i + 1) * 0.46 + 0.46 * 0.96, O - 0.1, 1.6, 0.44); sash(-1.15, 0.5 + (i + 1) * 0.475 - 0.02, -2.82, 1.14, 0.45); } }
+  behind(P, b, win, H, lawn);
   H?.finish(m); return m.geometry();
 }
 export function groveSide(f) { // the end wall of a corner lot: framed olive panel, slit window, side door
@@ -79,11 +83,36 @@ export function groveSide(f) { // the end wall of a corner lot: framed olive pan
   b(0.07, 1.2, 2.45, 2.2, BLACK, 0.12); b(0.2, 1.2, 2.2, 1.9, GLASS, 0.16, { glow: 0.5 }); b(2.7, 1.2, 0.16, 2.8, '#f3f3f0', 0.9); b(1, 6, 1.4, 1.6, BLACK, 0.12); b(1.1, 6, 1.2, 1.4, GLASS, 0.16, { glow: 0.5 });
   return m.geometry();
 }
+export function cornerSide(f, pine = false) { // the end wall of a corner lot, measured from photos: a tall slit window beside the wide beige panel, a glass sliding door, windows round the back corner. pine: under the long roof, whose upper floor is lower and comes further forward
+  const m = new Model(), x = 3.5 * f, PALE = '#aea68f', WHITE = '#ffffff', b = (y, z, h, d, c, t = 0.12, o = {}) => m.box(x + f * t / 2, y, z, t, h, d, c, o), s = pine ? -0.87 : 0, H = pine ? 2.5 : 2.93, top = 3.42 + H, a = -1.48 + s, band = H / 5;
+  b(3.42, -2.5 + s, H, 0.56, PALE, 0.1); b(3.42, (a + 3.72) / 2, H, 3.72 - a, PALE, 0.1); for (let i = 1; i < 5; i++) { b(3.42 + i * band, (a + 3.72) / 2, 0.025, 3.72 - a, '#8d8467', 0.108); b(3.42 + i * band, -2.5 + s, 0.025, 0.56, '#8d8467', 0.108); }
+  b(3.42, -1.96 + s, H, 0.5, BLACK, 0.12); for (const y of [0.29, 0.52]) b(3.42 + H * y, -1.96 + s, H * 0.21, 0.4, GLASS, 0.15, { glow: 0.5 }); b(3.42, -1.59 + s, H, 0.18, WHITE, 0.3);
+  b(3.42, 3.8, H, 0.18, WHITE, 0.3); b(top - 0.03, (3.9 - 2.8 + s) / 2, 0.2, 6.7 - s, WHITE, 0.34); b(3.24, -0.9 + s / 4, 0.18, 9.6 - s / 2, WHITE, 0.4); // the frame, and the ledge that runs on into the canopy of the porch
+  b(4.95, 2.65, 0.72, 0.5, BLACK, 0.16); m.box(x + f * 0.3, 4.98, 2.65, 0.035, 0.66, 0.46, '#7f919b', { rz: f * 0.5 }); // a small window, ajar
+  b(0.07, 2.45, 2.6, 2.1, BLACK, 0.1); b(2.2, 2.45, 0.38, 1.96, GLASS, 0.13, { glow: 0.5 }); for (const z of [1.95, 2.95]) b(0.14, z, 1.98, 0.9, GLASS, z < 2 ? 0.13 : 0.16, { glow: 0.5 }); b(2.78, 2.45, 0.12, 2.5, '#f3f3f0', 0.8);
+  for (const y of [1, 4.1]) { b(y, 7.08, 1.45, 0.68, BLACK, 0.1); b(y + 0.07, 7.08, 1.0, 0.56, GLASS, 0.13, { glow: 0.5 }); b(y + 1.13, 7.08, 0.25, 0.56, GLASS, 0.13, { glow: 0.5 }); m.box(x - f * 0.55, y, R + 0.05, 1.1, 1.45, 0.1, BLACK); m.box(x - f * 0.55, y + 0.07, R + 0.07, 0.98, 1.3, 0.1, GLASS, { glow: 0.5 }); m.box(x - f * 0.4, y + 1.5, R - 0.1, 1.5, 0.1, 1.0, '#f3f3f0'); }
+  m.box(x + f * 0.5, 0, 1.2, 1, 0.06, 17.2, '#bdbab1'); m.box(x + f * 1.06, 0, 1.2, 0.14, 0.03, 17.2, '#8b8880'); m.box(x + f * 1.18, 0, 1.2, 0.1, 0.07, 17.2, '#cfccc3'); // a concrete apron and its drain
+  if (pine) { slope(m, x + f * 0.08, 0.24, EAVE, RIDGE, 0.06, 0.2, SLATE); slope(m, x + f * 0.08, 0.24, STEP, BACK, 0.06, 0.2, SLATE); } return m.geometry();
+}
+export function brc() { // 2.5 m of the welded mesh in the photos: rolled along the top and the bottom, on a low wall with a white cap. Three-sided wires, because there is a lot of it
+  const m = new Model(), S = '#a3a9ac', up = new THREE.CylinderGeometry(0.0085, 0.0085, 1, 3, 1, true), along = up.clone().rotateZ(Math.PI / 2), wire = (x, y, z, l, rx = 0) => m.add(up, S, { x, y, z, rx, s: [1, l, 1] }); m.box(0, 0, 0, 2.5, 0.27, 0.15, '#c9b795'); m.box(0, 0.27, 0, 2.5, 0.05, 0.17, '#f4f3ee'); m.box(-1.25, 0.1, 0, 0.075, 1.58, 0.075, '#7b8288');
+  for (let i = 0; i < 25; i++) { const x = -1.2 + i * 0.1; wire(x, 0.995, 0, 1.27); wire(x, 1.58, -0.045, 0.135, -0.75); wire(x, 0.41, -0.045, 0.135, 0.75); }
+  for (const [y, z] of [[0.5, 0], [0.75, 0], [1.0, 0], [1.25, 0], [1.49, 0], [1.63, 0], [1.53, -0.09], [0.36, 0], [0.46, -0.09]]) m.add(along, S, { y, z, s: [2.5, 1, 1] }); return m.geometry();
+}
+// Small things on the verge of a corner, from the same photos.
+export function stopPole() { const m = new Model(); for (let i = 0; i < 7; i++) m.cyl(0, i * 0.3, 0, 0.045, 0.045, 0.3, i % 2 ? '#f1f1ee' : '#1f2225', {}, 12); m.cyl(0, 2.1, 0, 0.045, 0.045, 0.75, '#9aa0a3', {}, 12); m.add(new THREE.CylinderGeometry(0.4, 0.4, 0.02, 8), '#7e868a', { y: 2.45, z: -0.055, rx: Math.PI / 2, ry: 0 }); return m.geometry(); }
+export function cabinet() { // a green electricity cabinet on a concrete foot
+  const m = new Model(), G = '#3f5b43', D = '#35503a'; m.box(0, 0, 0, 1.0, 0.2, 0.66, '#b9b5aa'); m.box(0, 0.2, 0, 0.8, 1.25, 0.44, G); m.box(0, 1.45, 0, 0.9, 0.07, 0.54, D); m.box(0.02, 0.62, -0.225, 0.68, 0.76, 0.02, '#456449'); m.box(0, 0.27, -0.225, 0.72, 0.3, 0.015, '#456449'); m.box(0.34, 0.72, -0.25, 0.2, 0.13, 0.06, D); m.box(0.27, 1.0, -0.25, 0.02, 0.14, 0.03, '#b9bbbb'); m.box(0.16, 1.03, -0.24, 0.24, 0.2, 0.012, '#15191c');
+  for (const s of [-1, 1]) for (const y of [0.55, 1.1]) for (let i = 0; i < 4; i++) m.box(s * 0.405, y + i * 0.06, 0, 0.012, 0.022, 0.2, D); return m.geometry();
+}
+export function marker() { const m = new Model(); m.box(0, 0, 0, 0.42, 0.08, 0.42, '#c9c5ba'); m.box(0, 0.06, 0, 0.16, 0.62, 0.16, '#f0eee8'); m.add(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), '#f0eee8', { y: 0.68, rx: Math.PI / 2 }); return m.geometry(); } // a white concrete post
+export function planter() { const m = new Model(), c = '#a9a79f'; m.box(0, 0, 0, 0.7, 0.12, 0.7, c); for (const s of [-1, 1]) { m.box(s * 0.31, 0, 0, 0.08, 0.5, 0.7, c); m.box(0, 0, s * 0.31, 0.7, 0.5, 0.08, c); } return m.geometry(); } // an open concrete box
+export function cover() { const m = new Model(); m.box(0, 0, 0, 1.1, 0.045, 0.66, '#9b9a94'); m.box(0, 0.045, 0, 0.66, 0.012, 0.46, '#6f7275'); for (let i = 0; i < 5; i++) m.box(-0.24 + i * 0.12, 0.055, 0, 0.03, 0.01, 0.36, '#3d4043'); return m.geometry(); } // a drain cover
 // The estate's other type, also from a photo: one long tiled roof over the whole row, with dark dividers between the homes.
 const BROWN = '#6b5148', SLATE = '#343b44', ROOF = '#77787a', EAVE = [-4.4, 6.12], RIDGE = [2.1, 9.15], STEP = [2.1, 7.95], BACK = [R + 0.35, 6.02];
 const slope = (m, x, w, [z0, y0], [z1, y1], lift, thick, color) => { const l = Math.hypot(z1 - z0, y1 - y0), a = Math.atan2(y1 - y0, z1 - z0); m.add(new THREE.BoxGeometry(w, thick, l), color, { x, y: (y0 + y1) / 2 + Math.cos(a) * lift, z: (z0 + z1) / 2 - Math.sin(a) * lift, rx: -a }); };
-export function longRoof(f, P, H = null) { // 7 wide like grove(); f mirrors it; P: which of the two Pines
-  const m = new Model(), O = P.over, deep = R - O, mid = (R + O) / 2, far = P.door > 2, W = '#ffffff', b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
+export function longRoof(f, P, H = null, lawn = 0) { // 7 wide like grove(); f mirrors it; P: which of the two Pines; lawn as in grove()
+  const m = new Model(), e = lawn < 0 ? -1 : 1, O = P.over, deep = R - O, mid = (R + O) / 2, far = P.door > 2, W = '#ffffff', b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
   const win = (x, y, z, w, h, side = -1, bars = 2) => { if (H) return H.win(m, x, y, z, w, h, side, '#d9dadb', 1, bars); b(x, y, z, w, h, 0.1, '#d9dadb'); const pane = { at: x * f, y, w, h, id: m.panes++ }; for (let i = 0; i < bars; i++) { const p = w / bars; b(x - w / 2 + p * (i + 0.5), y + 0.06, z + side * 0.03, p - 0.09, h - 0.12, 0.1, GLASS, { glow: 0.5, pane }); } };
   if (!H) { b(0, 0, (F + R) / 2, 7, 3.2, R - F, W); b(0, 3.2, mid, 7, 3, deep, W); }
   m.slab([[EAVE[0] + 0.7, 6.15], [RIDGE[0], 9.05], [RIDGE[0], 6.15]], 7, W); m.slab([[STEP[0], 6.15], [STEP[0], 7.85], [BACK[0] - 0.3, 6.15]], 7, W);
@@ -98,12 +127,12 @@ export function longRoof(f, P, H = null) { // 7 wide like grove(); f mirrors it;
   // porch: a flat canopy the full width, dark floor tiles, then a pale drive
   { const z = H ? O : F; b(0, 3.05, (z - 6.85) / 2, 7, 0.3, z + 6.85, '#f1f1ee'); b(0, 3.35, (O - 6.85) / 2, 6.96, 0.03, O + 6.75, '#b7b9b9'); } b(3.3, 0, -6.5, 0.4, 3.1, 0.4, W); b(-3.42, 0, -6.5, 0.16, 3.1, 0.4, W);
   b(0, 0, -(4.7), 7, 0.09, 4, '#62666a'); b(0, 0, -7.5, 7, 0.06, 1.9, '#d6d2c6');
-  if (H) H.door(P.door, 0.09, -2.76, 1.1, 2.3, '#4e2f25'); else b(P.door, 0.09, -2.76, 1.1, 2.3, 0.12, '#4e2f25'); for (const x of [far ? 1.4 : 0.1, -3]) b(x, 0.09, -2.78, x < 0 ? 0.5 : 0.7, 2.85, 0.16, SLATE); if (far) win(-0.9, 0.75, -2.76, 3.1, 1.65, -1, 4); else { win(-1.5, 0.75, -2.76, 2.2, 1.65, -1, 3); win(2.5, 1.2, -2.76, 0.6, 1.2, -1, 1); } b(-3.44, 0, -5.9, 0.12, 1.05, 5, W);
+  if (H) H.door(P.door, 0.09, -2.76, 1.1, 2.3, '#4e2f25'); else b(P.door, 0.09, -2.76, 1.1, 2.3, 0.12, '#4e2f25'); for (const x of [far ? 1.4 : 0.1, -3]) b(x, 0.09, -2.78, x < 0 ? 0.5 : 0.7, 2.85, 0.16, SLATE); if (far) win(-0.9, 0.75, -2.76, 3.1, 1.65, -1, 4); else { win(-1.5, 0.75, -2.76, 2.2, 1.65, -1, 3); win(2.5, 1.2, -2.76, 0.6, 1.2, -1, 1); } b(-3.44 * e, 0, -5.9, 0.12, 1.05, 5, W);
   // grey gate, white post, meter pillar
-  b(2.55, 0, -7.95, 1.8, 1.95, 0.95, W); b(1.9, 0, -8.05, 0.3, 1.6, 0.7, W); b(2.25, 0.95, -8.44, 0.5, 0.6, 0.06, '#6f7478'); b(3.02, 0.1, -8.44, 0.66, 1.5, 0.06, '#9b9fa1'); b(-3.35, 0, -8.25, 0.3, 1.75, 0.34, W);
-  if (H) H.gate(...GATES.long, '#5d6368', 0.15, 1.38, 9);
-  else { for (let i = 0; i < 19; i++) b(-3.08 + i * 0.262, 0.15, -8.25, 0.05, 1.3, 0.04, '#6b7176'); for (const y of [0.15, 1.38]) b(-0.72, y, -8.25, 4.85, 0.08, 0.07, '#5d6368'); b(-0.72, 0.1, -8.25, 0.1, 1.42, 0.08, '#5d6368'); }
-  behind(P, b, win, H); H?.finish(m); return m.geometry();
+  b(2.55 * e, 0, -7.95, 1.8, 1.95, 0.95, W); b(1.9 * e, 0, -8.05, 0.3, 1.6, 0.7, W); b(2.25 * e, 0.95, -8.44, 0.5, 0.6, 0.06, '#6f7478'); b(3.02 * e, 0.1, -8.44, 0.66, 1.5, 0.06, '#9b9fa1'); b(-3.35 * e, 0, -8.25, 0.3, 1.75, 0.34, W);
+  if (H) H.gate(...(e < 0 ? [-GATES.long[1], -GATES.long[0]] : GATES.long), '#5d6368', 0.15, 1.38, 9);
+  else { for (let i = 0; i < 19; i++) b((-3.08 + i * 0.262) * e, 0.15, -8.25, 0.05, 1.3, 0.04, '#6b7176'); for (const y of [0.15, 1.38]) b(-0.72 * e, y, -8.25, 4.85, 0.08, 0.07, '#5d6368'); b(-0.72 * e, 0.1, -8.25, 0.1, 1.42, 0.08, '#5d6368'); }
+  behind(P, b, win, H, lawn); H?.finish(m); return m.geometry();
 }
 export function longRoofSide(f) { // its end wall: a jointed brown panel, a ledge, a side door between dark panels
   const m = new Model(), x = 3.5 * f, b = (y, z, h, d, c, t = 0.12, o = {}) => m.box(x + f * t / 2, y, z, t, h, d, c, o);
@@ -149,6 +178,7 @@ export function shop() { // 6.6 wide, 14 deep: three-storey shoplot with a five-
   return m.geometry();
 }
 export function lampHead() { const m = new Model(); m.box(2.1, 7.25, 0, 0.75, 0.12, 0.24, '#fff0cf', { glow: 1 }); return m.geometry(); }
+export function lot(v) { const f = v & 1 ? -1 : 1; return v & 16 ? longRoof(f, PLANS[v & 32 ? 2 : 1], null, lawnOf(v)) : grove(v >> 1 & 1, f, null, lawnOf(v), !!(v & 256)); } // the plain copy of an open corner lot
 export function lamp() { const m = new Model(); m.cyl(0, 0, 0, 0.09, 0.06, 7, '#9aa0a3', {}, 6); m.limb([0, 6.9, 0], [1.9, 7.35, 0], 0.05, 0.04, '#9aa0a3', 5); return m.geometry(); }
 export function rainTree() { // broad roadside tree
   const m = new Model(); m.cyl(0, 0, 0, 0.24, 0.14, 3.2, '#6d5640', {}, 6); m.limb([0, 2.4, 0], [1.1, 4, 0.4], 0.1, 0.06, '#6d5640', 5); m.limb([0, 2.6, 0], [-1, 4.1, -0.5], 0.1, 0.06, '#6d5640', 5);
