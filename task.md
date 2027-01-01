@@ -9,8 +9,7 @@ A task is ticked only after it has been tested and is in the game.
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
 - [ ] Tag, high fives, and Go to a friend (same)
-- [ ] Recorded movements from the animated models: walk, jog, run, jump, greet, dances, backflip, roll, punch, kick and more, with a women's walk and jog (built and tested, not live yet)
-- [ ] Better faces for men and women (built and tested, not live yet)
+- [ ] By day the neighbours go out and about, in front of their houses and along the road (built and tested, not live yet)
 
 ## Next
 
@@ -28,6 +27,8 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] Recorded movements from the animated models: walk, jog, run, jump, greet, dances, backflip, roll, punch, kick and more, with a women's walk and jog
+- [x] Better faces for men and women
 - [x] The ghost can be shot, also on top of a tree
 - [x] Broken street lights for a few days, and 2 or 3 that flicker
 - [x] A clear choice of male or female in the character maker, with women's versions of the figures
@@ -80,4 +81,5 @@ A task is ticked only after it has been tested and is in the game.
 ### Files
 - [x] Everything committed to this repository
 - [x] ideas.md
+- [x] improvement.md: 20 ways to make players like the game, 10 for graphics, look and gameplay
 - [x] task.md

@@ -4,7 +4,7 @@ A browser game: pick the father, on a Cyclone RT5 maxi scooter, or the son, on a
 
 - **Free ride** anywhere inside The Grove, out through the guardhouse (the only entrance), and down Persiaran Laman Setia to Mercanto
 - **Timed loop**, 2.5 km from The Grove to Mercanto and back, with your best time saved in the browser
-- A clock that runs from sunrise to night and that you can set, stop or speed up: the sky, lamps and windows follow it, and so do the neighbours, who each have a home and keep their own hours
+- A clock that runs from sunrise to night and that you can set, stop or speed up: the sky, lamps and windows follow it, and so do the neighbours, who each have a home and keep their own hours. By day most of them are out, along the road or in front of their house, where they stand about, walk through the gate and talk to whoever lives with them
 - Four cats you can pick up and name: the name is on the tag at the cat's collar, and everybody who plays sees it
 - Homes furnished in different ways: other sofas, living rooms and kitchens, in other colours and places, and each with its own curtains or blinds and its own colour of light
 - Every car in The Grove can be driven: F to get in and out. It stays where you leave it until the page is reloaded. At night its lamps are on while you drive
