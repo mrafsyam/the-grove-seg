@@ -6,6 +6,7 @@ import { buildWorld } from './world.js';
 import { makeScooter, makeWalker } from './scooter.js';
 import { makeCar } from './car.js';
 import { loadMan } from './man.js';
+import { loadKid } from './youngrider.js';
 import { loadNeighbour, makeNeighbour } from './neighbour.js';
 import { PEOPLE, loadWalker, makeWalkerBody } from './walkers.js';
 import { Streets, keepPost, onStreet, postNear } from './passersby.js';
@@ -407,10 +408,10 @@ function frame(ms) {
   homes.update(s, paused ? 0 : dt); world.particles.floating.visible = !homes.inside; look(dt, ms / 1000); world.update(s.x, s.z, camera, ms / 1000); const near = roads.nearest(s.x, s.z, 12); world.particles.update(s, dt, ms / 1000, renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)), near, !paused && homes.room < 0);
   talk(paused ? [] : [{ n: s, tall: kind === 'walk' && small() ? 1.02 : 1.72 }, ...everybody.filter(p => p.body).map(p => p.m && homes.here === p.home.h ? { n: p.m, tall: p.m.bed ? 0.3 : p.body.tall } : { n: p.n, tall: p.body.tall }), ...extras.seen().filter(p => Math.hypot(p.n.x - s.x, p.n.z - s.z) < 26 && clear(p.n)), ...(online && !homes.inside ? others.shown : [])], camera);
   nameTags((paused ? [] : homes.inside ? everybody.filter(p => p.m && (!p.m.bed || !awake(p.m)) && p.home.h === homes.here && Math.abs(p.m.y - s.y) < 1).map(p => ({ n: p.m, tall: p.m.bed ? 0.35 : p.body?.tall ?? 1.6, name: tagOf(p.m, NAMES[p.name]) })) : [...everybody.filter(p => p.n && p.body?.root.visible).map(p => ({ n: p.n, tall: p.body.tall, name: tagOf(p.n, NAMES[p.name]) })), ...extras.seen().map(p => ({ ...p, name: tagOf(p.n, p.name) })), ...[...extras.targets(), ...pets()].filter(t => t.wild && !awake(t.n)).map(t => ({ ...t, name: tagOf(t.n, t.pet ? t.label : '') })), ...cats.map((c, i) => ({ n: c.n, tall: 0.4, far: 9, name: c !== held && awake(c.n) && c.body?.root.visible ? names.of(CATS[i].coat) : '' }))]).concat(online && !paused ? others.shown : []).filter(p => p.n !== sights.target?.n), camera, s, homes.inside ? undefined : clear);
-  fx.render(scene, camera, { reflect: true, air: world.air, rider: { x: s.x, y: s.y, z: s.z, size: kind === 'car' ? 2.6 : cam === 2 ? 0.4 : small() ? 0.65 : 1 }, dt: paused ? 0 : dt });
+  fx.render(scene, camera, { reflect: true, air: world.air, back: [14, 80, 0, 0.12], rider: { x: s.x, y: s.y, z: s.z, size: kind === 'car' ? 2.6 : cam === 2 ? 0.4 : small() ? 0.65 : 1 }, dt: paused ? 0 : dt });
 }
 light(); showTime(); homes.lighting(h => lightsOf(h, hour, isIn)); atGrove(); openMenu();
-const manReady = loadMan(); // starts now, awaited below
+const manReady = Promise.all([loadMan(), loadKid()]); // starts now, awaited below
 // the lettering on the scooters is drawn with the web font, so give it a moment to arrive
 await manReady; loadNeighbour().then(() => { her.body = Object.assign(makeNeighbour(), { tall: 1.6 }); her.body.root.visible = false; scene.add(her.body.root); }).catch(() => console.warn('The neighbour could not come today.')).then(async () => { for (const p of passers) try { p.body = makeWalkerBody(await loadWalker(p), p.swing, p.pace || 1, p.long, p.name === 'knit' ? '' : p.swing, ['jeans', 'tracksuit', 'turban'].includes(p.name)); p.body.root.visible = false; scene.add(p.body.root); } catch { console.warn(`${p.name} could not come today.`); } }); // the game does not wait for her
 await Promise.race([Promise.allSettled(['800 90px', 'italic 800 90px', '600 44px'].map(f => document.fonts.load(`${f} "Barlow Condensed"`))), new Promise(r => setTimeout(r, 1800))]);

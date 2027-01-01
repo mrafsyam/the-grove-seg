@@ -19,15 +19,26 @@ export function reach(a, b, l0, l1, pole) {
 }
 // His trouser cuffs and the hem of his shirt lag a little behind: loose.value is how far, for the left cuff, the right one and the hem.
 // Everybody made with the usual material shares them; `apart` gives a man his own, for the other players.
-const own = () => ({ loose: { value: V(0, 0, 0) }, mood: { value: new THREE.Vector2(0, 0) } }), shared = own();
+const own = () => ({ loose: { value: V(0, 0, 0) }, mood: { value: new THREE.Vector2(0, 0) }, mouth: { value: new THREE.Vector4(1, 0, 0, 0) } }), shared = own();
 // The faces painted beside each other in man.webp, four in a row (tools/paint-man.py)
 export const FACES = ['smile', 'neutral', 'joyful', 'angry', 'surprised', 'sad', 'wink', 'terrified', 'disgusted', 'smug', 'exhausted', 'asleep'];
-export function wear(face, { mood } = shared) { const i = Math.max(0, FACES.indexOf(face)); mood.value.set(i % 4 / 4, Math.floor(i / 4) / 4); }
+// The face itself goes along with the picture: half of the mouth's width in mm, corners up or down, how far open, and how much more on one side (as in tools/paint-man.py)
+const MOUTHS = [[31, 9, 8], [26.5], [33, 10.5, 16], [27, -2, 10], [18, -1, 15], [25, -5], [28, 5, 0, 0.5], [26, -4, 8], [25, -3.5, 6], [28, 4, 0, -0.9], [21, -2, 8], [26, 1]];
+export function wear(face, { mood, mouth } = shared) { const i = Math.max(0, FACES.indexOf(face)), [half, curve = 0, gap = 0, skew = 0] = MOUTHS[i]; mood.value.set(i % 4 / 4, Math.floor(i / 4) / 4); mouth.value.set(half / 26.5, curve / 1000, gap / 1000, skew); }
 const BARE = LEGS.findIndex(l => l[0] === 'shorts'), STILL = { value: 0 }, SWAYS = { value: 1 }; // bare legs do not sway
-function hang(m, { loose, mood } = shared, bare = false) { const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? ''; m.onBeforeCompile = (s, r) => { before?.call(m, s, r); s.uniforms.uLoose = loose; s.uniforms.uMood = mood; s.uniforms.uCuff = bare ? STILL : SWAYS; s.vertexShader = 'uniform vec3 uLoose; uniform vec2 uMood; uniform float uCuff;\n' + s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+function hang(m, { loose, mood, mouth } = shared, bare = false) { const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? ''; m.onBeforeCompile = (s, r) => { before?.call(m, s, r); s.uniforms.uLoose = loose; s.uniforms.uMood = mood; s.uniforms.uMouth = mouth; s.uniforms.uCuff = bare ? STILL : SWAYS; s.vertexShader = 'uniform vec3 uLoose; uniform vec2 uMood; uniform vec4 uMouth; uniform float uCuff;\n' + s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+  vec3 moved = vec3(0.0); float open = 0.0;
   #ifdef USE_MAP
-    if (uv.x < 0.25 && uv.y < 0.25) vMapUv += uMood;
-  #endif`).replace('#include <begin_vertex>', `#include <begin_vertex>
+    bool beard = uv.x > 0.5 && uv.x < 0.75 && uv.y > 0.75; if (beard || uv.x < 0.25 && uv.y < 0.25) { // on the face: the lips and the skin around them
+      vec2 to = beard ? uv - vec2(0.5, 0.75) : uv, p = vec2(-0.09 + to.x * 0.72, 1.685 - to.y * 0.72); float a = abs(p.x), near = 1.0 - smoothstep(0.004, 0.034, a - 0.0159 * uMouth.x), q = min(a / 0.0265, 1.25), rest = 1.5503 - 0.0018 * pow(q, 1.8), bow = sqrt(max(0.0, 1.0 - q * q));
+      float bend = uMouth.y * (pow(q, 1.8) + uMouth.w * sign(p.x) * q), d = p.y - rest; moved.x = p.x * (uMouth.x - 1.0) * near * (1.0 - smoothstep(0.008, 0.03, abs(d)));
+      moved.y = d > 0.0 ? (bend + uMouth.z * 0.3 * bow) * near * (1.0 - smoothstep(0.0, 0.022, d)) : (bend - uMouth.z * 0.7 * bow) * near * (1.0 - smoothstep(0.002, 0.034, -d));
+      moved.z = 0.0022 * max(0.0, uMouth.y) / 0.008 * (exp(-pow((a - 0.034) / 0.01, 2.0) - pow((p.y - 1.556) / 0.014, 2.0)) - 1.6 * exp(-pow((a - 0.047) / 0.014, 2.0) - pow((p.y - 1.588) / 0.014, 2.0))); // the cheeks rise
+      if (!beard) open = near * smoothstep(0.0, 0.005, uMouth.z) * (1.0 - smoothstep(0.003, 0.007, abs(d)));
+      if (!beard) vMapUv += uMood + moved.xy * vec2(1.0, -1.0) / 0.72; }
+  #endif`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+  objectNormal = normalize(mix(objectNormal, vec3(0.0, 0.1, -1.0), 0.85 * open)); // teeth catch the light evenly`).replace('#include <begin_vertex>', `#include <begin_vertex>
+  transformed += moved;
   { float y = position.y, cuff = smoothstep(0.1, 0.14, y) * (1.0 - smoothstep(0.14, 0.44, y)), hem = smoothstep(0.76, 0.82, y) * (1.0 - smoothstep(0.84, 1.0, y)) * step(abs(position.x), 0.21); transformed.z += uCuff * cuff * (position.x < 0.0 ? uLoose.x : uLoose.y) + hem * uLoose.z; }`); }; m.customProgramCacheKey = () => key + 'loose'; return m; }
 const twin = g => { const t = new THREE.BufferGeometry(); for (const n in g.attributes) t.setAttribute(n, g.attributes[n]); t.setIndex(g.index); t.boundingSphere = g.boundingSphere; t.boundingBox = g.boundingBox; return t; }; // the same points, with its own say in how many are drawn
 export function makeMan(mat, apart = false) {

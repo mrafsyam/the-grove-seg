@@ -5,7 +5,8 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] Subtle grading: gentle contrast and darker corners, and no milky planters or trees (built and tested, not live yet)
+- [ ] New faces for the grown-ups from the two heads Raf sent: the Father, and the characters players make, with a beard as a choice (built and tested, not live yet)
+- [ ] The background recedes behind the characters: fog in the horizon colour, softer far away (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
@@ -18,7 +19,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Needs something from you
 
-- [ ] Universal Base Characters (Standard zip), or another GLB with a face you like (only if the new faces are still not right)
+- [ ] A woman's head as a GLB, if the women's faces should have a shape of their own (they now share the new face, made narrower and softer)
 - [ ] The subdomain for the game server, and starting it with Docker: steps in server/README.md
 - [ ] Try the game on a real phone and say if it runs smoothly (only simulated phones were tested)
 - [ ] Say if the edges of the main park and the height of the hills look right
@@ -29,6 +30,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ### New Year
 - [x] Map with a fixed number on each of the 471 houses in The Grove, from #1 left of the guardhouse (`docs/house-numbers.png`, numbers in `data/house-numbers.json`)
+- [x] Subtle grading: gentle contrast and darker corners, and no milky planters or trees
 - [x] Closer to real life: less fill light, and crisper shadows from one sun
 - [x] Film-like colours: ACES Filmic tone mapping with its own exposure for day, dusk and night
 - [x] By day the neighbours go out and about, in front of their houses and along the road
@@ -60,6 +62,7 @@ A task is ticked only after it has been tested and is in the game.
 - [x] Redesign the kid from Raf's pictures: red T-shirt, light grey shorts, sandals, swept hair, and a scooter to match
 - [x] Ten moves on the scooter and ten on foot for the kid
 - [x] Ten expressions for the kid
+- [ ] New face for the kid from Raf's face model, close to Raf's picture: real eyes, lids, lips, teeth and tousled hair, with the ten expressions moving the skin
 - [x] New start screen like Raf's picture: panel on the left with Father and Son, start, timed loop, time and sound; both of them live in 3D in a garden square, Father behind a scoped rifle and Son squatting at his scooter, at 2:24 pm
 - [x] Menu to choose RT5, kid scooter or walking, with zoom and angles
 - [x] Get off, walk, and get back on

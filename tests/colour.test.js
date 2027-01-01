@@ -17,3 +17,8 @@ test('one sun carries the shadows: the sky fills in less than 40 percent of it b
   const all = [...read('world.js').matchAll(/(day|dusk|night): \{ top:.*?light: ([\d.]+), shade: ([\d.]+)/g)]; assert.equal(all.length, 3); for (const [, name, light, shade] of all) if (name !== 'night') assert.ok(shade / light < 0.4, name);
 });
 test('the finishing contrast and the dark corners stay gentle', () => { const all = [...read('world.js').matchAll(/rim: ([\d.]+), curve: ([\d.]+), exposure/g)]; assert.equal(all.length, 3); for (const [, rim, curve] of all) { assert.ok(rim <= 0.3); assert.ok(curve <= 0.15); } });
+test('the background recedes: fog in the colour of the horizon, and softer only behind the characters', () => {
+  for (const f of ['world.js', 'plaza.js']) assert.match(read(f), /scene\.fog = new THREE\.FogExp2\(/); assert.match(read('world.js'), /uLow\.value\.setRGB\(\.\.\.haze\);.*scene\.fog\.color\.setRGB\(\.\.\.haze\)/); assert.match(read('plaza.js'), /scene\.fog\.color\.copy\(fog\)/);
+  const d = +read('plaza.js').match(/FogExp2\('#fff', ([\d.]+)\)/)[1], fog = m => 1 - Math.exp(-((d * m) ** 2)); assert.ok(fog(12) < 0.02, 'planters stay clear'); assert.ok(fog(38) > 0.04 && fog(38) < 0.12, 'far trees recede a little');
+  assert.match(read('lobby.js'), /back: \[d \+ 2\.5, d \+ 16,/); assert.match(read('main.js'), /back: \[14, 80, 0, /); // never blurred while riding
+});
