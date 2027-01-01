@@ -5,8 +5,9 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] The kid's face, round two, from Raf's six-part list: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions
 - [ ] New faces for the grown-ups from the two heads Raf sent: the Father, and the characters players make, with a beard as a choice (built and tested, not live yet)
-- [ ] The background recedes behind the characters: fog in the horizon colour, softer far away (built and tested, not live yet)
+- [ ] Light for faces in the menu: sky in skin and hair, a rim light, finer creases and smoother edges (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
@@ -28,6 +29,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] The background recedes behind the characters: fog in the horizon colour, softer far away
 - [x] Subtle grading: gentle contrast and darker corners, and no milky planters or trees
 - [x] Closer to real life: less fill light, and crisper shadows from one sun
 - [x] Film-like colours: ACES Filmic tone mapping with its own exposure for day, dusk and night

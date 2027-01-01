@@ -22,3 +22,8 @@ test('the background recedes: fog in the colour of the horizon, and softer only 
   const d = +read('plaza.js').match(/FogExp2\('#fff', ([\d.]+)\)/)[1], fog = m => 1 - Math.exp(-((d * m) ** 2)); assert.ok(fog(12) < 0.02, 'planters stay clear'); assert.ok(fog(38) > 0.04 && fog(38) < 0.12, 'far trees recede a little');
   assert.match(read('lobby.js'), /back: \[d \+ 2\.5, d \+ 16,/); assert.match(read('main.js'), /back: \[14, 80, 0, /); // never blurred while riding
 });
+test('a portrait mirrors the sky on the person alone, and keeps the light everybody has', async () => {
+  const { portrait, shade, skyShade } = await import('../src/sky.js'), m = new THREE.MeshStandardMaterial(), root = new THREE.Group().add(new THREE.Mesh(new THREE.BufferGeometry(), m), new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial())), map = new THREE.Texture();
+  portrait(root, map, 0.5); assert.equal(m.envMap, map); assert.equal(m.envMapIntensity, 0.5); assert.ok('PORTRAIT' in m.defines); const v = m.version; portrait(root, map, 0.5); assert.equal(m.version, v, 'not compiled again every frame'); portrait(undefined, map, 1);
+  const s = { uniforms: {}, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; skyShade(s); assert.match(s.fragmentShader, /irradiance = shaded/); assert.deepEqual(shade.uRim.value.toArray(), [0, 0, 0]); assert.equal(read('lobby.js').split('shade.uRim.value.set(0)').length, 3, 'the rim light is off again after both pictures'); assert.doesNotMatch(read('lobby.js') + read('plaza.js'), /scene\.environment/);
+});
