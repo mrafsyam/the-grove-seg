@@ -13,6 +13,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Next
 
+- [ ] Customize houses one by one, by their number on `docs/house-numbers.png`
 - [ ] Race to Mercanto against each other
 
 ## Needs something from you
@@ -27,6 +28,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] Map with a fixed number on each of the 471 houses in The Grove, from #1 left of the guardhouse (`docs/house-numbers.png`, numbers in `data/house-numbers.json`)
 - [x] Closer to real life: less fill light, and crisper shadows from one sun
 - [x] Film-like colours: ACES Filmic tone mapping with its own exposure for day, dusk and night
 - [x] By day the neighbours go out and about, in front of their houses and along the road
