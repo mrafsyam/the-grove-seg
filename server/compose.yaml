@@ -10,6 +10,7 @@ services:
       ORIGINS: ${ORIGINS:-https://the-grove-seg.vercel.app}
       BEHIND_PROXY: "1"
     ports: ["127.0.0.1:8080:8080"]
+    volumes: [names:/data] # the cats' names
   caddy: # leave this out if the server already has a web server on ports 80 and 443: docker compose up -d --build game
     image: caddy:2-alpine
     restart: unless-stopped
@@ -18,4 +19,5 @@ services:
     volumes: [caddy:/data]
     depends_on: [game]
 volumes:
+  names:
   caddy:
