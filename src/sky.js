@@ -32,7 +32,8 @@ export function skyShade(s) {
   #endif
   #ifdef PORTRAIT
     vec3 shaded = irradiance; { float behind = max(dot(geometryNormal, vec3(-0.56, 0.42, -0.71)), 0.0), edge = 1.0 - max(dot(geometryNormal, geometryViewDir), 0.0);
-    reflectedLight.directDiffuse += uRim * behind * (diffuseColor.rgb * 0.32 + 0.1 * edge * edge); }
+    float pale = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)); // a thin edge; what is dark, such as hair, gets most of it, and bright cloth keeps its colour
+    reflectedLight.directDiffuse += uRim * behind * smoothstep(0.35, 0.85, edge) * (diffuseColor.rgb * 0.24 + 0.05 * edge * (1.0 - smoothstep(0.1, 0.5, pale))); }
   #endif`);
   if (s.fragmentShader.includes('#include <lights_fragment_maps>')) swap('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
   #ifdef PORTRAIT
