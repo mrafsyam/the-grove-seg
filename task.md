@@ -5,7 +5,6 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] Film-like colours: ACES Filmic tone mapping with its own exposure for day, dusk and night (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
@@ -27,6 +26,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] Film-like colours: ACES Filmic tone mapping with its own exposure for day, dusk and night
 - [x] By day the neighbours go out and about, in front of their houses and along the road
 - [x] Recorded movements from the animated models: walk, jog, run, jump, greet, dances, backflip, roll, punch, kick and more, with a women's walk and jog
 - [x] Better faces for men and women
