@@ -248,26 +248,34 @@ const showPace = () => { const p = running ? 'run' : pace; if ($('#pace').datase
 const naming = makeNaming($, names, { say: t => toast(t, 1800), letGo() { for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); } });
 if (online) { players = makePlayers($, online, { letGo: quiet, mates }); $('#talkkey').hidden = false; for (const k of ['act', 'hop', 'jump', 'crouch', 'cat', 'fire', 'hi', 'horn', 'reset']) { const f = DO[k]; DO[k] = () => { if (!mates.frozen) f(); }; } DO.talk = () => mates.open(); }
 // ---- your username, and starting ----
-const registry = online && accountsAt(SERVER); let account = saved.account?.key ? saved.account : null, starting = false; // { name, key, left: changes of character, who: the one you play as }
+const registry = online && accountsAt(SERVER); let account = saved.account?.key ? saved.account : null, starting = false, choosing = false; // { name, key, left: changes of character, who: the one you play as }; choosing: a returning player has asked for another character
 const ME = () => mine ? 'me:' + write(own) : chosen === 'rt5' ? 'dad' : 'son', CALLED = { dad: 'Father', son: 'Son' }, changing = () => !!(account?.who && account.who !== ME());
 const setAccount = a => { account = a; save({ account: a ?? undefined }); showChanges(); };
 function wearKept() { // the character that goes with the username, also on a new device
   const w = account?.who; if (!w || w === ME()) return; if (w.startsWith('me:')) { const look = read(w.slice(3)); if (!look) return; own = look; save({ look: w.slice(3) }); pick('rt5', true); showMine(); } else pick(w === 'dad' ? 'rt5' : 'kid');
 }
+// Somebody who has played before is not asked who to be: the menu greets them, and the characters are one press away.
+const known = () => !!online && !!account?.who && mode === 'menu', returning = () => known() && !choosing && !changing();
+function hello() {
+  const on = returning(), left = account?.left ?? 0, who = CALLED[account?.who] ?? 'your own character', img = $('#hello img'), cv = $('#hello canvas'); document.body.classList.toggle('returning', on); $('#hello').hidden = !on;
+  $('#as').hidden = !online || !account || mode !== 'menu' || known(); $('#other').hidden = !on || !left; $('#other').textContent = `Change character (${left} left)`; $('#notme').hidden = !on; $('#keep').hidden = on || !known(); $('#keep').textContent = `Stay as ${who}`; $('#have').hidden = !online || !!account || mode !== 'menu'; if (!starting) $('#free span').textContent = on ? 'Continue' : 'Start'; if (!on) return;
+  $('#helloname span').textContent = account.name; $('#helloas').textContent = `Playing as ${who}`; img.hidden = mine; cv.hidden = !mine; if (mine) lobby.portrait(cv, own); else { const src = $(`[data-who=${ME()}] img`).getAttribute('src'); if (img.getAttribute('src') !== src) img.src = src; }
+}
+const choose = on => { choosing = on; if (!on) wearKept(); showChanges(); panel.scrollTop = 0; (on ? $('#picker [aria-pressed=true]') : $('#free')).focus({ preventScroll: true }); };
 function showChanges() {
   const left = account?.left ?? 3, inLobby = mode === 'menu', spent = !!account?.who && !left, b = $('#change'), note = $('#changenote'); b.querySelector('small').textContent = online ? `(${left}x left)` : ''; b.disabled = !!online && spent;
-  $('#as').hidden = !online || !account || !inLobby; $('#asname').textContent = account?.name ?? ''; for (const c of document.querySelectorAll('[data-who]')) c.disabled = !!online && spent && !(account.who === c.dataset.who || account.who.startsWith('me:') && c.dataset.who === 'me'); $('#edit').disabled = !!online && spent;
+  hello(); $('#asname').textContent = account?.name ?? ''; for (const c of document.querySelectorAll('[data-who]')) c.disabled = !!online && spent && !(account.who === c.dataset.who || account.who.startsWith('me:') && c.dataset.who === 'me'); $('#edit').disabled = !!online && spent;
   const t = !online || !account?.who || !inLobby ? '' : spent ? 'You have used all 3 character changes.' : changing() ? `Starting as ${mine ? 'your own character' : CALLED[ME()]} uses 1 of your ${left} ${left === 1 ? 'change' : 'changes'}.` : ''; note.textContent = t; note.hidden = !t;
 }
 async function start() { // the one button: into the world, where everybody is
   if (starting) return; sound.start(); if (!online) return ride(); if (!account) return panelOf.open('name');
-  if (account.who !== ME()) { starting = true; const b = $('#free'), text = b.querySelector('span'); b.disabled = true; text.textContent = 'Starting…'; const r = await registry.change(account.name, account.key, ME()); starting = false; b.disabled = false; text.textContent = 'Start';
+  if (account.who !== ME()) { starting = true; const b = $('#free'), text = b.querySelector('span'); b.disabled = true; text.textContent = 'Starting…'; const r = await registry.change(account.name, account.key, ME()); starting = false; b.disabled = false; showChanges();
     if (r.ok) setAccount({ ...account, left: r.left, who: r.who }); else if (r.why === 'wrong') { setAccount(null); return panelOf.open('enter', 'Please enter your password again.'); } else if (r.why === 'none') { await refresh(); return; } else if (account.who) { wearKept(); return toast('The game server does not answer, so your character stays the same. Try again.', 4000); } }
-  ride(); if (['off', 'name', 'twice', 'full', 'refused', 'old'].includes(online.state)) online.join(account);
+  choosing = false; ride(); if (['off', 'name', 'twice', 'full', 'refused', 'old'].includes(online.state)) online.join(account);
 }
 const panelOf = online && makeAccount($, registry, { enter(a, back) { setAccount({ name: a.name, key: a.key, left: a.left, who: a.who }); if (back) { online.leave(); wearKept(); } start(); }, alone: () => ride() });
 async function refresh() { if (!online || !account) return; const r = await registry.see(account.name, account.key); if (r.ok) { setAccount({ ...account, name: r.name, left: r.left, who: r.who }); wearKept(); } else if (r.why === 'wrong') setAccount(null); }
-if (online) { panelOf.kept = a => setAccount({ name: a.name, key: a.key, left: a.left, who: a.who }); $('#switch').addEventListener('click', () => panelOf.open('enter')); }
+if (online) { panelOf.kept = a => setAccount({ name: a.name, key: a.key, left: a.left, who: a.who }); for (const b of ['#switch', '#notme', '#have']) $(b).addEventListener('click', () => panelOf.open('enter')); $('#other').addEventListener('click', () => choose(true)); $('#keep').addEventListener('click', () => choose(false)); }
 function turnedAway(why) { players?.show(); if (why === 'name') { setAccount(null); if (mode !== 'menu') openLobby(); return panelOf.open('enter', 'Please enter your password again.'); } toast({ twice: 'You are now playing on another device or page.', full: 'The Grove is full. You are playing alone for now.', old: 'There is a new version of the game. Reload the page.' }[why] ?? 'The game server did not let you in. Reload the page.', 6000); if (shared.on) { shared.end(); settleIn(); } }
 addEventListener('keydown', e => {
   if (mates?.typing) return;
@@ -317,7 +325,7 @@ for (const b of document.querySelectorAll('[data-key]')) { b.addEventListener('p
 document.addEventListener('contextmenu', e => { if (touch) e.preventDefault(); }); // a long press must not let go of a button
 for (const b of document.querySelectorAll('[data-do]')) { let done = 0; b.addEventListener('click', () => { if (performance.now() - done > 500) DO[b.dataset.do](); b.blur(); }); b.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !e.isPrimary) { done = performance.now(); DO[b.dataset.do](); } }); } // a second finger, while another holds Go, makes no click
 $('#free').addEventListener('click', start);
-$('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', openLobby);
+$('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', () => { choosing = true; openLobby(); });
 function pictured() { const b = document.body.classList; return b.contains('pictured') && !b.contains('making'); } // the menu shows the front picture, not the 3D square
 const pick = (k, my = false) => { // `kid` is the son, `rt5` the father; everybody begins on the scooter. my: the player's own character
   mine = my && !!own; chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad'; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now);
@@ -451,5 +459,5 @@ const manReady = Promise.all([loadMan(), loadKid()]); // starts now, awaited bel
 // the lettering on the scooters is drawn with the web font, so give it a moment to arrive
 await manReady; loadNeighbour().then(() => { her.body = Object.assign(makeNeighbour(), { tall: 1.6 }); her.body.root.visible = false; scene.add(her.body.root); }).catch(() => console.warn('The neighbour could not come today.')).then(async () => { for (const p of passers) try { p.body = makeWalkerBody(await loadWalker(p), p.swing, p.pace || 1, p.long, p.name === 'knit' ? '' : p.swing, ['jeans', 'tracksuit', 'turban'].includes(p.name)); p.body.root.visible = false; scene.add(p.body.root); } catch { console.warn(`${p.name} could not come today.`); } }); // the game does not wait for her
 await Promise.race([Promise.allSettled(['800 90px', 'italic 800 90px', '600 44px'].map(f => document.fonts.load(`${f} "Barlow Condensed"`))), new Promise(r => setTimeout(r, 1800))]);
-pick(kind, mine); showMine(); document.body.classList.add('ready'); refresh(); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
+pick(kind, mine); showMine(); wearKept(); document.body.classList.add('ready'); refresh(); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
 if (import.meta.env.DEV) window.game = { maker, online, others, mates, flock, cats, extras, sights, aiming, aimOn, aimOff, aimedShot, look3: look, cross, facing, view, get parked() { return parked; }, everybody, blaster, laser, shoot, shots, cars, motos, garage, get kind() { return kind; }, get s() { return s; }, set s(v) { s = v; }, get mode() { return mode; }, shared, start, get account() { return account; }, W, renderer, keys, ride, setTime, placeAt, sim, solids, set cam(c) { cam = c; }, cam3: camera, setCam(h) { camH = h; }, fx, world, scene, lobby, pick, get bike() { return bike; }, get pal() { return her.n; }, town, flock, cats, names, DOit: DO, get held() { return held; }, get crows() { return crows; }, get hour() { return hour; }, social, DO, get pace() { return pace; }, get neighbour() { return her.body; }, passers, streets, ground, get kind() { return kind; }, get parked() { return parked; }, hop, pushing: push, look: view };
