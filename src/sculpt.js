@@ -3,18 +3,22 @@
 import * as THREE from 'three';
 
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const ball = (cx, cy, cz, r) => (x, y, z) => Math.hypot(x - cx, y - cy, z - cz) - r;
-export const egg = (cx, cy, cz, a, b, c) => (x, y, z) => { x -= cx; y -= cy; z -= cz; const k = Math.hypot(x / a, y / b, z / c), g = Math.hypot(x / a / a, y / b / b, z / c / c); return g < 1e-9 ? -Math.min(a, b, c) : k * (k - 1) / g; };
-export const limb = ([ax, ay, az], [bx, by, bz], r0, r1 = r0) => { const X = bx - ax, Y = by - ay, Z = bz - az, L = X * X + Y * Y + Z * Z || 1e-9; return (x, y, z) => { x -= ax; y -= ay; z -= az; const t = clamp((x * X + y * Y + z * Z) / L); return Math.hypot(x - X * t, y - Y * t, z - Z * t) - (r0 + (r1 - r0) * t); }; };
+// Math.hypot is many times slower than a plain root, and these run millions of times.
+const far = (x, y, z) => Math.sqrt(x * x + y * y + z * z);
+export const ball = (cx, cy, cz, r) => (x, y, z) => far(x - cx, y - cy, z - cz) - r;
+export const egg = (cx, cy, cz, a, b, c) => (x, y, z) => { x -= cx; y -= cy; z -= cz; const k = far(x / a, y / b, z / c), g = far(x / a / a, y / b / b, z / c / c); return g < 1e-9 ? -Math.min(a, b, c) : k * (k - 1) / g; };
+export const within = (f, x, y, z, r) => { const round = ball(x, y, z, r); return (x, y, z) => { const d = round(x, y, z); return d > 0.016 ? d : f(x, y, z); }; }; // a costly form that fits in a ball: far from it, the ball will do
+export const limb = ([ax, ay, az], [bx, by, bz], r0, r1 = r0) => { const X = bx - ax, Y = by - ay, Z = bz - az, L = X * X + Y * Y + Z * Z || 1e-9; return (x, y, z) => { x -= ax; y -= ay; z -= az; const t = clamp((x * X + y * Y + z * Z) / L); return far(x - X * t, y - Y * t, z - Z * t) - (r0 + (r1 - r0) * t); }; };
 export const soft = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 export const blend = (k, ...fs) => (x, y, z) => { let d = fs[0](x, y, z); for (let i = 1; i < fs.length; i++) d = soft(d, fs[i](x, y, z), k); return d; };
 export const carve = (a, b, k = 1e-4) => (x, y, z) => -soft(-a(x, y, z), b(x, y, z), k); // a without b
-// Upright form through rings of [height, half width, front z, back z], cut flat at both ends.
-export const column = rings => { const n = rings.length - 1; return (x, y, z) => {
-  const Y = clamp(y, rings[0][0], rings[n][0]); let i = 0; while (i < n - 1 && Y > rings[i + 1][0]) i++;
-  const P = rings[Math.max(0, i - 1)], A = rings[i], B = rings[i + 1], Q = rings[Math.min(n, i + 2)], t = (Y - A[0]) / (B[0] - A[0]), at = k => { const m0 = (B[k] - P[k]) / (B[0] - P[0]) * (B[0] - A[0]), m1 = (Q[k] - A[k]) / (Q[0] - A[0]) * (B[0] - A[0]), u = t * t, w = u * t; return (2 * w - 3 * u + 1) * A[k] + (w - 2 * u + t) * m0 + (3 * u - 2 * w) * B[k] + (w - u) * m1; };
-  const w = at(1), f = at(2), b = at(3), c = (b - f) / 2, X = Math.abs(x / w), Z = Math.abs((z - (f + b) / 2) / c), d = ((X ** 2.4 + Z ** 2.4) ** (1 / 2.4) - 1) * Math.min(w, c), over = Math.max(rings[0][0] - y, y - rings[n][0]); return over > 0 ? Math.hypot(Math.max(d, 0), over) : Math.max(d, over); }; };
-export const slope = (f, x, y, z, e = 6e-4) => { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = Math.hypot(a, b, c) || 1; return [a / l, b / l, c / l]; };
+// Upright form through rings of [height, half width, front z, back z], cut flat at both ends. square: 2 for round, more for squarer.
+export const column = (rings, square = 2.4) => { const n = rings.length - 1, lo = rings[0][0], hi = rings[n][0];
+  // between two rings each measure is a cubic of the height: its four factors, worked out once
+  const parts = rings.slice(0, n).map((A, i) => { const P = rings[Math.max(0, i - 1)], B = rings[i + 1], Q = rings[Math.min(n, i + 2)], s = B[0] - A[0]; return [A[0], 1 / s, ...[1, 2, 3].flatMap(k => { const m0 = (B[k] - P[k]) / (B[0] - P[0]) * s, m1 = (Q[k] - A[k]) / (Q[0] - A[0]) * s; return [A[k], m0, 3 * (B[k] - A[k]) - 2 * m0 - m1, 2 * (A[k] - B[k]) + m0 + m1]; })]; });
+  return (x, y, z) => { const Y = clamp(y, lo, hi); let i = 0; while (i < n - 1 && Y > rings[i + 1][0]) i++;
+    const p = parts[i], t = (Y - p[0]) * p[1], w = p[2] + t * (p[3] + t * (p[4] + t * p[5])), f = p[6] + t * (p[7] + t * (p[8] + t * p[9])), b = p[10] + t * (p[11] + t * (p[12] + t * p[13])), c = (b - f) / 2, X = Math.abs(x / w), Z = Math.abs((z - (f + b) / 2) / c), d = ((X ** square + Z ** square) ** (1 / square) - 1) * Math.min(w, c), over = Math.max(lo - y, y - hi); return over > 0 ? far(Math.max(d, 0), over, 0) : Math.max(d, over); }; };
+export const slope = (f, x, y, z, e = 6e-4) => { const a = f(x + e, y, z) - f(x - e, y, z), b = f(x, y + e, z) - f(x, y - e, z), c = f(x, y, z + e) - f(x, y, z - e), l = far(a, b, c) || 1; return [a / l, b / l, c / l]; };
 export const settle = (f, p, lift = 0, times = 3) => { for (let i = 0; i < times; i++) { const d = f(...p) - lift, n = slope(f, ...p); p = p.map((v, k) => v - n[k] * d); } return p; }; // nearest point on (or just above) the surface
 
 // Surface nets: one vertex in every cell the surface passes through. Empty blocks are skipped, so only the skin costs time.
