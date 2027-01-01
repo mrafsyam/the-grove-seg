@@ -20,6 +20,7 @@ def dip(x, y): # the picture at a place, smooth between its points
     return (PIC[j, i] * (1 - u) + PIC[j, i + 1] * u) * (1 - v) + (PIC[j + 1, i] * (1 - u) + PIC[j + 1, i + 1] * u) * v
 def skin(x, y, much): # 1 is plain skin. Outside the face nothing is left of it
     s = np.abs(x); e = bump(s - EYE[0], y - EYE[1], .019, .014); n = bump(s, y - 1.586, .024, .013); r = dip(s - (s - EYE[0]) * .26 * e - s * .14 * n, y - (y - EYE[1]) * .42 * e) / PLAIN
+    r = r + (np.maximum(r, .97) - r) * (.75 * bump(s - .034, y - 1.607, .022, .0085))[..., None] # no tired eyes
     return 1 + (np.clip(r, .42, 1.2) ** much - 1) * (step(1, .8, np.hypot(x / .078, (y - 1.598) / .098)) * step(1.508, 1.522, y) * step(1.683, 1.672, y))[..., None]
 
 # One expression. Everything can be a pair: his right side (x > 0) and his left. lid: how far the eyes are open, 1 at rest; brow: how much higher than at rest, in mm;
@@ -47,23 +48,24 @@ def face(X, Y, on, lid=1, brow=0, tilt=0, mouth=(26.5, 0, 0), teeth=1, gaze=0, f
     if soft_: f = np.clip((A - ex - ew * .7) / (ew * .5), 0, 1); mix(soft(np.abs(Y - (np.where(closed, ey - .0012, ey + .0032) + .0048 * f ** 1.2)) - .0012 * (1 - f), .0008) * step(0, .06, f) * step(1, .96, f), dark, .95) # the lashes end in a small wing
     mix(near * np.exp(-((Y - up - .0036 - .0008 * soft_) / .0008) ** 2) * inside ** .3, deep, np.where(closed | (lid > 1.4), .15, .5)) # the fold above the lid
     # brows: short hairs that lean outwards, fewer at the inner end, thinner towards the outer one
-    v = np.clip((A - .0135) / .047, 0, 1); mid = 1.6418 + .0012 * soft_ + brow - tilt * (1 - v) + (.0068 if soft_ else .0056) * np.sin(np.clip(v * 1.02, 0, 1) * np.pi * .78) - .0035 * v ** 2; thick = (.0022 if soft_ else .0052) * (1.08 - .82 * v ** 1.7) * step(-.25, .2, v); n = (Y - mid) / thick
+    v = np.clip((A - .0135) / .047, 0, 1); mid = 1.6418 + .0012 * soft_ + brow - tilt * (1 - v) + (.0068 if soft_ else .0056) * np.sin(np.clip(v * 1.02, 0, 1) * np.pi * .78) - .0035 * v ** 2; thick = (.0022 if soft_ else .0061) * (1.08 - .82 * v ** 1.7) * step(-.25, .2, v); n = (Y - mid) / thick
     hair = sum(a * np.sin((A * k1 + (Y - mid) * k2) * 1000 + p) for a, k1, k2, p in ((.4, 2.3, -2.9, 0), (.35, 3.9, -3.3, 1), (.25, 5.1, -6.2, 2))); mix(soft(np.abs(n) - .78 - .16 * hair, .75) * step(.0115, .017, A + .2 * np.abs(Y - mid)) * step(.0615, .055, A), hexa('#16100d') if not soft_ else hexa('#2a1a14'), (.9 if not soft_ else .82) * (.86 + .14 * np.clip(hair, -1, 1)))
     if frown: mix(np.exp(-((A - .006 - .1 * (Y - 1.64)) / .0011) ** 2) * step(1.632, 1.639, Y) * step(1.657, 1.648, Y), deep, .55 * frown)
     if raised: mix(sum(np.exp(-((Y - 1.667 - k * .007 - .004 * np.cos(X * 45)) / .0011) ** 2) for k in range(2)) * step(.045, .02, A), deep, .35 * raised)
     if wrinkle: mix(sum(np.exp(-((Y - 1.619 - k * .006 - .3 * A) / .0011) ** 2) for k in range(2)) * step(.013, .006, A), deep, .42 * wrinkle)
     # inside the mouth
     if gap > .002:
-        wide = A - half; hole = soft(np.maximum(np.maximum(Y - arc, bottom - Y), wide + .0006), .0008); mix(hole, [52, 16, 16]); long = np.minimum(gap * .72, .0082) * bow ** .5 if teeth else 0 * X; row = np.where(teeth == 2, 1., soft(arc - long - Y, .0009)) * (teeth > 0); mix(hole * row, [244, 236, 224]); mix(hole * row * np.exp(-((np.abs((A / .0078) % 1 - .5) - .5) / .05) ** 2), [190, 172, 162], .3); mix(hole * row * step(.35, 1, np.abs(q)), [120, 84, 74], .55); mix(hole * step(arc - .0024, arc, Y), [80, 40, 36], .55)
+        wide = A - half; hole = soft(np.maximum(np.maximum(Y - arc, bottom - Y), wide + .0006), .0008); mix(hole, [52, 16, 16]); long = np.minimum(gap * .72, .0082) * bow ** .5 if teeth else 0 * X; row = np.where(teeth == 2, 1., soft(arc - long - Y, .0009)) * (teeth > 0); mix(hole * row, [244, 236, 224]); mix(hole * row * np.exp(-((np.abs((A / .0078) % 1 - .5) - .5) / .05) ** 2), [168, 142, 130], .5); mix(hole * row * step(.3, 1, np.abs(q)), [110, 72, 62], .7); mix(hole * row * step(arc - long * .55, arc - long - 1e-6, Y), [214, 196, 182], .45); mix(hole * step(arc - .0024, arc, Y), [80, 40, 36], .55)
         if teeth == 2: mix(hole * soft(np.abs(Y - (arc + bottom) / 2) - .0003, .0009), [110, 80, 74], .8)
         else: mix(hole * (1 - row) * np.exp(-((X / (half * .6)) ** 2 + ((Y - bottom) / .005) ** 2)), [178, 78, 74], .9)
     side = MOUTH[1] - .0018 + curve * (1 + skew * S); mix(np.exp(-(((A - half - .0006) / .0018) ** 2 + ((Y - side) / .0018) ** 2)), deep, .4)
     t = np.clip((1.588 - Y) / .034, 0, 1); d = A - .0225 - .0125 * np.sin(t * np.pi * .6); mix(np.exp(-(d / np.where(d > 0, .0014, .0045)) ** 2) * step(0, .3, t) * step(1, .6, t), deep, (.2 if soft_ else .38) * fold) # a cheek pushed up by a smile
+    if fold and curve > .003: mix(near * np.exp(-((Y - low + .0042 + .0012 * inside) / .0011) ** 2) * inside ** .4, deep, .4 * fold); mix(glow(X, Y, .043, 1.593, .013, .009), hexa('#d08a62'), .35 * fold)
     if sweat:
         for x, y in ((.05, 1.662), (-.03, 1.671), (.062, 1.635), (-.06, 1.6), (-.055, 1.655), (.012, 1.674)): d = np.hypot((X - x) * 1.5, Y - y) - .0024; mix(soft(np.abs(d) - .0004, .001), deep, .5); mix(soft(np.hypot(X - x + .0006, Y - y - .0008) - .0008, .0008), [255, 250, 244], .95)
     return o
 FACES = dict( # in the order of FACES in src/man.js: four in a row. The mouths are there too, in MOUTHS, because the face itself moves with them
-  smile=dict(lid=.92, brow=1.5, tilt=-1, squint=.4, mouth=(31, 9, 8), fold=.6), neutral=dict(), joyful=dict(lid=.72, brow=1, squint=1, mouth=(33, 10.5, 16), fold=1, blush=1), angry=dict(lid=.7, brow=-3, tilt=7, mouth=(27, -2, 10), teeth=2, frown=1, wrinkle=.8, fold=.9),
+  smile=dict(lid=.86, brow=1.8, tilt=-1, squint=.9, mouth=(31, 9, 8), fold=.6), neutral=dict(), joyful=dict(lid=.72, brow=2.5, tilt=-1, squint=1.5, mouth=(33, 10.5, 16), fold=1, blush=1), angry=dict(lid=.7, brow=-3, tilt=7, mouth=(27, -2, 10), teeth=2, frown=1, wrinkle=.8, fold=.9),
   surprised=dict(lid=1.75, brow=8, mouth=(18, -1, 15), teeth=0, raised=1), sad=dict(lid=.75, brow=1, tilt=-6, mouth=(25, -5, 0), frown=.8, fold=.5), wink=dict(lid=(.05, .95), brow=(-2, 2), squint=(1, .2), mouth=(28, 5, 0), skew=.5, fold=.5), terrified=dict(lid=1.7, brow=5, tilt=-6, mouth=(26, -4, 8), teeth=1, raised=.8, frown=.8),
   disgusted=dict(lid=.55, brow=-3, tilt=5, mouth=(25, -3.5, 6), teeth=2, wrinkle=1, frown=.8, fold=1, squint=.8), smug=dict(lid=.68, brow=(0, 5), gaze=-4.5, mouth=(28, 4, 0), skew=-.9, fold=.3), exhausted=dict(lid=.42, brow=1, tilt=-3, mouth=(21, -2, 8), teeth=0, sweat=True, fold=.35, blush=.6), asleep=dict(lid=0, mouth=(26, 1, 0)))
 at, X, Y, on = tile('face'); at_face = X, Y
@@ -83,6 +85,7 @@ band = lambda x0, y0, x1, y1, r: (lambda t: np.hypot(Z - x0 - t * (x1 - x0), Y -
 mix(edge(np.maximum(oval(Z, Y, .085, .094, .034, .032), .06 - Y)), '#2fa6d8'); mix(edge(band(.062, .104, .012, .05, .008)), '#f0418f'); mix(edge(band(.035, .058, -.012, .044, .0035)), '#a8e04a')
 sole = .031 + .01 * step(-.11, -.18, Z) + .004 * step(.07, .11, Z); mix(edge(Y - sole), '#232327'); mix(edge(np.maximum(Y - sole, np.minimum(Z + .085 + (Y - .015) * 1.2, .045 - Z + (Y - .015) * .8))), '#f1f1ee'); mix(edge(Y - .004), '#3a3a3e')
 sheet[at] = o; rough[at] = 165; sheet[1792:1850, 384:1024] = hexa('#2c2c30') # nothing white bleeds in from below
+sheet[1536:1600, 1024:1536] = SKIN # nor from the place of the beard, which is white below this
 
 img = Image.fromarray(np.clip(sheet, 0, 255).astype('u1')); img.save('src/man/man.webp', quality=90, method=6)
 r = Image.fromarray(rough.astype('u1')).resize((512, 512)); Image.merge('RGB', (Image.new('L', r.size, 255), r, Image.new('L', r.size, 0))).save('src/man/man-r.webp', quality=80, method=6)

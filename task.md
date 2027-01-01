@@ -5,7 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] Film-like colours: ACES Filmic tone mapping with its own exposure for day, dusk and night (built and tested, not live yet)
+- [ ] New faces for the grown-ups from the two heads Raf sent: the Father, and the characters players make, with a beard as a choice (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
@@ -17,7 +17,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Needs something from you
 
-- [ ] Universal Base Characters (Standard zip), or another GLB with a face you like (only if the new faces are still not right)
+- [ ] A woman's head as a GLB, if the women's faces should have a shape of their own (they now share the new face, made narrower and softer)
 - [ ] The subdomain for the game server, and starting it with Docker: steps in server/README.md
 - [ ] Try the game on a real phone and say if it runs smoothly (only simulated phones were tested)
 - [ ] Say if the edges of the main park and the height of the hills look right
@@ -27,6 +27,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] Film-like colours: ACES Filmic tone mapping with its own exposure for day, dusk and night
 - [x] By day the neighbours go out and about, in front of their houses and along the road
 - [x] Recorded movements from the animated models: walk, jog, run, jump, greet, dances, backflip, roll, punch, kick and more, with a women's walk and jog
 - [x] Better faces for men and women
