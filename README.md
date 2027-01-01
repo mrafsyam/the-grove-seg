@@ -44,6 +44,8 @@ npm run map:build && npm run map:review
 
 `review/index.html` is a zoomable map for marking mistakes. Its grid (A1, B1, ...) is fixed to the ground, so a cell keeps its name when the map changes; `node tools/cell.mjs F7` gives a cell's position.
 
+Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that are changed one by one are described by that number in `data/custom.json`; `node tools/customize.mjs` puts them into the world, together with what all corner lots and road corners share: open porches, mesh fences, stop signs, cabinets and the like. The world build runs it as its last step.
+
 ## How it fits together
 
 | File | Job |
@@ -82,7 +84,8 @@ npm run map:build && npm run map:review
 | `src/youngrider.js` | The kid, on the scooter or on foot: the body, its bones, and how a pose finds them |
 | `src/kidmoves.js` | The kid's ten moves on the scooter and ten on foot, each a few points through time. Checked by `tests/kid.test.js` |
 | `src/kidface.js` | The kid's face: ten expressions that move its skin, eyeballs, teeth, tongue and tears. Checked by `tests/kid.test.js` |
-| `src/kid/` | The kid's head and its painted skin, made by `tools/sculpt-kid-head.py` from a CC0 face model that is not in the repository |
+| `src/kidhair.js` | The kid's hair: curved cards with see-through tips, laid over the head. Checked by `tests/kid.test.js` |
+| `src/kid/` | The kid's head and its skin (colour, bumps, shade and roughness), made by `tools/sculpt-kid-head.py` from a CC0 face model that is not in the repository, and the painted locks of hair, made by `tools/paint-kid-hair.py` |
 | `src/moves.js` | Moves for everybody you can be: easing from one pose into the next, and which move starts by itself |
 | `src/input.js` | Thumb stick, looking around, gamepad feel |
 | `src/parked.js` | Getting off a scooter or out of a car, the scooter you leave behind, getting back on |
@@ -108,6 +111,7 @@ npm run map:build && npm run map:review
 | `src/creatures.js`, `src/night/`, `src/rider/` | The bodies of the werewolves, the ghost and the delivery rider, and how they move; packed by `tools/pack-night.py`, `tools/pack-crowd.py` (the ghost) and `tools/pack-rider.py`. `tests/night.test.js` checks what they do |
 | `src/extras.js` | Puts the players, the delivery rider, the werewolves and the ghost into the game: loads them one by one after the start, and draws those near you |
 | `src/glow.js` | Subsurface scattering: sun through leaves and grass, soft light in skin |
+| `data/river.json`, `src/river.js`, `src/riverside.js` | The almost dry river: its shape below the level ground, what grows in it, its fences and the corner beside home 132 |
 | `src/hills.js` | Forested hills, from outlines in `data/corrections.json` |
 | `src/scatter.js` | Grass, flowers and stones that the graphics card places by itself around the rider |
 | `src/sky.js`, `src/sky/`, `src/skies.json` | HDRI skies, and the light they give |

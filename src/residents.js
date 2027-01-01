@@ -1,7 +1,7 @@
 // Who lives where, when they go out, and how they leave and come home. No rendering here, so it can be tested in Node.
 import { hash, isDark, litAt, wrap } from './day.js';
 import { angleDiff, forward, headingOf } from './geo.js';
-import { BED2, BED3, HALL, KITCHEN, LIVING, LOW, MASTER, PORCH, ROOMS, UP, bedsOf, planOf } from './plans.js';
+import { BED2, BED3, HALL, KITCHEN, LIVING, LOW, MASTER, PORCH, ROOMS, UP, bedsOf, lawnOf, planOf } from './plans.js';
 import { sidestep } from './company.js';
 import { joinStreet, onStreet } from './passersby.js';
 
@@ -28,7 +28,7 @@ export function asleep(name, hour) { hour = wrap(hour); const k = hash(name + 'b
 // ---- homes ----
 const plan = h => ({ f: h.v & 1 ? -1 : 1, k: h.w / 7, p: planOf(h.v) });
 export function inHome(h, x, z) { const { f, k } = plan(h), [fx, fz] = forward(h.h), a = x * f * k; return { x: h.x - fz * a - fx * z, z: h.z + fx * a - fz * z }; } // from the plan of the home to the world
-const doorway = h => { const { p: { door, inner } } = plan(h); return [[0.7, -10.2], [0.7, -9.2], [0.7, -7], [0.7, -3.4], [door, -3.05], [door, -1.7], inner].map(([x, z]) => inHome(h, x, z)); }; // from the street to the living room
+const doorway = h => { const { p: { door, inner } } = plan(h); const g = lawnOf(h.v) < 0 ? 1.5 : 0.7; return [[g, -10.2], [g, -9.2], [g, -7], [g, -3.4], [door, -3.05], [door, -1.7], inner].map(([x, z]) => inHome(h, x, z)); }; // from the street to the living room
 const GATE = 1, DOOR = 4; // the points just outside the gate and the door
 // Where somebody can stand about in front of their home: [x, z, the point of the way it is reached from], from the plan of the home. Only the clear ones are used.
 const CORNERS = [[-1.3, -10.1, 0], [2.7, -10.1, 0], [-0.9, -7, 2], [2.4, -7, 2], [2.4, -4.4, 3], [-1, -4.4, 3]];

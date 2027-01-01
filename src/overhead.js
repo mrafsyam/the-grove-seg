@@ -8,7 +8,7 @@ export function shuts(h, a, b, base = 0) {
   for (let i = 0; i <= 16; i++) { const t = i / 16, [u, v] = toLocal(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t, h); if (Math.abs(u) > h.w / 2 || Math.abs(v) > h.d / 2) continue; if (a.y + (b.y - a.y) * t < base + top - (top - EAVES) * Math.abs(v) / (h.d / 2)) return true; } return false;
 }
 // kind of tree: where the crown begins, where it ends, how far it reaches, how thick the trunk is; for a tree of size 1
-const TREES = [[2.2, 6.3, 2.2, 0.2], [1.8, 6.3, 2.6, 0.38], [5.4, 8.2, 2.2, 0.2], [1.35, 6, 1.05, 0.1], [2.4, 6.5, 3, 0.25], [2.3, 5.9, 1.8, 0.14]];
+const TREES = [[2.2, 6.3, 2.2, 0.2], [1.8, 6.3, 2.6, 0.38], [5.4, 8.2, 2.2, 0.2], [1.35, 6, 1.05, 0.1], [2.4, 6.5, 3, 0.25], [2.3, 5.9, 1.8, 0.14], [5, 9.2, 2.4, 0.13], [6.4, 9.6, 1.6, 0.13]];
 export const treesNear = (trees, s, at, far = 52) => trees.filter(t => Math.abs(t[1] - s.x) < far && Math.abs(t[2] - s.z) < far).map(([k, x, z, s]) => { const [foot, top, r, trunk] = TREES[k], y = at(x, z); return { x, z, y, r: r * s, low: y + foot * s, high: y + top * s, trunk: trunk * s }; });
 // How far along the line (from; dir, of length 1) the first tree is, or Infinity
 export function treeAt(from, dir, trees) {

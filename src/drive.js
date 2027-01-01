@@ -6,7 +6,7 @@ import { RIM } from './ride.js';
 
 export class Cars { // solids: from townSolids(); porch(x, z): the home whose porch that is, if any
   constructor(W, solids, porch = () => null) {
-    this.solids = solids; this.all = allCars(W).map(([kind, x, z, h], i) => ({ i, kind, x, z, h, ...KINDS[kind], box: solids.cars[i] ?? null, home: null, mine: inPolygon(x, z, W.outline) })); // the cars in the street come first, in the same order
+    this.solids = solids; this.all = allCars(W).map(([kind, x, z, h, tint], i) => ({ i, kind, x, z, h, tint, ...KINDS[kind], box: solids.cars[i] ?? null, home: null, mine: inPolygon(x, z, W.outline) })); // the cars in the street come first, in the same order
     for (const c of this.all) if (!c.box && c.mine) c.home = porch(c.x, c.z);
     this.list = this.all.filter(c => c.mine); this.driven = null;
   }

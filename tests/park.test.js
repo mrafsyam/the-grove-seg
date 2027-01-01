@@ -1,0 +1,18 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { RoadIndex, inPolygon } from '../src/geo.js'; import { MAKE } from '../src/roadside.js'; import { meshFirs, playset } from '../src/playground.js'; import { PLAY, ROOM, courtPlace, parkPaths, parkPaving, propSolids } from '../src/props.js'; import { substation } from '../src/models.js'; import { newRide, townSolids } from '../src/ride.js'; import { coverLayers } from '../src/scatter.js';
+const read = f => JSON.parse(readFileSync(new URL('../data/' + f, import.meta.url))), W = read('world.json'), K = read('park.json'), at = courtPlace(W.court), solids = townSolids(W);
+const free = (u, v, r = 0.3) => { const [x, z] = at(u, v), s = newRide(x, z, 0); solids.resolve(s, r, true); return Math.hypot(s.x - x, s.z - z) < 0.01; };
+test('the playground and everything else of the photos can be built', () => {
+  for (const g of [playset(), meshFirs(), substation(), ...['norfolk', 'mulch', 'stakes', 'armWheels', 'rower', 'twister', 'bollard', 'lowWall', 'switchgear', 'hedgeLight', 'bikeOrange', 'oldFrame', 'balls', 'blueBin'].map(k => { assert.ok(W.props.some(p => p[0] === k), k); return MAKE[k](); })]) { const p = g.attributes.position; assert.ok(p.count && p.array.every(Number.isFinite)); for (const n of ['normal', 'color']) assert.equal(g.attributes[n].count, p.count); g.computeBoundingBox(); assert.ok(g.boundingBox.max.y < 7 && g.boundingBox.min.y > -0.1); }
+  assert.equal(W.props.filter(p => p[0] === 'playset').length, 1); assert.ok(!W.props.some(p => p[0] === 'playground'), 'the old one is gone'); assert.equal(W.props.filter(p => p[0] === 'gable').length, 2);
+});
+test('the whole playground stands on its soft floor', () => { const floor = W.park.play.edge.map(q => at(...q)), { boxes, posts } = propSolids(W.props.filter(p => p[0] === 'playset')); assert.ok(boxes.length > 8 && posts.length > 8); for (const q of [...boxes, ...posts]) assert.ok(inPolygon(q.x, q.z, floor), `${q.x},${q.z}`); });
+test('you can walk the ring path all the way, across the soft floor, and through the second shelter', () => {
+  for (const [p] of W.park.paths) for (const [u, v] of p) assert.ok([0, 0.5, -0.5].some(o => free(u + o, v) || free(u, v + o)), `${u},${v}`);
+  for (const [u, v] of [[-19.9, 5.5], [-21.5, 5], [-22, 3.5], [-25, 2.5], [-23.5, 11.8], [-28, 12.3]]) assert.ok(free(u, v), `${u},${v}`); assert.ok(!free(PLAY[0] - 6.3, PLAY[1] - 2.6), 'the tower is solid'); for (let d = -2.4; d <= 2.4; d += 0.3) assert.ok(free(-25.7, -39 + d), `${d}`);
+});
+test('nothing of the park stands on a road, and no tree on a path or the soft floor', () => {
+  const roads = new RoadIndex(W.roads), mine = new Set(K.rows.map(r => r[0]).concat(K.items.filter(i => typeof i[1] === 'number').map(i => i[0]))); for (const [kind, x, z] of W.props) if (mine.has(kind) && ROOM[kind] && inPolygon(x, z, W.mound.p)) assert.ok((roads.nearest(x, z, 20)?.edge ?? 9) > 0.2, `${kind} ${x},${z}`); for (const [kind, x, z] of W.props) if (['bollard', 'lowWall', 'switchgear'].includes(kind)) assert.ok((roads.nearest(x, z, 20)?.edge ?? 9) > 0.5, kind);
+  const edge = parkPaving(W), lines = parkPaths(W); for (const [t, x, z] of W.trees) if (t > 3) { assert.ok(!edge.slice(0, -1).some(p => inPolygon(x, z, p)), `${x},${z}`); for (const [p, w] of lines) for (const q of p) assert.ok(Math.hypot(q[0] - x, q[1] - z) > w / 2, `${x},${z}`); }
+});
+test('no grass grows through the soft floors', () => { const areas = coverLayers(W).flatMap(l => l[1]).filter(q => q.area).map(q => q.area.length); assert.ok(areas.includes(W.park.play.edge.length)); });

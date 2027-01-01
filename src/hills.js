@@ -11,18 +11,20 @@ export function toEdge(x, z, p) { // metres to the outline, negative outside
   let d = Infinity; for (let i = 0; i < p.length; i++) { const [ax, az] = p[i], [bx, bz] = p[(i + 1) % p.length], ux = bx - ax, uz = bz - az, t = clamp(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1), 0, 1); d = Math.min(d, Math.hypot(x - ax - ux * t, z - az - uz * t)); }
   return inPolygon(x, z, p) ? d : -d;
 }
-export function heightAt(x, z, { p, top }) { // 0 on the outline, about `top` along the ridge
+export function heightAt(x, z, { p, top, bare }) { // 0 on the outline, about `top` along the ridge
   const d = toEdge(x, z, p); if (d <= 0) return Math.max(-4, d);
+  if (bare) { const k = step(3, 46, d); return top * k * (0.94 + 0.16 * rough(x / 50, z / 50)) + (rough(x / 9, z / 9) - 0.5) * 3.2 * Math.min(1, d / 14) + Math.sin(k * 19) * 0.55; } // steep worn sides in low steps, flat on top
   const rise = 1 - Math.exp(-((d / 38) ** 1.25)); return top * rise * (0.95 + 1.3 * (rough(x / 58 + 3, z / 58) - 0.5)) + (rough(x / 15, z / 15) - 0.5) * 5 * Math.min(1, d / 14);
 }
 export const scar = (x, z, d) => step(0.57, 0.64, rough(x / 34 + 20, z / 34)) * step(3, 9, d) * (1 - step(30, 42, d)); // bare patches, on the lower slopes only
+const cut = (hill, x, z, d) => hill.bare ? step(5, 13, d) * step(0.2, 0.42, rough(x / 17 + 4, z / 17)) : scar(x, z, d); // a hill that was dug away: red-brown earth all over, a fringe of green at its foot
 
 export function hillMesh(hill, gap = 4) {
   const xs = hill.p.map(q => q[0]), zs = hill.p.map(q => q[1]), x0 = Math.min(...xs) - gap * 2, z0 = Math.min(...zs) - gap * 2, nx = Math.ceil((Math.max(...xs) - x0) / gap) + 2, nz = Math.ceil((Math.max(...zs) - z0) / gap) + 2;
   const pos = [], col = [], idx = [], inside = [], c = new THREE.Color(), d2 = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const x = x0 + i * gap, z = z0 + j * gap, d = toEdge(x, z, hill.p), y = heightAt(x, z, hill), s = d > 0 ? scar(x, z, d) : 0, n = value(x / 3, z / 3); pos.push(x, y, z); inside.push(d > -gap * 1.5);
-    c.set('#4d6b33').lerp(d2.set('#33491f'), n).lerp(d2.set(value(x / 11, z / 11) > 0.52 ? '#a8714b' : '#8d8177').multiplyScalar(0.8 + n * 0.35), s); col.push(c.r, c.g, c.b);
+    const x = x0 + i * gap, z = z0 + j * gap, d = toEdge(x, z, hill.p), y = heightAt(x, z, hill), s = d > 0 ? cut(hill, x, z, d) : 0, n = value(x / 3, z / 3); pos.push(x, y, z); inside.push(d > -gap * 1.5);
+    c.set('#4d6b33').lerp(d2.set('#33491f'), n).lerp(d2.set(hill.bare ? ['#6a3c2c', '#7c4b37', '#553024', '#8a5a43'][Math.floor((y * 0.21 + value(x / 13, z / 13) * 1.6 + 8) % 4)] : value(x / 11, z / 11) > 0.52 ? '#a8714b' : '#8d8177').multiplyScalar(0.8 + n * 0.35), s); col.push(c.r, c.g, c.b);
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, e = a + nx + 1, f = e + 1; if (inside[a] || inside[b] || inside[e] || inside[f]) idx.push(a, e, b, b, e, f); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('aGlow', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1)); g.setIndex(idx); g.computeVertexNormals(); return g;
@@ -30,7 +32,7 @@ export function hillMesh(hill, gap = 4) {
 export function crowns(hill, gap = 4.7) { // [x, y, z, radius, turn, shade], one per tree, thinning out over bare ground
   const xs = hill.p.map(q => q[0]), zs = hill.p.map(q => q[1]), out = [];
   for (let x = Math.min(...xs); x < Math.max(...xs); x += gap) for (let z = Math.min(...zs); z < Math.max(...zs); z += gap) {
-    const u = x + (hash(x, z) - 0.5) * gap, v = z + (hash(z, x) - 0.5) * gap, d = toEdge(u, v, hill.p); if (d < 4 || scar(u, v, d) > 0.3 + hash(u, v) * 0.5) continue;
+    const u = x + (hash(x, z) - 0.5) * gap, v = z + (hash(z, x) - 0.5) * gap, d = toEdge(u, v, hill.p); if (d < 4 || !(hill.bare && d > 15) && cut(hill, u, v, d) > 0.3 + hash(u, v) * 0.5 || hill.bare && d > 15 && hash(u, v + 2) > (d > 42 ? 0.16 : 0.03)) continue;
     const r = 2.2 + hash(u + 3, v) * 1.9 * Math.min(1, d / 16) + (hash(u, v + 9) > 0.93 ? 1.3 : 0); out.push([u, heightAt(u, v, hill) + r * 0.62, v, r, hash(v, u) * 6.28, hash(u + 1, v + 1)]);
   }
   return out;
@@ -58,4 +60,8 @@ export function makeHills(scene, hills, tufts = 90) {
     list.forEach(([x, y, z, r, turn, tone], i) => { at.position.set(x, y, z); at.rotation.y = turn; at.scale.setScalar(r); at.updateMatrix(); wood.setMatrixAt(i, at.matrix); wood.setColorAt(i, c.set(tones[Math.floor(tone * tones.length)])); });
     wood.computeBoundingSphere(); land.name = wood.name = 'hill'; scene.add(land, wood); return { land, wood };
   });
+}
+export function tuft(m, g, color, [x, y, z], [a, b, c], shape = null) { // a clump of leaves, with the light and shade it was made with
+  const p = g.attributes.position, n = g.attributes.normal, k = g.attributes.color, t = new THREE.Color(color);
+  for (let i = 0; i < p.count; i++) { const w = shape ? shape(p.getY(i)) : 1; m.pos.push(x + p.getX(i) * a * w, y + p.getY(i) * b, z + p.getZ(i) * c * w); m.nor.push(n.getX(i), n.getY(i), n.getZ(i)); const q = k.getX(i); m.col.push(t.r * q, t.g * q, t.b * q); m.glow.push(0); m.pane.push(0, 0, 0, 0); }
 }

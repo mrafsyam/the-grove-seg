@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { NOISE, time } from './noise.js';
 import { corners } from './geo.js';
+import { driveways, parkPaths, parkPaving } from './props.js';
 import { FLAT } from './fx.js';
 import { moundMap, moundOf } from './mound.js';
 import { skyShade } from './sky.js';
@@ -18,9 +19,9 @@ export function coverLayers(W) {
     ['#000', [...W.areas.shop, ...W.areas.water].map(area => ({ area, edge: 5 }))],
     ['#000', W.roads.map(r => wide(r, r.k === 'street' ? 2 : r.k === 'track' || r.k === 'lane' ? 0.4 : 1.4))],
     ['#000', [{ line: W.garden.path, width: 2.4 }, ...W.garden.beds.map(([, line, w]) => ({ line, width: w + 0.6 }))]],
-    ['#000', [{ area: corners(W.court) }]],
+    ['#000', [{ area: corners(W.court) }, ...parkPaving(W).map(area => ({ area })), ...parkPaths(W).map(([line, width]) => ({ line, width: width + 0.2 }))]],
     ['#000', W.houses.map(([, x, z, h, w, d]) => ({ area: box(x, z, h, w + 1.2, d + 1.2) }))], ['#000', W.shops.map(b => ({ area: box(b.x, b.z, b.h, b.w + 2, b.d + 2) }))],
-    ['#000', [{ area: box(W.grove.x, W.grove.z, W.grove.h, 30, 9) }]],
+    ['#000', [{ area: box(W.grove.x, W.grove.z, W.grove.h, 30, 9) }]], ['#000', driveways(W).map(area => ({ area }))],
   ];
 }
 export function coverBounds(W, margin = 70) { // only the part that can be ridden
