@@ -1,7 +1,8 @@
 # Makes the kid's head: src/kid/head.js (its shape), src/kid/skin.webp (its painted skin), skin-n.webp (its bumps) and skin-r.webp (red: shade in the folds, green: roughness).
 #   python3 tools/sculpt-kid-head.py realistic-human-face.glb      (needs numpy, scipy and Pillow; about two minutes)
 # The model is a grown-up's face, a mask without skull, eyes, brows or hair, and is not kept in the repository. Its landmarks are
-# moved to where a small child has them, it is set into a round skull, and eyelids, lips and nostrils are finished by hand.
+# moved to where a small child has them, and its small forms are laid over a child's head built from rounded shapes (FACE: width and depth at every height).
+# Eyelids, lips and nostrils are finished by hand, and all colours are painted by the formulas below.
 # Every point has a direction from the middle of the head, q; the picture of the skin is laid out by that direction too, straight ahead in its middle.
 # src/kidface.js makes the expressions. It knows the edges of the eyes (lidcurve) and the line of the mouth (mouthline): change them in both.
 import base64,io,json,multiprocessing,os,struct,sys
@@ -65,18 +66,18 @@ def egg(c,r):
 def soft(a,b,k):
     h=np.maximum(k-abs(a-b),0)/k;return np.minimum(a,b)-h*h*k*.25
 # ---- the child's head, from rounded shapes: how wide and how deep the face is at every height (y, half the width, depth in front) ----
-FACE=np.array([(.7700,.0060,.0440),(.7722,.0165,.0560),(.7765,.0262,.0655),(.7840,.0362,.0722),(.7950,.0446,.0762),(.8060,.0502,.0782),(.8200,.0547,.0792),(.8380,.0577,.0793),(.8560,.0597,.0798),(.8750,.0616,.0822),(.8930,.0630,.0846),(.9080,.0627,.0846),(.9220,.0598,.0812),(.9360,.0530,.0738),(.9500,.0390,.0580),(.9600,.0100,.0200)])
+FACE=np.array([(.7700,.0150,.0560),(.7740,.0260,.0655),(.7790,.0328,.0715),(.7850,.0418,.0752),(.7950,.0505,.0782),(.8060,.0558,.0795),(.8200,.0588,.0790),(.8380,.0584,.0777),(.8560,.0600,.0764),(.8750,.0616,.0770),(.8930,.0620,.0784),(.9080,.0590,.0742),(.9235,.0530,.0650),(.9360,.0470,.0580),(.9500,.0300,.0350),(.9600,.0060,.0060)])
 WIDE,DEEP=[PchipInterpolator(FACE[:,0],FACE[:,k]) for k in(1,2)]
-skull=egg((0,.8885,-.0005),(.0692,.0708,.0825));throat=egg((0,.8470,.0200),(.0560,.0560,.0560))
+skull=egg((0,.8885,-.0005),(.0692,.0708,.0825));throat=egg((0,.8470,.0180),(.0560,.0560,.0520))
 def face(p):
-    x,y,z=abs(p[...,0]),p[...,1],p[...,2];h=y-.34*(.056-z).clip(0,.07);w=WIDE(h.clip(.77,.96));d=DEEP(h.clip(.77,.96));n=2.25;k=((x/w)**n+(abs(z)/np.where(z>0,d,.055))**n)**(1/n);return np.maximum((k-1)*np.minimum(w,d)*.85,np.maximum(.7700-h,h-.9600)*.8)
+    x,y,z=abs(p[...,0]),p[...,1],p[...,2];h=y-.50*(np.sqrt((.040-z).clip(0,.045)**2+.015**2)-.015)*ease(.870,.81,y);m=.026*ease(.806,.772,h);w=WIDE(h.clip(.77,.96));d=DEEP(h.clip(.77,.96))-m;z=z-m;n=np.where(z>0,2.6,2.2);k=((x/w)**n+(abs(z)/np.where(z>0,d,.038))**n)**(1/n);return -soft(soft(-(k-1)*np.minimum(w,d)*.85,(h-.7725)*.9,.008),(.945-h)*.9,.008)
 def rod(a,b,ra,rb):
     a=np.array(a);b=np.array(b);v=b-a
     def f(p):
         t=(((p-a)@v)/(v@v)).clip(0,1);return np.linalg.norm(p-a-t[...,None]*v,axis=-1)-(ra+(rb-ra)*t)
     return f
 both=lambda f:lambda p:f(p*np.where(p[...,:1]<0,-1,1)*[1,0,0]+p*[0,1,1])
-NOSE=[(rod((0,.8585,.0745),(0,.8350,.0830),.0058,.0066),.012),(egg((0,.8296,.0850),(.0088,.0076,.0082)),.008),(both(egg((.0104,.8268,.0806),(.0060,.0054,.0068))),.0055),(egg((0,.8035,.0730),(.0255,.0165,.0125)),.014),(egg((0,.7835,.0655),(.0165,.0115,.0110)),.016)]
+NOSE=[(rod((0,.8560,.0712),(0,.8360,.0826),.0062,.0078),.020),(egg((0,.8300,.0868),(.0094,.0080,.0086)),.009),(both(egg((.0104,.8266,.0820),(.0056,.0056,.0074))),.0040),(egg((0,.8035,.0705),(.0330,.0210,.0140)),.022),(egg((0,.7840,.0680),(.0175,.0105,.0100)),.014)]
 def sdf(p):
     d=soft(soft(skull(p),throat(p),.022),face(p),.016)
     for f,k in NOSE:d=soft(d,f(p),k)
@@ -93,35 +94,37 @@ a,m,MODEL=front();x=(np.arange(S)/S*2-1)*SPAN;QX,QY=np.meshgrid(x,-x);D=dirs(QX,
 mir=np.roll(Rg[:,::-1],1,1);Rg=(Rg+mir)/2
 Ps=C+D*Rs[...,None];X,Y=np.abs(Ps[...,0]),Ps[...,1]
 near=g(X,.021)*ease(.785,.795,Y)*ease(.842,.832,Y)
-R0=Rs+.55*(G(Rg,2.2)-G(Rg,7))*near*(Ps[...,2]>.05) # the small forms of nose and lips come from the model
-MW=.0185
-def mouthline(x):return .8019+.0008*(x/MW)**2-.0006*g(x,.0050)
+R0=Rs+.28*(G(Rg,2.2)-G(Rg,7))*near*(Ps[...,2]>.05) # the small forms of nose and lips come from the model
+MW=.0192
+def mouthline(x):return .8024+.0011*(abs(x)/MW)**2.2-.0008*g(x,.0045)
+def lips(x): # how high the upper lip stands over that line, and how low the lower one hangs
+    u=(abs(x)/MW).clip(0,1);return .0066*(1-u)**.72*(1-.20*g(x,.0026))+.0002,.0083*(1-u*u)**.72+.0002
 def sculptR(p): # finishing touches, in metres along the ray, at points p
     X=np.abs(p[...,0]);x=p[...,0];y=p[...,1];f=ease(.03,.055,p[...,2]);u=(X/MW/1.1).clip(0,1);full=(1-u**2)**1.1;dy=y-mouthline(x)
     o=0*x
-    o=o+.0016*g(dy-.0032,.0031)*full*(1-.25*g(X,.0024)) # upper lip
-    o=o+.0022*g(dy+.0043,.0038)*full # lower lip
-    o=o-.0013*g(dy,.0013)*(1-ease(.95,1.15,X/MW)) # the line between them
-    o=o-.0009*g(X-MW-.0012,.0046)*g(dy,.0050) # the corners are tucked in
+    up,lo=lips(x);o=o+.0021*full*g((dy/up-.45)/.60,1)*(1-.12*g(X,.0022))*(dy>0)+.0026*full*g((-dy/lo-.48)/.58,1)*(dy<=0) # the lips are round
+    o=o-.0011*g(dy,.0011)*(1-ease(.95,1.15,X/MW)) # the line between them
+    o=o-.0010*g(X-MW-.0010,.0042)*g(dy,.0046) # the corners are tucked in
     o=o-.0007*g(X,.0026)*g(y-.8135,.0042) # the groove under the nose
     o=o-.0010*g(X/1.5,.010)*g(y-.7895,.0042) # below the lower lip
-    o=o+.0018*g(np.hypot((X-.0340)/1.2,y-.8235),.0150) # cheeks
-    o=o-.0036*g(np.hypot((X-.0268)/1.6,y-.8580),.0098) # the eyes lie in hollows
+    o=o+.0044*g(np.hypot((X-.0395)/1.15,(y-.8165)/1.05),.0165) # cheeks
+    o=o-.0014*g(np.hypot((X-.0250)/1.7,y-.8585),.0120) # the eyes lie in hollows
+    o=o+.0038*g(np.hypot((X-.0465)/1.2,(y-.8495)/1.3),.0090) # cheekbones
     o=o+.0010*g(np.hypot((X-.0300)/2.2,y-.8765),.0070) # brows
-    o=o-.0014*g(np.hypot((X-.0070)/1.35,(y-.8222)/.62),.0026) # nostrils
+    o=o-.0012*g(np.hypot((X-.0072)/1.45,(y-.8230)/.60),.0024) # nostrils
     return o*f
 R0=R0+sculptR(C+D*R0[...,None])
 def Rq(qx,qy):
     th=np.hypot(qx,qy);inn=th<SPAN*.97;out=march(dirs(qx,qy));c=(qx/SPAN+1)*S/2;r=(1-qy/SPAN)*S/2;v=MC(R0,[r,c],order=1,mode='nearest');return np.where(inn,v,out)
 # ---- eyes ----
-E=np.array([.0283,.8563,.0570]);ER=.0150
+E=np.array([.0283,.8563,.0622]);ER=.0150
 EW,HI,LO=.0126,.0071,.0060 # half the width of the open eye, and how far it opens up and down; src/kidface.js reads them from head.js
 def lidcurve(u): # u -1 at the nose to 1 outside: height of the upper and the lower edge of the opening
-    c=np.sqrt((1-u*u).clip(0,1));base=.0006*(u+.1);return base+HI*c**1.05*(1-.10*u),base-LO*c**1.2*(1+.14*u)
+    c=np.sqrt((1-u*u).clip(0,1));base=.0011*u;return base+HI*c**1.05*(1-.10*u),base-LO*c**1.2*(1+.14*u)
 def eyes(p):
     """settles the skin round the eyes onto the eyeballs"""
     s=np.where(p[...,0]<0,-1,1);dx=p[...,0]*s-E[0];dy=p[...,1]-E[1];e=np.hypot(dx/(EW+.0008),(dy-.0006)/np.where(dy>.0006,HI,LO+.0006));rl=ER+.0011
-    r2=(dx*dx+dy*dy)/np.maximum(e,1)**2;z=E[2]+np.sqrt((rl*rl-r2).clip((.0040)**2,1))+.0050*ease(-.003,-.0140,dx);w=ease(np.where(dy>0,1.9,2.1),1.02,e)*(p[...,2]>.02);q=p.copy();q[...,2]=p[...,2]+(z-p[...,2])*w
+    r2=(dx*dx+dy*dy)/np.maximum(e,1)**2;z=E[2]+np.sqrt((rl*rl-r2).clip((.0040)**2,1))+.0062*ease(-.001,-.0140,dx);w=ease(np.where(dy>0,2.3,2.4),1.02,e)*(p[...,2]>.02);q=p.copy();q[...,2]=p[...,2]+(z-p[...,2])*w
     q[...,2]+=.0004*g(e-1.22,.18)*ease(0,.002,dy)*ease(.017,.009,abs(dx))-.0010*g(e-1.52,.19)*(.3+.7*ease(-.014,-.003,dx))*ease(0,.002,dy)*ease(.017,.009,abs(dx)) # the fold above the lid
     q[...,2]+=.0007*g(e-1.55,.25)*ease(-.001,-.004,dy) # the soft pad below
     return q
@@ -145,7 +148,7 @@ def build():
     n=34;V=[];tag=[] # loops first
     t=np.linspace(-1,1,n+1);u=np.sin(t*np.pi/2)*1.;hi,lo=lidcurve(u);dx=u*EW
     top=np.stack([E[0]+dx,E[1]+hi],1);bot=np.stack([E[0]+dx[1:-1],E[1]+lo[1:-1]],1);loop=np.vstack([top,bot[::-1]]);rl=ER+.0011
-    lz=E[2]+np.sqrt(rl*rl-(loop[:,0]-E[0])**2-(loop[:,1]-E[1])**2)+.0050*ease(-.003,-.0140,loop[:,0]-E[0]);eyeL=np.column_stack([loop,lz]);eyeN=eyeL*[-1,1,1]
+    lz=E[2]+np.sqrt(rl*rl-(loop[:,0]-E[0])**2-(loop[:,1]-E[1])**2)+.0062*ease(-.001,-.0140,loop[:,0]-E[0]);eyeL=np.column_stack([loop,lz]);eyeN=eyeL*[-1,1,1]
     nm=60;mx=np.sin(np.linspace(-1,1,nm+1)*np.pi/2)*MW;my=mouthline(mx);mz=front_z(mx,my)
     up=np.column_stack([mx,my+.00002,mz]);dn=np.column_stack([mx,my-.00002,mz])[1:-1];up[0,1]=up[-1,1]=my[0]
     P=[eyeL,eyeN,up,dn];cnt=[len(v) for v in P];fixed=np.vstack(P);Q=toq(fixed);st=np.cumsum([0]+cnt)
@@ -185,11 +188,11 @@ def rows():
     info={}
     for s,(o,sg) in enumerate(((st[0],1),(st[1],-1))):
         loop=np.arange(o,o+2*n);c=E*[sg,1,1];d=V[loop]-c;r=np.linalg.norm(d,axis=1,keepdims=True);inner=c+d/r*(ER-.0006);i1=row(inner,loop,1,[1.0,.86,.84]);strip(loop,i1,sg>0)
-        up=np.arange(o+1,o+n);u=np.linspace(-1,1,n+1)[1:-1];length=(.0004+.0010*ease(-.6,.7,u))*(1-.5*ease(.8,1,abs(u)))
+        up=np.arange(o+1,o+n);u=np.linspace(-1,1,n+1)[1:-1];length=(.0005+.0008*ease(-.6,.7,u))*(1-.5*ease(.8,1,abs(u)))
         out=V[up]+d[1:n]/r[1:n]*length[:,None]*.9+np.array([0,1,0])*length[:,None]*.35+np.array([sg,0,0])*length[:,None]*.5*ease(0,1,u)[:,None]
-        base=V[up]+d[1:n]/r[1:n]*.0002-np.array([0,.0003,0]);a=row(base,up,1,[.10,.07,.06]);b=row(out,up,1,[.16,.11,.09]);strip(a,b,False,False);strip(a,b,True,False)
+        base=V[up]+d[1:n]/r[1:n]*.0002-np.array([0,.0003,0]);a=row(base,up,1,[.42,.27,.21]);b=row(out,up,1,[.55,.36,.28]);strip(a,b,False,False);strip(a,b,True,False)
     o=st[2];upi=np.arange(o,o+nm+1);dni=np.arange(st[3],st[3]+nm-1);loop=np.concatenate([upi,dni[::-1]]);sgn=np.concatenate([np.ones(nm+1),-np.ones(nm-1)]);x=V[loop][:,0];full=np.sqrt((1-(x/MW)**2).clip(0,1));prev=loop
-    for dy,dz,sx,f,c in((.0012,.0020,1,1,[.42,.24,.24]),(.0026,.0052,1,1,[.50,.27,.27]),(.0046,.0130,.93,.85,[.34,.11,.10]),(.0040,.0260,.7,.5,[.20,.05,.045]),(.0004,.0330,.2,.3,[.13,.03,.03])):
+    for dy,dz,sx,f,c in((.0012,.0020,1,1,[.72,.46,.44]),(.0026,.0052,1,1,[.50,.27,.27]),(.0046,.0130,.93,.85,[.62,.22,.20]),(.0040,.0260,.7,.5,[.44,.14,.13]),(.0004,.0330,.2,.3,[.30,.09,.08])):
         p=V[loop].copy();p[:,0]*=sx;p[:,1]+=sgn*dy*(.15+.85*full);p[:,2]-=dz*(.35+.65*full) if dz<.01 else dz
         i=row(p,loop,f,c);strip(prev,i,True);prev=i
     c=row(np.array([[0,.802,V[loop][:,2].max()-.036]]),loop[:1],.2,[.12,.03,.03]);F.extend([np.array([[prev[(i+1)%len(prev)],prev[i],c[0]]]) for i in range(len(prev))])
@@ -207,7 +210,7 @@ def strokes(W,segs,width,alpha): # soft hair strokes drawn on a mask
 def toUV(p):return uv(toq(p))
 def paint():
     g1=(np.arange(T)+.5)/T;uu,vv=np.meshgrid(g1,1-g1);q,th=unuv(np.stack([uu,vv],-1));p=surf(q[...,0],q[...,1]);x=p[...,0];X=np.abs(x);y=p[...,1];z=p[...,2];f=ease(.02,.045,z)
-    base=np.array([208,156,124.]);c=np.ones((T,T,3))*base
+    base=np.array([227,155,115.]);c=np.ones((T,T,3))*base
     def tint(rgb,a):
         nonlocal c;a=np.asarray(a).clip(0,1)[...,None];c=c*(1-a)+np.array(rgb)*a
     def mul(rgb,a):
@@ -218,32 +221,33 @@ def paint():
     cc=(q[...,0]/SPAN+1)*S/2;rr=(1-q[...,1]/SPAN)*S/2;from_model=np.stack([MC(rat[...,i],[rr,cc],order=1,mode='nearest') for i in range(3)],-1);e=np.hypot((X-E[0])/.022,(y-E[1])/.014);wm=(1-g(X,.007)*g(y-.8150,.006))*f*MC(ok,[rr,cc],order=1,mode='nearest')**3*ease(.034,.018,X)*ease(.796,.808,y)*ease(.9,1.25,e)*(1-g(np.hypot(X/.024,(y-.802)/.011),1)).clip(0,1)
     c=c*(1+(from_model-1)*.55*wm[...,None])
     # a child's colour: rosy cheeks, nose and ears, paler forehead and eyelids
-    tint([218,130,104],.34*g(np.hypot((X-.035)/1.2,y-.8275),.0150)*f);tint([216,128,102],.38*g(np.hypot(X/1.3,y-.8305),.0085)*f);tint([206,112,92],.20*ease(1.45,1.0,np.hypot((X-E[0])/(EW+.001),(y-E[1])/.0072))*f);tint([216,170,138],.45*g(np.hypot(X/1.6,y-.902),.022)*f);tint([205,140,112],.20*g(np.hypot(X,y-.781),.010)*f)
-    tint([170,112,88],0.16*ease(1.3,.95,np.hypot((X-E[0])/.016,(y-E[1]-.001)/.0105))*f) # round the eyes
-    dx=X-E[0];dy=y-E[1];ee=np.hypot(dx/(EW+.0008),(dy-.0006)/np.where(dy>.0006,HI,LO+.0006));mul([.76,.61,.55],.24*g(ee-1.50,.12)*(.35+.65*ease(-.014,-.003,dx))*ease(0,.002,dy)*ease(.0165,.011,abs(dx))*f);mul([.80,.62,.57],.25*g(ee-1.0,.12)*f);mul([.9,.8,.76],.35*g(ee-1.6,.2)*ease(-.001,-.004,dy)*f)
+    tint([230,120,92],.50*g(np.hypot((X-.035)/1.2,y-.8275),.0150)*f);tint([222,120,90],.46*g(np.hypot(X/1.3,y-.8305),.0085)*f);tint([206,112,92],.20*ease(1.45,1.0,np.hypot((X-E[0])/(EW+.001),(y-E[1])/.0072))*f);tint([216,170,138],.45*g(np.hypot(X/1.6,y-.902),.022)*f);tint([205,140,112],.20*g(np.hypot(X,y-.781),.010)*f)
+    dx=X-E[0];dy=y-E[1];ee=np.hypot(dx/(EW+.0008),(dy-.0006)/np.where(dy>.0006,HI,LO+.0006))
+    tint([190,122,92],.34*g(np.hypot((X-.0165)/1.25,(y-.8660)/1.0),.0078)*f);tint([190,118,90],.36*g(ee-1.45,.42)*ease(-.0035,.0015,dy)*f);tint([182,98,80],.45*g(np.hypot((dx-.0125)/1.3,dy+.0005),.0062)*f);tint([206,116,96],.45*g(ee-1.35,.40)*ease(.002,-.003,dy)*f);tint([178,112,90],.22*g(np.hypot(dx/1.5,dy+.0125),.0050)*f) # the soft, reddish hollows the eyes lie in
+    mul([.66,.47,.40],.42*g(ee-1.50,.13)*(.35+.65*ease(-.014,-.003,dx))*ease(0,.002,dy)*ease(.0175,.010,abs(dx))*f);mul([.58,.38,.32],.55*g(ee-1.0,.13)*ease(-.003,.001,dy)*f)
     # shade where the skin turns in
-    R=Rq(q[...,0],q[...,1]);ao=np.ones((T,T))
+    R=np.linalg.norm(p-C,axis=-1);ao=np.ones((T,T))
     for s,k in((5,.5),(14,.25),(34,.03)):
-        h=(G(R,s)-R)*1000/(s/5);ao=ao*(1-(h*k*1.5).clip(0,.75)*f*ease(.786,.794,y));mul([.66,.44,.37],(h*k*.42).clip(0,.4)*f*ease(1.0,1.25,e)*(1-.75*g(np.hypot(X/1.6,y-.821),.006))*ease(.786,.794,y)*(1-g(X/.009,1)*g((y-.815)/.007,1))*(1-.95*g(np.hypot((X-.017)/1.4,y-.865),.011)))
-    mul([.34,.18,.15],.5*g(np.hypot((X-.0062)/1.3,(y-.8236)/.72),.0022)*f) # nostrils
-    mul([.78,.6,.55],.15*g(np.hypot((X-.0135)/.55,(y-.8262)/1.3),.0035)*f)
+        h=(G(R,s)-R)*1000/(s/5);ao=ao*(1-(h*k*1.5).clip(0,.75)*f*ease(.786,.794,y));mul([.66,.42,.34],G((h*k*.26).clip(0,.22),4)*f*ease(.95,1.5,ee)*ease(.786,.794,y))
+    mul([.40,.19,.14],.90*ease(1.35,.35,np.hypot((X-.0080)/.0042,(y-.8230+.12*(X-.0080))/.0014))*f) # nostrils
+    mul([.74,.52,.44],.62*g(np.hypot((X-.0160)/.50,(y-.8262)/1.5),.0036)*f);mul([.74,.52,.44],.30*g(X/.0105,1)*g(y-.8210,.0019)*f)
     # lips
-    dl=y-mouthline(x);uq=(X/MW/1.0).clip(0,1.3);full=(1-uq**2).clip(0,1);top=.0064*full**.62*(1-.24*g(X,.0026))+.0003;bot=.0080*full**.62+.0002
-    lip=np.where(dl>0,ease(1.16,.86,dl/top),ease(1.14,.84,-dl/bot))*ease(1.06,.98,uq)*f;tint([176,98,86],.74*lip*(dl>=0));tint([193,112,98],.72*lip*(dl<0));tint([222,150,134],.30*lip*(dl<0)*g(dl+.0042,.0018)*g(X,.008))
-    mul([.56,.36,.33],.6*g(dl,.0008)*ease(1.10,.97,uq)*f);mul([.78,.6,.54],.3*g(np.hypot(X-MW-.0008,dl),.0026)*f)
+    dl=y-mouthline(x);uq=(X/MW).clip(0,1.3);full=(1-uq**2).clip(0,1);top,bot=lips(x)
+    lip=np.where(dl>0,ease(1.22,.80,dl/top),ease(1.20,.78,-dl/bot))*ease(1.06,.98,uq)*f;tint([160,74,62],.88*lip*(dl>=0));tint([194,90,78],.86*lip*(dl<0));tint([222,150,134],.30*lip*(dl<0)*g(dl+.0042,.0018)*g(X,.008))
+    mul([.52,.28,.25],.75*g(dl,.0009)*ease(1.10,.97,uq)*f);mul([.78,.6,.54],.3*g(np.hypot(X-MW-.0008,dl),.0026)*f)
     # fine unevenness of skin
     r=np.random.default_rng(2);no=sum(G(r.standard_normal((T,T)),s)*s*k for s,k in((1,.010),(3,.016),(10,.018),(28,.02)));red=G(r.standard_normal((T,T)),9)*9*.03;c=c*(1+no[...,None]);c=c*(1+red[...,None]*np.array([.25,-.6,-.7]))
     # brows, hair by hair
     seg=[];w=[];al=[];r=np.random.default_rng(6)
-    for i in range(520):
-        t=r.random();t=t**.92;bx=.0118+.0335*t;mid=.8732+.0042*np.sin(min(t/.66,1)*np.pi/2)-.0048*max(0,(t-.6)/.4)**1.6;th_=.0042*(1-.15*t)*min(1,.62+t*1.6)*(1-.62*max(0,(t-.55)/.45));o=r.normal()*.42;by=mid+np.clip(o,-1,1)*th_;ang=(1.15-1.25*min(1,t*1.5)-.55*t)+(-.5*o)*min(1,t*2)+r.normal()*.10;L=(.0042+.0022*r.random())*(1-.3*t)
-        z_=.078-.018*t;pts=np.array([[bx+np.cos(ang-.25*s)*L*s,by+np.sin(ang-.25*s)*L*s,0] for s in(0,.35,.7,1)]);pts[:,2]=z_
-        seg.append(pts);w.append(.9+.9*r.random());al.append((.26+.34*r.random())*min(1,.45+2.2*t))
+    for i in range(900):
+        t=r.random();bx=.0135+.0365*t;mid=.8746+.0034*np.sin(min(t/.62,1)*np.pi/2)-.0066*max(0,(t-.52)/.48)**1.5;th_=.0041*min(1,.55+t*1.6)*(1-.66*max(0,(t-.5)/.5));o=np.clip(r.normal()*.48,-1.1,1.1);by=mid+o*th_;ang=(1.05-1.2*min(1,t*1.5)-.62*t)+(-.45*o)*min(1,t*2)+r.normal()*.12;L=(.0040+.0024*r.random())*(1-.25*t)
+        pts=np.array([[bx+np.cos(ang-.25*s)*L*(s-.4),by+np.sin(ang-.25*s)*L*(s-.4),.07] for s in(0,.35,.7,1)])
+        seg.append(pts);w.append(.7+.7*r.random());al.append((.10+.24*r.random())*min(1,.35+2.4*t)*min(1,.5+(1-t)*2.5))
     flat=np.array(seg);zz=front_z(flat[...,0].ravel(),flat[...,1].ravel()).reshape(flat.shape[:2]);flat[...,2]=zz;mask=np.zeros((T,T))
     for sg in(1,-1):
         uvs=toUV(flat*[sg,1,1]);half=len(uvs)//4
         for j in range(4):mask=1-(1-mask)*(1-strokes(T,uvs[j*half:(j+1)*half],w[j*half:(j+1)*half],al[j*half:(j+1)*half]))
-    tint([128,90,68],.7*G(mask,5).clip(0,1));tint([58,39,30],mask*.9)
+    tint([118,76,56],1.05*G(mask,6).clip(0,.85));tint([60,37,27],mask*.95)
     # short hair under the locks: temples, above the ears, the nape
     edge=hairline(p);over=y-edge;rough=sum(G(r.standard_normal((T,T)),k)*k for k in(2,5))/2;scalp=ease(-.006,.009,over+.0022*rough);tint([44,31,24],.90*scalp)
     c[-64:,:64]=[120,72,62] # the corner, outside the head, is the water along the eyelids
@@ -252,7 +256,7 @@ def paint():
     ro=np.full((T,T),.62);put=lambda v,w:ro+(v-ro)*np.clip(w,0,1)
     ro=put(.46,g(np.hypot(X/1.1,(y-.834)/1.6),.0095)*f);ro=put(.48,.9*g(np.hypot(X/1.7,y-.898),.018)*f);ro=put(.72,g(np.hypot((X-.037)/1.2,y-.826),.016)*f);ro=put(.50,.7*g(np.hypot(X,y-.780),.008)*f);ro=put(.40,lip);ro=put(.50,.8*g(ee-1.15,.2)*f);ro=put(.85,scalp);ro=ro+.05*no/.03*.5;ro[-64:,:64]=.08;ao[-64:,:64]=1
     # bumps, in metres: a fine grain, creases in the lips and the hairs of the brows
-    r=np.random.default_rng(9);h=sum(G(r.standard_normal((T,T)),k)*k*a for k,a in((.9,9e-6),(1.8,1.3e-5),(4.5,1.6e-5)))*(1-.5*lip)+mask*5e-5;h=h-lip*3.5e-5*(1+np.sin(x*5200+1.7*np.sin(x*1900)+40*abs(dl)*np.sign(x)*18))*g(dl,.0055)
+    r=np.random.default_rng(9);h=sum(G(r.standard_normal((T,T)),k)*k*a for k,a in((.9,9e-6),(1.8,1.3e-5),(4.5,1.6e-5)))*(1-.5*lip)+mask*5e-5;h=h-lip*1.3e-5*(1+np.sin(x*5200+1.7*np.sin(x*1900)+40*abs(dl)*np.sign(x)*18))*g(dl,.0055)
     du=np.linalg.norm(np.gradient(p,axis=1),axis=-1).clip(5e-5);dv=np.linalg.norm(np.gradient(p,axis=0),axis=-1).clip(5e-5);N=np.dstack([-np.gradient(h,axis=1)/du,np.gradient(h,axis=0)/dv,np.ones((T,T))]);N[...,:2]*=(ease(2.2,1.6,th))[...,None];N/=np.linalg.norm(N,axis=2,keepdims=True);N[-64:,:64]=[0,0,1]
     return c.clip(0,255),N*127.5+127.5,np.dstack([ao,ro,ao*0]).clip(0,1)*255
 def hairline(p):
@@ -264,7 +268,7 @@ if __name__=='__main__':
         skin=pool.apply_async(paint);V,Q,tri,st,n,nm=pool.apply(build);im,bumps,folds=skin.get();P,U,col,par,fac,F=rows()
     bad=[t for t in F if (np.isin(t,np.arange(st[2]+1,st[3]-1)).any() and np.isin(t,np.arange(st[3],st[4])).any())];assert not bad,bad;nr=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]);print('out',((nr*(P[F].mean(1)-C)).sum(1)>0)[:len(tri)].mean(),len(P),len(F))
     # close the back
-    th=np.hypot(Q[:,0],Q[:,1]);h=ConvexHull(Q).vertices;b=len(P);P=np.vstack([P,[[0,V[h][:,1].mean(),V[h][:,2].min()-.0004]]]);U=np.vstack([U,uv(Q[h[:1]])]);col=np.vstack([col,[[1,1,1]]]);par=np.append(par,h[0]);fac=np.append(fac,0);F=np.vstack([F,[[h[i],b,h[(i+1)%len(h)]] for i in range(len(h))]]);print('edge',len(h),th[h].min())
+    th=np.hypot(Q[:,0],Q[:,1]);h=ConvexHull(Q).vertices;b=len(P);P=np.vstack([P,[[0,V[h][:,1].mean(),V[h][:,2].max()+.003]]]);U=np.vstack([U,uv(Q[h[:1]])]);col=np.vstack([col,[[1,1,1]]]);par=np.append(par,h[0]);fac=np.append(fac,0);F=np.vstack([F,[[h[i],b,h[(i+1)%len(h)]] for i in range(len(h))]]);print('edge',len(h),th[h].min())
     P=P*[-1,1,-1];P[:,2]+=.034 # the game's way round: facing -z, left is x < 0
     b64=lambda a:base64.b64encode(a.tobytes()).decode();D=dict(n=len(P),own=len(V),loops=[int(v) for v in st],eyelid=[EW,HI,LO],mouth=MW,lid=n,lip=nm,p=b64(np.round((P-[0,.85,.034])*250000).astype('<i2')),uv=b64(np.round(U*65535).astype('<u2')),c=b64(np.round(col*255).astype('u1')),from_=b64(par.astype('<u2')),much=b64(np.round(fac*100).astype('u1')),i=b64(F.astype('<u2')),eye=[float(-E[0]),float(E[1]),float(.034-E[2]),ER])
     o=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../src/kid');os.makedirs(o,exist_ok=True);open(o+'/head.js','w').write('// Made by tools/sculpt-kid-head.py; positions are in 1/250000 m from (0, 0.85, 0.034)\nexport default '+json.dumps(D,separators=(',',':'))+';\n');Image.fromarray(im.astype('uint8')).save(o+'/skin.webp',quality=90);Image.fromarray(bumps.round().astype('uint8')).save(o+'/skin-n.webp',quality=80);Image.fromarray(folds.astype('uint8')).save(o+'/skin-r.webp',quality=82);print(os.path.getsize(o+'/head.js'),os.path.getsize(o+'/skin.webp'))
