@@ -64,14 +64,14 @@ const MATERIAL = `
   material.specularColor *= 1.0 - 0.3 * skinned - 0.55 * min(haired, 1.0); material.specularColorBlended *= 1.0 - 0.3 * skinned - 0.55 * min(haired, 1.0);
 `;
 const DIRECT = `
-  if (skinned > 0.0) { float turned = dot(geometryNormal, directLight.direction); vec3 reach = vec3(0.26, 0.09, 0.045) * skinned; irradiance = directLight.color * clamp((turned + reach) / (1.0 + reach), 0.0, 1.0); } // red light goes furthest under the skin
+  if (skinned > 0.0) { float turned = dot(geometryNormal, directLight.direction); vec3 reach = vec3(0.17, 0.09, 0.06) * skinned; irradiance = directLight.color * clamp((turned + reach) / (1.0 + reach), 0.0, 1.0); } // red light goes furthest under the skin
   if (haired > 0.0) { vec3 half_ = normalize(directLight.direction + geometryViewDir); float lit = saturate(dot(geometryNormal, directLight.direction) * 0.7 + 0.3), a = dot(along, half_) + 0.06, b = dot(along, half_) - 0.09; // two bands of light across the strands
     reflectedLight.directSpecular += haired * lit * directLight.color * (vec3(0.022) * pow(max(1.0 - a * a, 0.0), 70.0) + sheen * 0.55 * pow(max(1.0 - b * b, 0.0), 16.0)); }
 `;
 const END = `
   { vec3 dim = pow(vec3(clamp(mix(1.0, vShade, 0.35 + 0.35 * max(skinned, eyed)), 0.05, 1.0)), mix(vec3(1.0), vec3(0.75, 1.1, 1.2), skinned)); reflectedLight.indirectDiffuse *= dim; reflectedLight.indirectSpecular *= vShade; reflectedLight.directDiffuse *= mix(vec3(1.0), dim, 0.2);
     if (haired > 0.0) reflectedLight.indirectSpecular += haired * sheen * irradiance * 0.1 * pow(max(1.0 - abs(dot(along, geometryViewDir)), 0.0), 2.0);
-    if (eyed > 0.0) { reflectedLight.directSpecular *= mix(1.0, lid * lid, eyed); reflectedLight.indirectSpecular *= mix(1.0, 0.45 * lid, eyed); vec3 back = reflect(-geometryViewDir, geometryNormal); float glint = smoothstep(0.955, 0.985, dot(back, normalize(vec3(-0.42, 0.62, 0.72)))) + 0.25 * smoothstep(0.93, 0.98, dot(back, normalize(vec3(0.55, -0.35, 0.75)))); reflectedLight.indirectSpecular += eyed * window * glint * irradiance * 0.5; } } // the sky in the eyes, also where nothing else is mirrored
+    if (eyed > 0.0) { reflectedLight.directSpecular *= mix(1.0, lid * lid, eyed); reflectedLight.indirectSpecular *= mix(1.0, 0.45 * lid, eyed); vec3 back = reflect(-geometryViewDir, geometryNormal); float glint = smoothstep(0.955, 0.985, dot(back, normalize(vec3(-0.42, 0.62, 0.72)))); reflectedLight.indirectSpecular += eyed * window * glint * irradiance * 0.5; } } // the sky in the eyes, also where nothing else is mirrored
 `;
 // eye: where the eyes are and how large, { value: Vector4 }; gaze: where they look, { value: Vector2 }
 export function alive(m, { eye, gaze }, full) {
