@@ -1,7 +1,8 @@
 // The grown-up who rides the RT5: shaped by tools/sculpt-man.mjs and painted by tools/paint-man.py, with bones, seated with hands on the grips or walking.
 import * as THREE from 'three';
 import { assemble, clothes, geometryOf, pictures } from './person.js';
-import { dye, loadWardrobe, makeShape, wardrobeReady } from './wardrobe.js';
+import { alive } from './skin.js';
+import { dye, lighter, loadWardrobe, makeShape, wardrobeReady } from './wardrobe.js';
 import { LEGS, write } from './look.js';
 import { going, loadMotion, newPose } from './motion.js';
 
@@ -9,6 +10,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), url = { map: new URL('./man/m
 let shape, geometry, material, pics;
 export async function loadMan() { const p = pictures(url); shape ??= (await import('./man/shape.js')).default; await loadMotion(); pics = await p; } // awaited before the first frame, so that he is never seen half dressed
 export const manGeometry = () => geometry ??= geometryOf(shape);
+let light; const lightOne = () => light ??= lighter(manGeometry(), shape); // fewer triangles in the head and no locks of hair, for people further away
 
 // ---- posing ----
 const basis = (along, side) => { const y = along.clone().normalize(), z = side.clone().addScaledVector(y, -side.dot(y)).normalize(), x = V(0, 0, 0).crossVectors(y, z); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); };
@@ -19,17 +21,19 @@ export function reach(a, b, l0, l1, pole) {
 }
 // His trouser cuffs and the hem of his shirt lag a little behind: loose.value is how far, for the left cuff, the right one and the hem.
 // Everybody made with the usual material shares them; `apart` gives a man his own, for the other players.
-const own = () => ({ loose: { value: V(0, 0, 0) }, mood: { value: new THREE.Vector2(0, 0) }, mouth: { value: new THREE.Vector4(1, 0, 0, 0) } }), shared = own();
+const own = () => ({ loose: { value: V(0, 0, 0) }, mood: { value: new THREE.Vector2(0, 0) }, mouth: { value: new THREE.Vector4(1, 0, 0, 0) }, gaze: { value: new THREE.Vector2() }, eye: { value: new THREE.Vector4(...shape.eye) } });
+let shared;
 // The faces painted beside each other in man.webp, four in a row (tools/paint-man.py)
 export const FACES = ['smile', 'neutral', 'joyful', 'angry', 'surprised', 'sad', 'wink', 'terrified', 'disgusted', 'smug', 'exhausted', 'asleep'];
 // The face itself goes along with the picture: half of the mouth's width in mm, corners up or down, how far open, and how much more on one side (as in tools/paint-man.py)
 const MOUTHS = [[31, 9, 8], [26.5], [33, 10.5, 16], [27, -2, 10], [18, -1, 15], [25, -5], [28, 5, 0, 0.5], [26, -4, 8], [25, -3.5, 6], [28, 4, 0, -0.9], [21, -2, 8], [26, 1]];
-export function wear(face, { mood, mouth } = shared) { const i = Math.max(0, FACES.indexOf(face)), [half, curve = 0, gap = 0, skew = 0] = MOUTHS[i]; mood.value.set(i % 4 / 4, Math.floor(i / 4) / 4); mouth.value.set(half / 26.5, curve / 1000, gap / 1000, skew); }
+const GAZE = { smug: [0.26, 0], exhausted: [0, -0.12], sad: [0, -0.1] }; // where the eyes look, when not ahead
+export function wear(face, mine = shared ??= own()) { const { mood, mouth, gaze } = mine; gaze.value.set(...(GAZE[face] ?? [0, 0])); const i = Math.max(0, FACES.indexOf(face)), [half, curve = 0, gap = 0, skew = 0] = MOUTHS[i]; mood.value.set(i % 4 / 4, Math.floor(i / 4) / 4); mouth.value.set(half / 26.5, curve / 1000, gap / 1000, skew); }
 const BARE = LEGS.findIndex(l => l[0] === 'shorts'), STILL = { value: 0 }, SWAYS = { value: 1 }; // bare legs do not sway
-function hang(m, { loose, mood, mouth } = shared, bare = false) { const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? ''; m.onBeforeCompile = (s, r) => { before?.call(m, s, r); s.uniforms.uLoose = loose; s.uniforms.uMood = mood; s.uniforms.uMouth = mouth; s.uniforms.uCuff = bare ? STILL : SWAYS; s.vertexShader = 'uniform vec3 uLoose; uniform vec2 uMood; uniform vec4 uMouth; uniform float uCuff;\n' + s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+function hang(m, mine, bare = false, full = true) { const { loose, mood, mouth } = mine; alive(m, mine, full); const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? ''; m.onBeforeCompile = (s, r) => { before?.call(m, s, r); s.uniforms.uLoose = loose; s.uniforms.uMood = mood; s.uniforms.uMouth = mouth; s.uniforms.uCuff = bare ? STILL : SWAYS; s.vertexShader = 'uniform vec3 uLoose; uniform vec2 uMood; uniform vec4 uMouth; uniform float uCuff;\n' + s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
   vec3 moved = vec3(0.0); float open = 0.0;
   #ifdef USE_MAP
-    bool beard = uv.x > 0.5 && uv.x < 0.75 && uv.y > 0.75; if (beard || uv.x < 0.25 && uv.y < 0.25) { // on the face: the lips and the skin around them
+    bool beard = aPart > 11.5; if (beard || aPart < 0.5) { // on the face: the lips and the skin around them
       vec2 to = beard ? uv - vec2(0.5, 0.75) : uv, p = vec2(-0.09 + to.x * 0.72, 1.685 - to.y * 0.72); float a = abs(p.x), near = 1.0 - smoothstep(0.004, 0.034, a - 0.0159 * uMouth.x), q = min(a / 0.0265, 1.25), rest = 1.5503 - 0.0018 * pow(q, 1.8), bow = sqrt(max(0.0, 1.0 - q * q));
       float bend = uMouth.y * (pow(q, 1.8) + uMouth.w * sign(p.x) * q), d = p.y - rest; moved.x = p.x * (uMouth.x - 1.0) * near * (1.0 - smoothstep(0.008, 0.03, abs(d)));
       moved.y = d > 0.0 ? (bend + uMouth.z * 0.3 * bow) * near * (1.0 - smoothstep(0.0, 0.022, d)) : (bend - uMouth.z * 0.7 * bow) * near * (1.0 - smoothstep(0.002, 0.034, -d));
@@ -41,9 +45,10 @@ function hang(m, { loose, mood, mouth } = shared, bare = false) { const before =
   transformed += moved;
   { float y = position.y, cuff = smoothstep(0.1, 0.14, y) * (1.0 - smoothstep(0.14, 0.44, y)), hem = smoothstep(0.76, 0.82, y) * (1.0 - smoothstep(0.84, 1.0, y)) * step(abs(position.x), 0.21); transformed.z += uCuff * cuff * (position.x < 0.0 ? uLoose.x : uLoose.y) + hem * uLoose.z; }`); }; m.customProgramCacheKey = () => key + 'loose'; return m; }
 const twin = g => { const t = new THREE.BufferGeometry(); for (const n in g.attributes) t.setAttribute(n, g.attributes[n]); t.setIndex(g.index); t.boundingSphere = g.boundingSphere; t.boundingBox = g.boundingBox; return t; }; // the same points, with its own say in how many are drawn
-export function makeMan(mat, apart = false) {
-  const mine = apart ? own() : shared, { loose } = mine; mat ??= apart ? hang(clothes(pics), mine) : material ??= hang(clothes(pics)); const whole = manGeometry(), g = apart ? twin(whole) : whole;
-  const { root, mesh, bones, J } = assemble(shape, g, mat); let look = null, asked = '', worn = '', bag = shape.pack, tall = 1;
+// full: with all that shows up close
+export function makeMan(mat, apart = false, full = !apart) {
+  const mine = apart ? own() : shared ??= own(), { loose } = mine; mat ??= apart ? hang(clothes(pics), mine, false, full) : material ??= hang(clothes(pics), mine); const whole = full ? manGeometry() : lightOne(), g = apart ? twin(whole) : whole, load = whole.userData.pack;
+  const { root, mesh, bones, J } = assemble(shape, g, mat); let look = null, asked = '', worn = '', bag = load, tall = 1;
   const Q = {}, at = {}; // each bone's turn and joint, in the man's own frame
   const settle = b => { const up = shape.parents[b]; Q[b] = up ? Q[up].clone().multiply(bones[b].quaternion) : bones[b].quaternion.clone(); at[b] = up ? bones[b].position.clone().applyQuaternion(Q[up]).add(at[up]) : bones[b].position.clone(); }, aim = (b, q) => { bones[b].quaternion.copy(Q[shape.parents[b]].clone().invert().multiply(q)); settle(b); };
   const limb = (up, low, end, goal, pole, rest) => { settle(up); const a = J[low].clone().sub(J[up]), b = J[end].clone().sub(J[low]), r = reach(at[up], goal, a.length(), b.length(), pole); aim(up, from(a, rest, r.mid.clone().sub(at[up]), pole)); settle(low); aim(low, from(b, rest, r.end.clone().sub(r.mid), pole)); settle(end); };
@@ -70,8 +75,8 @@ export function makeMan(mat, apart = false) {
   }
   function dress(to, then, failed) {
     const key = to ? write(to) : ''; if (key === asked && key === worn) return then?.(); asked = key;
-    if (!to) { if (look) fit(Object.fromEntries(shape.bones.map(b => [b, new THREE.Vector3(...shape.joints[b])])), g, mat, shape.pack, 1); look = null; worn = ''; return then?.(); }
-    const on = () => { if (asked !== key) return; if (worn === key) return then?.(); const m = makeShape(to); fit(m.joints, m.geometry, dye(hang(clothes(pics), mine, to.legs === BARE), to), m.pack, m.tall); look = to; worn = key; then?.(); };
+    if (!to) { if (look) fit(Object.fromEntries(shape.bones.map(b => [b, new THREE.Vector3(...shape.joints[b])])), g, mat, load, 1); mine.eye.value.set(...shape.eye); look = null; worn = ''; return then?.(); }
+    const on = () => { if (asked !== key) return; if (worn === key) return then?.(); const m = makeShape(to, full); mine.eye.value.set(...m.eye); fit(m.joints, m.geometry, dye(hang(clothes(pics), mine, to.legs === BARE, full), to), m.pack, m.tall); look = to; worn = key; then?.(); };
     if (wardrobeReady()) on(); else loadWardrobe(shape).then(on, () => { if (asked === key) asked = worn; if (asked === worn) failed?.(); }); // no connection: he stays as he is, and the next call tries again
   }
   walk(0, 0); return { dress, get look() { return look; }, get tall() { return tall; }, wear: face => wear(face, mine), pack(on) { mesh.geometry.setDrawRange(0, on ? Infinity : bag); }, root, mesh, bones, rig, sit, walk, take, sole, joint: b => at[b] };

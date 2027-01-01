@@ -12,6 +12,7 @@ import { FLAT, makePlaza } from './plaza.js';
 import { holdRifle, kneel, makeRifle } from './rifle.js';
 import { rt5 } from './rt5.js';
 import { tipped } from './scooter.js';
+import { portrait, shade } from './sky.js';
 import { poseOf } from './kidmoves.js';
 import { kidKit, makeKid, strike } from './youngrider.js';
 
@@ -26,6 +27,8 @@ const AIMING = new Set(['wait', 'snipe', 'shoot']);
 export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 130), controls = new OrbitControls(camera, canvas), calm = matchMedia('(prefers-reduced-motion: reduce)').matches; camera.layers.enable(FLAT);
   const plaza = makePlaza(scene, few), mats = []; let kind, paint = 0, on = false, view = 'orbit', sway = !calm, move = null, clock = 0, sky = [], act = null, mood, dad, son, me, mine = false, part = null, afoot, bike, gun, glad = 0, again = false, frames = [];
+  const lightUp = () => { // sky in the skin, hair and eyes, and a rim light from behind, while the picture is made
+    const dark = night.value; shade.uRim.value.set('#dfe9ff').multiplyScalar(2.3 * (1 - dark) + 0.9 * dark); for (const q of [dad, son?.kid, afoot?.kid, me]) portrait(q?.root, sky[0], 0.7 * (sky[1] ?? 1)); };
   const place = (o, { at, turn, size = 1 }) => { o.scale.setScalar(size); o.position.set(...at); o.rotation.y = -turn; scene.add(o); return o; }, shine = v => { const l = Object.values(v.mats).filter(m => 'envMapIntensity' in m); mats.push(...l); for (const m of l) [m.envMap, m.envMapIntensity] = [sky[0] ?? null, sky[1] ?? 1]; v.root.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return v; };
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, rotateSpeed: 0.75, zoomSpeed: 0.8, maxPolarAngle: 1.53, minPolarAngle: 0.15, enablePan: false, enabled: false }); controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
   const setView = v => { view = v; api.onView?.(v); }; controls.addEventListener('start', () => { sway = false; move = null; setView('orbit'); });
@@ -35,7 +38,7 @@ export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
     const ride = son = shine(kidScooter()); place(ride.root, SON); son.kid = makeKid('ride', few ? 0.6 : 1); son.root.add(son.kid.root); son.blend = new Blend([...Object.values(son.kid.bones).slice(0, 14), son.tip]);
     gun = makeRifle(); dad.root.add(gun); const l = []; gun.traverse(o => o.material && l.push(o.material)); mats.push(...l); for (const m of l) [m.envMap, m.envMapIntensity] = [sky[0] ?? null, sky[1] ?? 1];
   }
-  const own = () => { if (me) return me; me = makeMan(undefined, true); place(me.root, ME); me.root.traverse(o => { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }); me.blend = new Blend(Object.values(me.bones)); me.dress(FIRST); return me; }; // the player's own character
+  const own = () => { if (me) return me; me = makeMan(undefined, true, true); place(me.root, ME); me.root.traverse(o => { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }); me.blend = new Blend(Object.values(me.bones)); me.dress(FIRST); return me; }; // the player's own character
   const cast = () => { dad.root.visible = !mine; son.root.visible = !mine; if (afoot) afoot.kid.root.visible = !mine && kind === 'walk'; if (me) me.root.visible = mine; };
   function standing() { if (afoot) return afoot; const kid = makeKid('stand', few ? 0.6 : 1); afoot = { kid, blend: new Blend([...Object.values(kid.bones).slice(0, 14), kid.mesh]) }; place(kid.root, { at: [SON.at[0] - 0.3, 0, SON.at[2] + 0.2], turn: SON.turn + 0.35, size: SON.size }); return afoot; }
   function scooter() { if (bike) return; setDetail(0.6); try { bike = shine(rt5()); } finally { setDetail(1); } bike.setPaint(paint); place(bike.root, RT5); }
@@ -69,7 +72,7 @@ export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
     resize() { if (!kind) return; limits(); if (part) { const [e, t] = look(view); camera.position.copy(e); controls.target.copy(t); move = null; return; } if (view in VIEWS && !controls.enabled || sway) { const [e, t] = look('orbit'); camera.position.copy(e); controls.target.copy(t); turned = 0; move = null; } },
     // Small pictures of the two for their buttons, taken from the scene itself
     portraits(list = frames) { frames = list; const dark = night.value, was = mine, eye = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.05, 130), w = canvas.width, h = canvas.height, q = Math.min(w, h); plaza.follow(world.air, fog, dark); eye.layers.enable(FLAT);
-      for (const [who, c] of list) { mine = who === 'me'; if (mine && !me) continue; animate(0); scene.updateMatrixWorld(true); const man = who !== 'son', head = (mine ? me : man ? dad : son.kid).bones.head.getWorldPosition(V(0, 0, 0)), far = (man ? 1.95 : 1.25) * Math.max(1, innerHeight / innerWidth); eye.position.copy(head).add(mine ? V(0.3, 0.12, far * 0.92) : man ? V(0.35, 0.08, far) : V(0.3, 0.05, far)); if (mine) eye.lookAt(head.x, head.y + 0.05, head.z); else eye.lookAt(head.x + (man ? 0.13 : 0.03), head.y + (man ? -0.06 : -0.03), head.z); eye.updateProjectionMatrix(); fx.render(scene, eye, { reach: 0.25, air: plaza.air }); const g = c.getContext('2d'); g.filter = dark > 0.8 ? 'brightness(1.5)' : 'none'; g.drawImage(canvas, (w - q) / 2, (h - q) / 2, q, q, 0, 0, c.width, c.height); }
+      for (const [who, c] of list) { mine = who === 'me'; if (mine && !me) continue; animate(0); scene.updateMatrixWorld(true); const man = who !== 'son', head = (mine ? me : man ? dad : son.kid).bones.head.getWorldPosition(V(0, 0, 0)), far = (man ? 1.95 : 1.25) * Math.max(1, innerHeight / innerWidth); eye.position.copy(head).add(mine ? V(0.3, 0.12, far * 0.92) : man ? V(0.35, 0.08, far) : V(0.3, 0.05, far)); if (mine) eye.lookAt(head.x, head.y + 0.05, head.z); else eye.lookAt(head.x + (man ? 0.13 : 0.03), head.y + (man ? -0.06 : -0.03), head.z); eye.updateProjectionMatrix(); lightUp(); fx.render(scene, eye, { reach: 0.18, air: plaza.air }); shade.uRim.value.set(0); const g = c.getContext('2d'); g.filter = dark > 0.8 ? 'brightness(1.5)' : 'none'; g.drawImage(canvas, (w - q) / 2, (h - q) / 2, q, q, 0, 0, c.width, c.height); }
       mine = was; cast(); },
     portrait(c, look) { own().dress(look, () => { if (!frames.some(f => f[0] === 'me')) frames.push(['me', c]); again = true; }); }, // of the player's own character, once it is dressed
     render(dt) {
@@ -78,7 +81,7 @@ export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
         move.k = Math.min(1, move.k + dt / 0.8); const k = move.k * move.k * (3 - 2 * move.k), a = new THREE.Spherical().setFromVector3(move.e0), b = new THREE.Spherical().setFromVector3(move.e1); let dth = b.theta - a.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
         controls.target.lerpVectors(move.t0, move.t1, k); camera.position.setFromSpherical(new THREE.Spherical(a.radius + (b.radius - a.radius) * k, a.phi + (b.phi - a.phi) * k, a.theta + dth * k)).add(controls.target); if (move.k === 1) move = null; waiting = 0;
       } else if (sway) { waiting += dt; const to = 0.13 * Math.sin(waiting * 0.22), o = camera.position.clone().sub(controls.target).applyAxisAngle(V(0, 1, 0), to - turned); turned = to; camera.position.copy(o.add(controls.target)); }
-      controls.update(dt); { const d = camera.position.distanceTo(controls.target); fx.render(scene, camera, { reach: 0.35, power: 0.9, air: plaza.air, back: [d + 2.5, d + 16, 0.0026, 0.1] }); }
+      controls.update(dt); { const d = camera.position.distanceTo(controls.target); lightUp(); fx.render(scene, camera, { reach: Math.min(0.35, Math.max(0.09, d * 0.1)), power: 0.9, /* close up, the creases of a face; further off, where feet meet the ground */ air: plaza.air, back: [d + 2.5, d + 16, 0.0026, 0.1] }); shade.uRim.value.set(0); }
     },
   };
   return api;
