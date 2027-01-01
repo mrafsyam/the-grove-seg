@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { lit, night, townMaterial } from './build.js';
 import { windowsOf } from './windows.js';
 import { loadScans } from './surfaces.js';
-import { groundNoise, time } from './noise.js';
+import { groundNoise, paved, time } from './noise.js';
 import { litAt, lookAt, sunAt } from './day.js';
 import SKIES from './skies.json' with { type: 'json' };
 import { SKY, hazeOf, paintSky, skyLight, skyMirror, shade, shineOf, skyUniforms, turned } from './sky.js';
@@ -63,11 +63,12 @@ export function buildWorld(scene, W, roadIndex, opts) {
   ground(scene, quad([-B, -B], [B, -B], [B, B], [-B, B]), '#6f9a4a', 'grass');
   ground(scene, W.areas.forest.flatMap(fill), '#4f7a38', 'grass'); ground(scene, W.areas.orchard.flatMap(fill), '#62883c', 'grass');
   ground(scene, W.areas.bare.flatMap(fill), '#c2a177', 'dirt');
-  ground(scene, W.areas.park.flatMap(fill), '#82b454', 'grass'); ground(scene, W.areas.shop.flatMap(fill), '#a9a59c', 'slab');
+  ground(scene, W.areas.park.flatMap(fill), '#82b454', 'grass'); ground(scene, W.areas.shop.flatMap(fill), '#a9a59c', 'paved');
   ground(scene, W.areas.water.flatMap(p => [...ribbon(p, 2.2)]), '#a99a70', 'dirt');
   const water = ground(scene, W.areas.water.flatMap(fill), '#4f93a8', 'water');
   const of = (...k) => W.roads.filter(r => k.includes(r.k)), caps = (r, e) => [...ribbon(r.p, r.w / 2 + e), ...disc(r.p[0], r.w / 2 + e), ...disc(r.p.at(-1), r.w / 2 + e)];
-  ground(scene, of('street').flatMap(r => caps(r, 1.7)), '#b9b4a8', 'slab'); ground(scene, of('primary', 'main').flatMap(r => caps(r, 1.1)), '#a8a294', 'slab');
+  { const n = {}; for (const [, , , h] of W.houses) { const k = Math.round((h % (Math.PI / 2) + Math.PI / 2) % (Math.PI / 2) * 50) / 50; n[k] = (n[k] ?? 0) + 1; } paved.value = +Object.keys(n).sort((a, b) => n[b] - n[a])[0]; }
+  ground(scene, of('street').flatMap(r => caps(r, 1.7)), '#b9b4a8', 'paved'); ground(scene, of('primary', 'main').flatMap(r => caps(r, 1.1)), '#a8a294', 'paved');
   ground(scene, of('track').flatMap(r => caps(r, 0)), '#a5885c', 'dirt'); ground(scene, of('lane').filter(r => r.b).flatMap(r => ribbon(r.p, 3)), '#a5a298', 'slab'); ground(scene, of('lane').flatMap(r => caps(r, 0)), '#85868a', 'tar');
   ground(scene, of('street').flatMap(r => caps(r, 0)), '#66696e', 'tar'); ground(scene, of('main').flatMap(r => caps(r, 0)), '#5b5e64', 'tar'); ground(scene, of('primary').flatMap(r => caps(r, 0)), '#54575d', 'tar');
   const paint = [];

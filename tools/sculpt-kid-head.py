@@ -7,7 +7,7 @@
 import base64,io,json,multiprocessing,os,struct,sys
 import numpy as np
 from PIL import Image,ImageDraw
-from scipy.interpolate import RBFInterpolator
+from scipy.interpolate import PchipInterpolator,RBFInterpolator
 from scipy.ndimage import gaussian_filter as G,map_coordinates as MC
 from scipy.spatial import ConvexHull,Delaunay,cKDTree
 def glb(path):
@@ -64,51 +64,60 @@ def egg(c,r):
     return f
 def soft(a,b,k):
     h=np.maximum(k-abs(a-b),0)/k;return np.minimum(a,b)-h*h*k*.25
-SKULL=dict(c=(0,.8885,-.0005),r=(.0692,.0708,.0825))
-parts=[egg(SKULL['c'],SKULL['r']),egg((0,.848,.028),(.0615,.061,.062)),egg((.0285,.8290,.0415),(.0320,.030,.0365)),egg((-.0285,.8290,.0415),(.0320,.030,.0365)),egg((0,.7965,.0525),(.0220,.0192,.0240)),egg((.0130,.8070,.0410),(.0220,.0232,.031)),egg((-.0130,.8070,.0410),(.0220,.0232,.031))]
+# ---- the child's head, from rounded shapes: how wide and how deep the face is at every height (y, half the width, depth in front) ----
+FACE=np.array([(.7700,.0060,.0440),(.7722,.0165,.0560),(.7765,.0262,.0655),(.7840,.0362,.0722),(.7950,.0446,.0762),(.8060,.0502,.0782),(.8200,.0547,.0792),(.8380,.0577,.0793),(.8560,.0597,.0798),(.8750,.0616,.0822),(.8930,.0630,.0846),(.9080,.0627,.0846),(.9220,.0598,.0812),(.9360,.0530,.0738),(.9500,.0390,.0580),(.9600,.0100,.0200)])
+WIDE,DEEP=[PchipInterpolator(FACE[:,0],FACE[:,k]) for k in(1,2)]
+skull=egg((0,.8885,-.0005),(.0692,.0708,.0825));throat=egg((0,.8470,.0200),(.0560,.0560,.0560))
+def face(p):
+    x,y,z=abs(p[...,0]),p[...,1],p[...,2];h=y-.34*(.056-z).clip(0,.07);w=WIDE(h.clip(.77,.96));d=DEEP(h.clip(.77,.96));n=2.25;k=((x/w)**n+(abs(z)/np.where(z>0,d,.055))**n)**(1/n);return np.maximum((k-1)*np.minimum(w,d)*.85,np.maximum(.7700-h,h-.9600)*.8)
+def rod(a,b,ra,rb):
+    a=np.array(a);b=np.array(b);v=b-a
+    def f(p):
+        t=(((p-a)@v)/(v@v)).clip(0,1);return np.linalg.norm(p-a-t[...,None]*v,axis=-1)-(ra+(rb-ra)*t)
+    return f
+both=lambda f:lambda p:f(p*np.where(p[...,:1]<0,-1,1)*[1,0,0]+p*[0,1,1])
+NOSE=[(rod((0,.8585,.0745),(0,.8350,.0830),.0058,.0066),.012),(egg((0,.8296,.0850),(.0088,.0076,.0082)),.008),(both(egg((.0104,.8268,.0806),(.0060,.0054,.0068))),.0055),(egg((0,.8035,.0730),(.0255,.0165,.0125)),.014),(egg((0,.7835,.0655),(.0165,.0115,.0110)),.016)]
 def sdf(p):
-    d=parts[0](p)
-    for f in parts[1:]:d=soft(d,f(p),.024)
+    d=soft(soft(skull(p),throat(p),.022),face(p),.016)
+    for f,k in NOSE:d=soft(d,f(p),k)
     return d
 def dirs(qx,qy):
     th=np.hypot(qx,qy);s=np.sinc(th/np.pi);return np.stack([qx*s,qy*s,np.cos(th)],-1)
-def march(d):
-    r=np.full(d.shape[:-1],.02)
-    for _ in range(60):r=r-sdf(C+d*r[...,None])*.9
-    return r
+def march(d): # the head is round enough that every ray from its middle leaves it once
+    a=np.full(d.shape[:-1],.03);b=np.full(d.shape[:-1],.125)
+    for _ in range(17):m=(a+b)/2;o=sdf(C+d*m[...,None])>0;a=np.where(o,a,m);b=np.where(o,m,b)
+    return (a+b)/2
 def g(x,s):return np.exp(-(x/s)**2)
 # ---- the face, seen as distance from the middle of the head in every direction ----
 a,m,MODEL=front();x=(np.arange(S)/S*2-1)*SPAN;QX,QY=np.meshgrid(x,-x);D=dirs(QX,QY);Rs=march(D);Rg=a[...,0].copy();Rg[~m]=Rs[~m];
 mir=np.roll(Rg[:,::-1],1,1);Rg=(Rg+mir)/2
 Ps=C+D*Rs[...,None];X,Y=np.abs(Ps[...,0]),Ps[...,1]
-low=G(Rg,7);fine=G(Rg,2.6);near=g(X,.022)*ease(.79,.80,Y)*ease(.842,.834,Y);Rg=low+(fine-low)*near.clip(0,1)
-w=ease(.058,.030,X)*ease(.783,.797,Y)*ease(.925,.890,Y)
-R0=Rs+(Rg-Rs)*w
-MW=.0170
-def mouthline(x):return .8019+.0004*(x/MW)**2-.0004*ease(.55,1.05,abs(x)/MW)-.0006*g(x,.0045)
+near=g(X,.021)*ease(.785,.795,Y)*ease(.842,.832,Y)
+R0=Rs+.55*(G(Rg,2.2)-G(Rg,7))*near*(Ps[...,2]>.05) # the small forms of nose and lips come from the model
+MW=.0185
+def mouthline(x):return .8019+.0008*(x/MW)**2-.0006*g(x,.0050)
 def sculptR(p): # finishing touches, in metres along the ray, at points p
     X=np.abs(p[...,0]);x=p[...,0];y=p[...,1];f=ease(.03,.055,p[...,2]);u=(X/MW/1.1).clip(0,1);full=(1-u**2)**1.1;dy=y-mouthline(x)
     o=0*x
-    o=o+.0017*g(dy-.0034,.0031)*full*(1-.28*g(X,.0022)) # upper lip
-    o=o+.0019*g(dy+.0044,.0036)*full # lower lip
-    o=o-.0012*g(dy,.0012)*(1-ease(.95,1.12,X/MW)) # the line between them
-    o=o-.0011*g(X-MW-.001,.0042)*g(dy,.0042) # dimples at the corners
-    o=o-.0005*g(X,.0024)*g(y-.8150,.0040)+.0006*g(np.hypot(X,y-.8195),.0042) # the groove under the nose
-    o=o-.0006*g(X,.010)*g(y-.7893,.0030)
-    o=o+.0016*g(np.hypot((X-.033)/1.15,y-.826),.014) # cheeks
-    o=o+.0012*g(np.hypot(X,y-.7825),.010)
-    o=o+.0015*g(np.hypot(X-.0132,(y-.8272)),.0046) # wings of the nose
-    o=o+.0012*g(np.hypot(X/1.15,(y-.8308)),.0070)
-    o=o-.0013*g(np.hypot((X-.0062)/1.3,(y-.8238)/.72),.0024)+.0016*g(np.hypot((X-.0125)/.9,(y-.8590)/1.5),.0070)-.0036*g(y-.8705,.0085)*g(X-.0165,.0125)+.0012*g(np.hypot((X-.0205)/1.7,(y-.8672)/.9),.0075) # nostrils
+    o=o+.0016*g(dy-.0032,.0031)*full*(1-.25*g(X,.0024)) # upper lip
+    o=o+.0022*g(dy+.0043,.0038)*full # lower lip
+    o=o-.0013*g(dy,.0013)*(1-ease(.95,1.15,X/MW)) # the line between them
+    o=o-.0009*g(X-MW-.0012,.0046)*g(dy,.0050) # the corners are tucked in
+    o=o-.0007*g(X,.0026)*g(y-.8135,.0042) # the groove under the nose
+    o=o-.0010*g(X/1.5,.010)*g(y-.7895,.0042) # below the lower lip
+    o=o+.0018*g(np.hypot((X-.0340)/1.2,y-.8235),.0150) # cheeks
+    o=o-.0036*g(np.hypot((X-.0268)/1.6,y-.8580),.0098) # the eyes lie in hollows
+    o=o+.0010*g(np.hypot((X-.0300)/2.2,y-.8765),.0070) # brows
+    o=o-.0014*g(np.hypot((X-.0070)/1.35,(y-.8222)/.62),.0026) # nostrils
     return o*f
 R0=R0+sculptR(C+D*R0[...,None])
 def Rq(qx,qy):
     th=np.hypot(qx,qy);inn=th<SPAN*.97;out=march(dirs(qx,qy));c=(qx/SPAN+1)*S/2;r=(1-qy/SPAN)*S/2;v=MC(R0,[r,c],order=1,mode='nearest');return np.where(inn,v,out)
 # ---- eyes ----
-E=np.array([.0283,.8563,.0580]);ER=.0150
-EW,HI,LO=.0124,.0069,.0054 # half the width of the open eye, and how far it opens up and down; src/kidface.js reads them from head.js
+E=np.array([.0283,.8563,.0570]);ER=.0150
+EW,HI,LO=.0126,.0071,.0060 # half the width of the open eye, and how far it opens up and down; src/kidface.js reads them from head.js
 def lidcurve(u): # u -1 at the nose to 1 outside: height of the upper and the lower edge of the opening
-    c=np.sqrt((1-u*u).clip(0,1));base=.0012*(u+.15)*.9;return base+HI*c**1.05*(1-.10*u),base-LO*c**1.2*(1+.14*u)
+    c=np.sqrt((1-u*u).clip(0,1));base=.0006*(u+.1);return base+HI*c**1.05*(1-.10*u),base-LO*c**1.2*(1+.14*u)
 def eyes(p):
     """settles the skin round the eyes onto the eyeballs"""
     s=np.where(p[...,0]<0,-1,1);dx=p[...,0]*s-E[0];dy=p[...,1]-E[1];e=np.hypot(dx/(EW+.0008),(dy-.0006)/np.where(dy>.0006,HI,LO+.0006));rl=ER+.0011
@@ -131,7 +140,7 @@ def unuv(u):
     d=u-.5;r=np.hypot(d[...,0],d[...,1]);th=-np.log((1-r/.985/.5*(1-np.exp(-K*np.pi))).clip(1e-3,1))/K;k=np.where(r>1e-6,th/np.maximum(r,1e-6),0);return d*k[...,None],th
 def spacing(p):
     x=np.abs(p[...,0]);y=p[...,1];z=p[...,2];e=np.hypot((x-E[0])/1.2,y-E[1]);mo=np.hypot((x-np.minimum(x,MW)),(y-.802));no=np.hypot(x/1.2,y-.827)
-    s=np.minimum.reduce([.0011+.13*np.maximum(e-.0125,0),.0010+.16*np.maximum(mo-.002,0),.0014+.12*np.maximum(no-.008,0)]);s=np.minimum(s,.0042);return np.where(z<.02,np.minimum(.0042+.09*(.02-z),.011),s)
+    s=np.minimum.reduce([.0011+.13*np.maximum(e-.0125,0),.0008+.12*np.maximum(mo-.004,0),.0011+.10*np.maximum(no-.010,0)]);s=np.minimum(s,.0042);return np.where(z<.02,np.minimum(.0042+.09*(.02-z),.011),s)
 def build():
     n=34;V=[];tag=[] # loops first
     t=np.linspace(-1,1,n+1);u=np.sin(t*np.pi/2)*1.;hi,lo=lidcurve(u);dx=u*EW
@@ -144,29 +153,25 @@ def build():
     N=260000;th=np.arccos(1-rng.random(N)*(1-np.cos(2.72)));ph=rng.random(N)*2*np.pi-np.pi;half=abs(ph)<=np.pi/2;th,ph=th[half],ph[half];k=rng.random(len(th))
     extra=rng.random((200000,2))*[.05,.095]+[0,.775];ez=np.full(len(extra),.075);qe=toq(np.column_stack([extra,ez]));q=np.vstack([qe,np.column_stack([th*np.cos(ph),th*np.sin(ph)])]);q=q[q[:,0]>=0]
     ym=np.linspace(-2.72,2.72,2600);qm=np.column_stack([ym*0,ym])
-    pm=surf(qm[:,0],qm[:,1]);p=surf(q[:,0],q[:,1]);chosen=[];cq=[];grid={};h=.0042
-    def key(v):return tuple((v//h).astype(int))
-    def near(v,s):
-        r=int(np.ceil(s/h));k=key(v)
-        for i in range(-r,r+1):
-            for j in range(-r,r+1):
-                for l in range(-r,r+1):
-                    for o in grid.get((k[0]+i,k[1]+j,k[2]+l),()):
-                        if ((o-v)**2).sum()<s*s:return True
-        return False
-    for v in fixed:grid.setdefault(key(v),[]).append(v)
-    ein=lambda v:abs(abs(v[0])-E[0])<EW and (lambda c:c[1]-.0002<v[1]-E[1]<c[0]+.0002)(lidcurve(np.array((abs(v[0])-E[0])/EW)))
+    pm=surf(qm[:,0],qm[:,1]);p=surf(q[:,0],q[:,1]);chosen=[];cq=[]
+    def ein(v):
+        hi,lo=lidcurve((abs(v[:,0])-E[0])/EW);h=v[:,1]-E[1];return (abs(abs(v[:,0])-E[0])<EW)&(lo-.0002<h)&(h<hi+.0002)
+    done=cKDTree(fixed)
     for arr,qq,mid in((pm,qm,1),(p,q,0)):
-        sp=spacing(arr)
-        for v,qv,s in zip(arr,qq,sp):
-            if not mid and v[0]<s*.45:continue
-            if ein(v) or near(v,s) or (v[2]>.05 and abs(v[0])<MW and abs(v[1]-mouthline(v[0]))<.0017):continue
-            grid.setdefault(key(v),[]).append(v);chosen.append(v);cq.append(qv)
-            if not mid:chosen.append(v*[-1,1,1]);cq.append(qv*[-1,1])
+        sp=spacing(arr);free=(done.query(arr)[0]>=sp)&~ein(arr)&~((arr[:,2]>.05)&(abs(arr[:,0])<MW)&(abs(arr[:,1]-mouthline(arr[:,0]))<.0017))
+        if not mid:free&=arr[:,0]>=sp*.45
+        arr,qq,sp=arr[free],qq[free],sp[free];tree=cKDTree(arr);left=np.ones(len(arr),bool);new=[]
+        for i in range(len(arr)): # each point taken clears the room round it
+            if not left[i]:continue
+            o=np.array(tree.query_ball_point(arr[i],sp[i]*1.5));left[o[np.linalg.norm(arr[o]-arr[i],axis=1)<sp[o]]]=False;new.append(i)
+        for i in new:
+            chosen.append(arr[i]);cq.append(qq[i])
+            if not mid:chosen.append(arr[i]*[-1,1,1]);cq.append(qq[i]*[-1,1])
+        done=cKDTree(np.vstack([fixed,arr[new]]))
     V=np.vstack([fixed,chosen]);Q=np.vstack([Q,cq]);tri=Delaunay(Q).simplices
     d=(Q[tri[:,1]]-Q[tri[:,0]]);e=(Q[tri[:,2]]-Q[tri[:,0]]);fl=d[:,0]*e[:,1]-d[:,1]*e[:,0]<0;tri[fl]=tri[fl][:,::-1]
     eyeTri=((tri<st[1]).all(1))|((tri>=st[1])&(tri<st[2])).all(1);mTri=((tri>=st[2])&(tri<st[4])).all(1)
-    c=Q[tri].mean(1);cp=V[tri].mean(1);inE=np.array([ein(v) for v in cp]);tri=tri[~((eyeTri&inE)|mTri)]
+    c=Q[tri].mean(1);cp=V[tri].mean(1);inE=ein(cp);tri=tri[~((eyeTri&inE)|mTri)]
     return V,Q,tri,st,n,nm
 T=1024
 def rows():

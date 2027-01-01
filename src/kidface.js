@@ -25,8 +25,8 @@ const JAW = [0, 0.838, 0.03], TONGUE = [0, 0.7945, -0.028];
 export const faceJoints = drop => [[-EYE.x, EY, EZ], [EYE.x, EY, EZ], JAW, TONGUE, [0, EY, EZ]].map(([x, y, z]) => [x, y - drop, z]);
 
 // ---- the skin ----
-const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), g = (v, s) => Math.exp(-((v / s) ** 2)), lids = u => { const c = Math.sqrt(Math.max(0, 1 - u * u)), base = 0.0012 * (u + 0.15) * 0.9; return [base + HI * c ** 1.05 * (1 - 0.1 * u), base - LO * c ** 1.2 * (1 + 0.14 * u)]; }; // the edges of the open eye, as in the tool
-const mouthLine = x => LINE + 0.0004 * (x / MW) ** 2 - 0.0004 * ease(0.55, 1.05, Math.abs(x) / MW) - 0.0006 * g(x, 0.0045);
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), g = (v, s) => Math.exp(-((v / s) ** 2)), lids = u => { const c = Math.sqrt(Math.max(0, 1 - u * u)), base = 0.0006 * (u + 0.1); return [base + HI * c ** 1.05 * (1 - 0.1 * u), base - LO * c ** 1.2 * (1 + 0.14 * u)]; }; // the edges of the open eye, as in the tool
+const mouthLine = x => LINE + 0.0008 * (x / MW) ** 2 - 0.0006 * g(x, 0.005);
 let raw; const decode = () => raw ??= (() => { const at = (k, T) => new T(bytes(HEAD[k]).buffer), p = at('p', Int16Array), P = new Float32Array(p.length); for (let i = 0; i < p.length; i += 3) { P[i] = p[i] / 250000; P[i + 1] = p[i + 1] / 250000 + 0.85; P[i + 2] = p[i + 2] / 250000 + 0.034; } return { P, uv: new THREE.BufferAttribute(at('uv', Uint16Array), 2, true), c: bytes(HEAD.c), from: at('from_', Uint16Array), much: bytes(HEAD.much), I: at('i', Uint16Array) }; })();
 function moved(L) { // where every point of the head goes for a look
   const { P, from, much } = decode(), out = P.slice(), { jaw = 0, wide = 0, up = 0, round = 0, lift = 0, drop = 0, press = 0, pout = 0, cheek = 0, wrinkle = 0, inner = 0, outer = 0, knit = 0, open = 1, under = 0 } = L, [, , a, b, end] = HEAD.loops, own = HEAD.own, n = HEAD.lid;
