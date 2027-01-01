@@ -78,7 +78,7 @@ export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
         move.k = Math.min(1, move.k + dt / 0.8); const k = move.k * move.k * (3 - 2 * move.k), a = new THREE.Spherical().setFromVector3(move.e0), b = new THREE.Spherical().setFromVector3(move.e1); let dth = b.theta - a.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
         controls.target.lerpVectors(move.t0, move.t1, k); camera.position.setFromSpherical(new THREE.Spherical(a.radius + (b.radius - a.radius) * k, a.phi + (b.phi - a.phi) * k, a.theta + dth * k)).add(controls.target); if (move.k === 1) move = null; waiting = 0;
       } else if (sway) { waiting += dt; const to = 0.13 * Math.sin(waiting * 0.22), o = camera.position.clone().sub(controls.target).applyAxisAngle(V(0, 1, 0), to - turned); turned = to; camera.position.copy(o.add(controls.target)); }
-      controls.update(dt); fx.render(scene, camera, { reach: 0.35, power: 0.9, air: plaza.air });
+      controls.update(dt); { const d = camera.position.distanceTo(controls.target); fx.render(scene, camera, { reach: 0.35, power: 0.9, air: plaza.air, back: [d + 2.5, d + 16, 0.0026, 0.1] }); }
     },
   };
   return api;
