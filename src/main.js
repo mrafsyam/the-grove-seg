@@ -77,17 +77,19 @@ const settle = t => { for (let i = 0; i < 4; i++) { solids.resolve(t, SPECS.walk
 function leave(k, p) { parked = { kind: k, x: p.x, z: p.z, y: p.y, h: p.h, climb: p.climb, tilt: p.tilt }; build(k).pose({ ...newRide(p.x, p.z, p.h), y: p.y, climb: p.climb, tilt: p.tilt }, 0.5); }
 const carHere = () => { const c = homes.inside ? null : cars.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z)); return c && world.carpark.body(c.kind) ? c : null; }; // not before its shape has arrived
 const tooYoung = () => who !== 'adult', gap = b => { const [u, v] = toLocal(s.x, s.z, b); return Math.hypot(Math.max(0, Math.abs(u) - b.w / 2), Math.max(0, Math.abs(v) - b.d / 2)); };
-const bikeHere = () => { const b = bikeBy(), c = b && tooYoung() && carHere(); return c && gap(c) < gap(b) ? null : b; }; // a child is stopped only at a bike nearer than a car it can get in
+const bikeHere = () => { const b = bikeBy(), c = b && tooYoung() && carHere(); return c && gap(c) < gap(b) ? null : b; }; // beside both, a child is told about the nearer one
 const bikeBy = () => homes.inside ? null : motos.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z));
 function leaveBike() { motos.leave(s); garage.refresh(); }
 function leaveCar() { const c = cars.leave(s); if (c) world.carpark.put(c.i, s); return c; }
+const refuse = what => { sound.tone([330, 247], 0.14, 'square', 0.05); toast(`You're too young to ${what}!`, 3000, true); };
 function hop() { // off the scooter, or back on
   if (held) return toast('Put the cat down first', 1400);
   if (kind === 'car') { if (!slowEnough(s)) return toast('Stop first', 900); stand(); const c = leaveCar(), t = stepOff(s, 'car', settle); kind = 'walk'; s = t; stand(); if (!c) return; }
   else if (kind === 'bike') { if (!slowEnough(s)) return toast('Stop first', 900); stand(); leaveBike(); const t = stepOff(s, 'bike', settle); kind = 'walk'; s = t; stand(); }
   else if (kind !== 'walk') { if (!slowEnough(s)) return toast('Stop first', 900); const k = kind, t = stepOff(s, k, settle); leave(k, s); kind = 'walk'; who = PERSON[k]; s = t; stand(); }
-  else if (!canMount(s, parked) && bikeHere() && tooYoung()) { sound.tone([330, 247], 0.14, 'square', 0.05); return toast("You're too young to ride a motorbike!", 3000, true); }
+  else if (!canMount(s, parked) && bikeHere() && tooYoung()) return refuse('ride a motorbike');
   else if (!canMount(s, parked) && bikeHere()) { const b = motos.take(bikeHere()); garage.refresh(); kind = 'bike'; build('bike').set(bikeWord(b.i)); s = Object.assign(newRide(b.x, b.z, b.h), { y: s.y }); camH = b.h; view.yaw = view.pitch = 0; stand(); sound.start(); toast(b.name, 1600); hint('bike', touch ? 'Hold Go. Slide your left thumb to steer. Tap Get off when you have parked.' : 'W to go, S to brake, A and D to steer. F to get off.'); }
+  else if (!homes.inside && !canMount(s, parked) && carHere() && tooYoung()) return refuse('drive a car');
   else if (!homes.inside && !canMount(s, parked) && carHere()) { const c = cars.take(carHere()); world.carpark.take(c.i); kind = 'car'; build('car').set(c.kind); s = newRide(c.x, c.z, c.h); s.long = c.d; camH = c.h; view.yaw = view.pitch = 0; stand(); sound.start(); hint('car', touch ? 'Hold Go to drive, Brake to stop and reverse. Tap Get out when you have parked.' : 'W to drive, S to brake and reverse, A and D to steer. F to get out.'); }
   else { if (homes.inside || !canMount(s, parked)) return; const p = parked; kind = p.kind; parked = null; s = Object.assign(newRide(p.x, p.z, p.h), { y: p.y, climb: p.climb, tilt: p.tilt }); }
   useBike(); sound.thud(0.8); if (kind === 'walk') hintWalk();
