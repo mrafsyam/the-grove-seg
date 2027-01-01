@@ -95,20 +95,6 @@ export function townSolids(W) {
     [...W.trees.map(([t, x, z, s]) => ({ x, z, r: (t === 1 ? 0.4 : 0.22) * s })), ...W.lamps.map(([x, z]) => ({ x, z, r: 0.1 })), ...W.items.flatMap(([kind, x, z]) => kind === 'stop' ? [{ x, z, r: 0.06 }] : kind === 'marker' ? [{ x, z, r: 0.14 }] : []), ...props.posts, ...W.garden.posts.map(([x, z, r]) => ({ x, z, r })), { x: W.court.x + forward(W.court.h)[0] * HOOP, z: W.court.z + forward(W.court.h)[1] * HOOP, r: 0.25 }], W.areas.water); all.houses = houses; all.cars = cars; return all; // in the order of W.houses
 }
 
-// Evenly spaced checkpoints along the route; the last one is the finish.
-export function checkpoints(route, gap = 220) {
-  const total = route.reduce((s, p, i) => i ? s + Math.hypot(p[0] - route[i - 1][0], p[1] - route[i - 1][1]) : 0, 0);
-  const n = Math.round(total / gap), out = [];
-  let run = 0, next = total / n;
-  for (let i = 1; i < route.length; i++) {
-    const [ax, az] = route[i - 1], [bx, bz] = route[i], len = Math.hypot(bx - ax, bz - az);
-    while (out.length < n - 1 && next <= run + len) { const t = (next - run) / len; out.push([ax + (bx - ax) * t, az + (bz - az) * t]); next += total / n; }
-    run += len;
-  }
-  out.push(route.at(-1));
-  return { points: out, total };
-}
-
 // Inside a zone you can ride anywhere. Elsewhere you can use the verge, and beyond that you are eased back.
 export const zonesOf = W => [W.outline, W.mercanto.outline];
 export function keepToRoads(s, open, zones = [], verge = 5) {

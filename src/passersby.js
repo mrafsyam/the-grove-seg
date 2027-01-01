@@ -21,8 +21,12 @@ export class Streets { // points along every street, joined to their neighbours
 export function beside(from, at, side, inn = 0) { const [rx, rz] = right(headingOf(at.x - from.x, at.z - from.z)), o = Math.max(0, at.w / 2 + 0.7 - inn) * side; return { x: at.x + rx * o, z: at.z + rz * o }; }
 // Puts her on a street between lo and hi metres from you, out of your sight unless you are only just setting off.
 export function joinStreet(n, streets, you, facing, lo, hi, start = false, rand = Math.random) {
-  const [fx, fz] = forward(facing), fit = streets.nodes.filter(q => { const x = q.x - you.x, z = q.z - you.z, d = Math.hypot(x, z), ahead = (x * fx + z * fz) / d; return d > lo && d < hi && (start || ahead < 0.1); }); if (!fit.length && !start) return n;
+  const [fx, fz] = forward(facing), fit = streets.nodes.filter(q => { const x = q.x - you.x, z = q.z - you.z, d = Math.hypot(x, z), ahead = (x * fx + z * fz) / d; return d > lo && d < hi && (start || ahead < 0.1 && !streets.seen?.(q.x, q.z)); }); if (!fit.length && !start) return n;
   const at = (fit.length ? fit : streets.nodes)[Math.floor(rand() * (fit.length || streets.nodes.length))], from = at.to[Math.floor(rand() * at.to.length)], p = beside(from, at, n.side ?? 1); return Object.assign(n, p, { from, at, inn: 0, h: headingOf(at.x - from.x, at.z - from.z), v: 0, y: 0, look: 0, stuck: 0, side: n.side ?? 1 });
+}
+// The two with a post: the guard at the gate, and the sweeper along the way in
+export function postOf(name, W, ground) {
+  const { start, grove: G } = W, [fx, fz] = forward(start.h), [rx, rz] = right(start.h); return name === 'guard' ? postNear(G.x + rx * 3.5 - fx * 5, G.z + rz * 3.5 - fz * 5, start.h + Math.PI, ground) : postNear(start.x + fx * 17 + rx * 7, start.z + fz * 17 + rz * 7, start.h + Math.PI * 1.25, ground);
 }
 // Somebody with a post, such as the guard: stands there, watches you go by, and steps back to it after making room.
 export function keepPost(n, you, dt, ground, indoors = false) {

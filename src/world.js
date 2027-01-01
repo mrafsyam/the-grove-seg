@@ -138,10 +138,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
     ground(scene, ribbon(P, 1.05), '#aaa391', 'slab'); ground(scene, ribbon(P, 0.92), '#d3ccba', 'slab');
     ground(scene, [[0, 7], [16, 27], [38, 50], [58, 66], [74, 81]].flatMap(([a, b]) => ribbon(P.slice(a, b), 0.17)), '#d8c07a', 'slab');
   }
-  // Timed-ride arrows painted on the left half of the road
-  const arrows = [];
-  for (const [x, z, h] of along(W.route, 16)) { const n = roadIndex.nearest(x, z, 10), off = n && !n.road.o ? -n.road.w / 4 : 0, [fx, fz] = forward(h), [rx, rz] = right(h), c = (u, v) => [x + rx * (u + off) + fx * v, z + rz * (u + off) + fz * v]; arrows.push(c(0, 1.7), c(0.95, 0.2), c(0.95, -0.7), c(0, 1.7), c(0.95, -0.7), c(0, 0.75), c(0, 1.7), c(0, 0.75), c(-0.95, -0.7), c(0, 1.7), c(-0.95, -0.7), c(-0.95, 0.2)); }
-  const guide = ground(scene, arrows, '#ffd23f', 'paint', { emissive: '#c99a10', emissiveIntensity: 0.5 }); guide.visible = false;
+
 
   // ---- everything that stands up, in 250 m cells so far ones can be skipped ----
   const mat = townMaterial(THREE.MeshStandardMaterial, {}, 'wall'), leafMat = townMaterial(THREE.MeshStandardMaterial, {}, 'leaf'), CELL = 120, cells = new Map();
@@ -257,7 +254,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
   const blend = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 'string' ? new THREE.Color(a).lerp(new THREE.Color(b), k) : Array.isArray(a) ? a.map((v, i) => blend(v, b[i], k)) : Object.fromEntries(Object.keys(a).map(n => [n, blend(a[n], b[n], k)]));
   { const tops = PLANT.map(v => crownTops(streetTree(v, false), [[0, 0]])[0]?.[1] ?? 0); for (const [i, t] of streetTrees.list.entries()) { const [, x, z, s] = W.trees.filter(t => t[0] === 3)[i]; if (tops[t.kind]) haunts.push({ kind: 'tree', x, y: hill.at(x, z) + tops[t.kind] * s - 0.02, z }); if (tops[t.kind] && toEdge(x, z, W.mound.p) > -8) perches.push([x, hill.at(x, z) + tops[t.kind] * s - 0.01, z]); } }
   return {
-    guide, hill, perches, haunts, cells, scatter, streetTrees, parkTrees, particles, air, homes: indoors, carpark,
+    hill, perches, haunts, cells, scatter, streetTrees, parkTrees, particles, air, homes: indoors, carpark,
     lights: bulbs, get shaky() { return shaky; },
     setTime(hour, day = 0) { // cheap enough to call many times a second: the photographs are only mixed again when it shows
       const { a, b, k } = lookAt(hour), T = blend(TIMES[a], TIMES[b], k), haze = blend(hazeOf(a), hazeOf(b), k), { az, el } = sunAt(hour), A = blend(AIR[a], AIR[b], k), power = T.shade; T.dark = T.night > 0.8;

@@ -2,10 +2,17 @@
   "name": "the-grove-server",
   "version": "1.0.0",
   "private": true,
-  "description": "Lets players of The Grove see each other. It keeps everything in memory and stores nothing.",
+  "description": "Runs the one world of The Grove that all players share.",
   "type": "module",
   "main": "server.mjs",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.mjs" },
-  "dependencies": { "ws": "^8.23.4" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  }
 }

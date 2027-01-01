@@ -26,7 +26,7 @@ export function makeMates($, online, others, game) {
     isIt: p => tag?.it === p.id, label: p => `${tag?.it === p.id ? '"It": ' : ''}${p.name}${left(p) ? `, stunned ${Math.ceil(left(p))}` : guard(p) ? `, protected ${Math.ceil(guard(p))}` : ''}`,
     // whom you can shoot: shots go through whoever is protected
     targets: () => others.shown.filter(q => !guard(q.p)).map(q => ({ n: q.n, tall: q.tall, label: q.p.name, name: '', wild: true, mate: q.p, shown: () => !!q.p.model?.root.visible })),
-    shot(from, end, t) { online.shot([from.x, from.y, from.z], [end.x, end.y, end.z], t?.mate?.id); }, wave() { online.wave(); },
+    shot(from, end, t, npc) { online.shot([from.x, from.y, from.z], [end.x, end.y, end.z], t?.mate?.id, npc); }, wave() { online.wave(); },
     // Before the others are drawn
     step(playing) {
       const s = game.you, { asleep } = game.blaster; s.stun = left(me); if (s.stun) asleep.set(s, { n: s, tall: game.tall, wild: true }); for (const p of online.people.values()) { p.zap = left(p); if (p.at) { p.at.stun = p.zap; if (p.zap && p.model) asleep.set(p.at, { n: p.at, tall: 1.6, wild: true, shown: () => !!p.model?.root.visible }); else asleep.delete(p.at); } }

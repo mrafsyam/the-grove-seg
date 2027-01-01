@@ -1,5 +1,4 @@
 // The character maker: a panel in the place of the menu, where a player puts their own character together while it stands live beside it.
-import { tidy } from './catnames.js';
 import { BODIES, CLOTH, FIELDS, FIRST, HAIRS, SAMPLES, SAMPLE_COLUMNS, SEXES, SKINS, SUITS, WRAPPED, HERS, idOf, surprise, write } from './look.js';
 
 const sheet = [new URL('./man/samples.webp', import.meta.url).href, new URL('./man/samples-f.webp', import.meta.url).href], ROWS = Math.ceil(SAMPLES.length / SAMPLE_COLUMNS);
@@ -12,9 +11,9 @@ const TABS = [
 ];
 const make = (tag, o = {}, ...inside) => { const e = Object.assign(document.createElement(tag), o); e.append(...inside); return e; };
 
-// lobby: shows the character; saved(): { name, look } or null; done({ name, look } or null): saved, or left without saving
+// lobby: shows the character; saved(): { look } or null; done({ look } or null): saved, or left without saving
 export function makeMaker($, lobby, { saved, done }) {
-  const box = $('#maker'), name = $('#makername'), note = $('#makernote'), state = $('#makerstate'), again = $('#makeragain'), undo = $('#makerundo'), tablist = $('#makertabs'), sheets = $('#makersheets'); box.style.setProperty('--sheet', `${SAMPLE_COLUMNS * 100}% ${ROWS * 100}%`);
+  const box = $('#maker'), state = $('#makerstate'), again = $('#makeragain'), undo = $('#makerundo'), tablist = $('#makertabs'), sheets = $('#makersheets'); box.style.setProperty('--sheet', `${SAMPLE_COLUMNS * 100}% ${ROWS * 100}%`);
   let look = { ...FIRST }, before = null, kept = [], tab = 'body', open = false; const inputs = {}, chosen = {}, groups = {};
 
   for (const [id, title, questions] of TABS) {
@@ -42,17 +41,16 @@ export function makeMaker($, lobby, { saved, done }) {
   function turn(sex) { const { body, face, hair, beard } = look; kept[look.sex] = { body, face, hair, beard }; look = { ...look, ...(!sex && HERS.has(idOf(look, 'body')) ? { body: 0 } : {}), ...SUITS[sex], beard: 0, ...kept[sex], sex }; before = null; mark(); wear(); } // what you had chosen comes back when you turn back
   function turnTo(id, focus) { tab = id; for (const [t] of TABS) { const b = $(`#tab-${t}`), on = t === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(`#sheet-${t}`).hidden = !on; if (on && focus) b.focus(); } sheets.scrollTop = 0; more(); lobby.near(id); }
   const more = () => sheets.classList.toggle('more', sheets.scrollHeight - sheets.clientHeight - sheets.scrollTop > 6); sheets.addEventListener('scroll', more, { passive: true }); addEventListener('resize', () => { if (open) more(); }); // the last row fades while there is more below
-  const wrong = text => { note.textContent = text; note.classList.toggle('bad', !!text); name.setAttribute('aria-invalid', !!text); if (!text) note.textContent = 'Other players see it above your head.'; };
   function close(result) { open = false; before = null; box.hidden = true; document.body.classList.remove('making'); lobby.near(null); done(result); }
 
   tablist.addEventListener('keydown', e => { const n = TABS.length, i = TABS.findIndex(t => t[0] === tab), to = { ArrowRight: i + 1, ArrowLeft: i - 1 + n, Home: 0, End: n - 1 }[e.code]; if (to === undefined) return; e.preventDefault(); e.stopPropagation(); turnTo(TABS[to % n][0], true); });
-  name.addEventListener('input', () => wrong('')); again.addEventListener('click', wear); $('#makerback').addEventListener('click', () => close(null));
+  again.addEventListener('click', wear); $('#makerback').addEventListener('click', () => close(null));
   $('#makersurprise').addEventListener('click', () => { const was = before ?? look; look = surprise(Math.random, look.sex); before = was; mark(); wear(); });
   undo.addEventListener('click', () => { look = before; before = null; mark(); wear(); $('#makersurprise').focus(); });
-  box.addEventListener('submit', e => { e.preventDefault(); const as = tidy(name.value); if (!as) { wrong('Type a name first.'); return name.focus(); } close({ name: as, look }); });
+  box.addEventListener('submit', e => { e.preventDefault(); close({ look }); });
   return {
     get isOpen() { return open; }, close: () => close(null),
-    open() { const mine = saved(); if (mine?.look) look = { ...mine.look }; name.value = mine?.name ?? ''; wrong(''); before = null; kept = []; open = true; box.hidden = false; document.body.classList.add('making'); $('#makertitle').textContent = mine?.look ? 'Edit your character' : 'Create your character'; mark(); say(''); $('#angles [data-view=top]').textContent = 'Back'; lobby.meet(look); turnTo('body'); wear(); $('#makertitle').focus({ preventScroll: true }); },
+    open() { const mine = saved(); if (mine?.look) look = { ...mine.look }; before = null; kept = []; open = true; box.hidden = false; document.body.classList.add('making'); $('#makertitle').textContent = mine?.look ? 'Edit your character' : 'Create your character'; mark(); say(''); $('#angles [data-view=top]').textContent = 'Back'; lobby.meet(look); turnTo('body'); wear(); $('#makertitle').focus({ preventScroll: true }); },
     get look() { return write(look); },
   };
 }
