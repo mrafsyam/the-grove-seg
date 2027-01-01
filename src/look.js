@@ -11,18 +11,18 @@ export const SKINS = [['Porcelain', '#f3d3bb'], ['Fair', '#e6b994'], ['Honey', '
 export const HAIRS = [['Black', '#15110f'], ['Dark brown', '#36231a'], ['Brown', '#5f3b24'], ['Copper', '#8f4522'], ['Blonde', '#c79a56'], ['Grey', '#8d8d8f'], ['Blue', '#26508f'], ['Pink', '#c4557f']];
 export const CLOTH = [['Charcoal', '#34373d'], ['White', '#e9e7e1'], ['Red', '#b92c2e'], ['Orange', '#d9702a'], ['Yellow', '#e2b53a'], ['Green', '#2f7a4f'], ['Teal', '#1f7f86'], ['Blue', '#2f5fa8'], ['Navy', '#22304f'], ['Purple', '#69489a'], ['Pink', '#d9829f'], ['Sand', '#b9a17c']];
 // In the order in which they are written down
-const PARTS = [['body', BODIES], ['skin', SKINS], ['face', FACES], ['hair', HAIR], ['hairColour', HAIRS], ['wrapColour', CLOTH], ['top', TOPS], ['topColour', CLOTH], ['legs', LEGS], ['legsColour', CLOTH], ['shoeColour', CLOTH], ['pack', [0, 1]], ['glasses', [0, 1]], ['sex', SEXES]];
-export const FIELDS = Object.fromEntries(PARTS), FIRST = { body: 0, skin: 2, face: 0, hair: 0, hairColour: 0, wrapColour: 11, top: 0, topColour: 6, legs: 0, legsColour: 8, shoeColour: 1, pack: 0, glasses: 0, sex: 0 };
+const PARTS = [['body', BODIES], ['skin', SKINS], ['face', FACES], ['hair', HAIR], ['hairColour', HAIRS], ['wrapColour', CLOTH], ['top', TOPS], ['topColour', CLOTH], ['legs', LEGS], ['legsColour', CLOTH], ['shoeColour', CLOTH], ['pack', [0, 1]], ['glasses', [0, 1]], ['sex', SEXES], ['beard', [0, 1]]];
+export const FIELDS = Object.fromEntries(PARTS), FIRST = { body: 0, skin: 2, face: 0, hair: 0, hairColour: 0, wrapColour: 11, top: 0, topColour: 6, legs: 0, legsColour: 8, shoeColour: 1, pack: 0, glasses: 0, sex: 0, beard: 0 };
 export const write = look => PARTS.map(([k]) => look[k]).join('.');
 // Back from text, or null if it is no look. Something newer than this game knows becomes the usual choice.
-export function read(text) { if (typeof text !== 'string' || !/^\d{1,2}(\.\d{1,2}){12,23}$/.test(text)) return null; const n = text.split('.').map(Number); const o = Object.fromEntries(PARTS.map(([k, list], i) => [k, n[i] < list.length ? n[i] : FIRST[k]])); if (HERS.has(idOf(o, 'body')) || n.length < PARTS.length && o.face === 1) o.sex = 1; return o; } // one saved before there was a choice of male or female: by its figure and face
+export function read(text) { if (typeof text !== 'string' || !/^\d{1,2}(\.\d{1,2}){12,23}$/.test(text)) return null; const n = text.split('.').map(Number); const o = Object.fromEntries(PARTS.map(([k, list], i) => [k, n[i] < list.length ? n[i] : FIRST[k]])); if (HERS.has(idOf(o, 'body')) || n.length < 14 && o.face === 1) o.sex = 1; return o; } // one saved before there was a choice of male or female: by its figure and face
 export const idOf = (look, part) => FIELDS[part][look[part]][0];
 export const WRAPPED = new Set(['scarf', 'cap']); // what is on the head has the colour of cloth
 // Which hair suits whom at first; anybody can choose any of them
 export const SUITS = [{ face: 0, hair: 0 }, { face: 1, hair: 5 }];
 // Everything by chance, but male or female as asked, and the shirt and the trousers never in the same colour. rand: 0 to 1
 export function surprise(rand = Math.random, sex = +(rand() < 0.5)) {
-  const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; if (!sex && idOf(o, 'hair') === 'scarf') o.hair = 10; return o;
+  const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; if (!sex && idOf(o, 'hair') === 'scarf') o.hair = 10; if (sex) o.beard = 0; return o;
 }
 // The small pictures of these are beside each other in man/samples.webp, and as women in samples-f.webp, in this order (tools/shoot-samples.mjs)
 export const SAMPLE_COLUMNS = 8, SAMPLES = ['body', 'face', 'hair', 'top', 'legs'].flatMap(part => FIELDS[part].map(([id], i) => [part, i, id]));

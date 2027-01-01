@@ -6,7 +6,7 @@ const sheet = [new URL('./man/samples.webp', import.meta.url).href, new URL('./m
 // Each tab: what it is about, which part of the character the camera goes to, and its questions
 const TABS = [
   ['body', 'Body', [['words', 'sex', 'Gender', SEXES], ['pictures', 'body', 'Figure'], ['colours', 'skin', 'Skin', SKINS]]],
-  ['head', 'Face & hair', [['pictures', 'hair', 'Hair'], ['colours', 'hairColour', 'Hair colour', HAIRS], ['colours', 'wrapColour', 'Colour', CLOTH], ['pictures', 'face', 'Face'], ['switch', 'glasses', 'Glasses']]],
+  ['head', 'Face & hair', [['pictures', 'hair', 'Hair'], ['colours', 'hairColour', 'Hair colour', HAIRS], ['colours', 'wrapColour', 'Colour', CLOTH], ['pictures', 'face', 'Face'], ['switch', 'beard', 'Beard'], ['switch', 'glasses', 'Glasses']]],
   ['top', 'Top', [['pictures', 'top', 'Style'], ['colours', 'topColour', 'Colour', CLOTH], ['switch', 'pack', 'Backpack']]],
   ['legs', 'Bottoms', [['pictures', 'legs', 'Style'], ['colours', 'legsColour', 'Colour', CLOTH], ['colours', 'shoeColour', 'Shoe colour', CLOTH]]],
 ];
@@ -29,7 +29,7 @@ export function makeMaker($, lobby, { saved, done }) {
     }
   }
   function mark() {
-    box.style.setProperty('--samples', `url("${sheet[look.sex]}")`); BODIES.forEach(([id], i) => { inputs.body[i].parentElement.hidden = !look.sex && HERS.has(id); });
+    box.style.setProperty('--samples', `url("${sheet[look.sex]}")`); BODIES.forEach(([id], i) => { inputs.body[i].parentElement.hidden = !look.sex && HERS.has(id); }); inputs.beard.parentElement.hidden = !!look.sex;
     for (const part in inputs) { const i = inputs[part]; if (Array.isArray(i)) i[look[part]].checked = true; else i.checked = !!look[part]; }
     for (const [part, colours] of [['skin', SKINS], ['hairColour', HAIRS], ['wrapColour', CLOTH], ['topColour', CLOTH], ['legsColour', CLOTH], ['shoeColour', CLOTH]]) chosen[part].textContent = colours[look[part]][0];
     const head = idOf(look, 'hair'), wrapped = WRAPPED.has(head); groups.wrapColour.hidden = !wrapped; groups.wrapColour.querySelector('legend').firstChild.data = head === 'cap' ? 'Cap colour ' : 'Headscarf colour '; groups.hairColour.hidden = head === 'bald' || head === 'scarf'; undo.hidden = !before; more();
@@ -39,7 +39,7 @@ export function makeMaker($, lobby, { saved, done }) {
     const slow = setTimeout(() => say('Getting the clothes ready…'), 250); lobby.dress(look, () => { clearTimeout(slow); say(''); }, () => { clearTimeout(slow); say('The clothes did not load. Check your connection.', true); });
   }
   function set(part, v) { look = { ...look, [part]: v }; before = null; mark(); wear(); }
-  function turn(sex) { const { body, face, hair } = look; kept[look.sex] = { body, face, hair }; look = { ...look, ...(!sex && HERS.has(idOf(look, 'body')) ? { body: 0 } : {}), ...SUITS[sex], ...kept[sex], sex }; before = null; mark(); wear(); } // what you had chosen comes back when you turn back
+  function turn(sex) { const { body, face, hair, beard } = look; kept[look.sex] = { body, face, hair, beard }; look = { ...look, ...(!sex && HERS.has(idOf(look, 'body')) ? { body: 0 } : {}), ...SUITS[sex], beard: 0, ...kept[sex], sex }; before = null; mark(); wear(); } // what you had chosen comes back when you turn back
   function turnTo(id, focus) { tab = id; for (const [t] of TABS) { const b = $(`#tab-${t}`), on = t === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(`#sheet-${t}`).hidden = !on; if (on && focus) b.focus(); } sheets.scrollTop = 0; more(); lobby.near(id); }
   const more = () => sheets.classList.toggle('more', sheets.scrollHeight - sheets.clientHeight - sheets.scrollTop > 6); sheets.addEventListener('scroll', more, { passive: true }); addEventListener('resize', () => { if (open) more(); }); // the last row fades while there is more below
   const wrong = text => { note.textContent = text; note.classList.toggle('bad', !!text); name.setAttribute('aria-invalid', !!text); if (!text) note.textContent = 'Other players see it above your head.'; };
