@@ -16,10 +16,27 @@ let piece; export function poreTexture(n = 256) {
 }
 
 const FRAGMENT = `
+#ifndef IRIS
+  #define IRIS 0.455 // the radius of the iris, as a part of the eye's
+#endif
+#ifndef BROWN
+  #define BROWN 1.0 // how light the iris is
+  #define WHITE 1.0 // and the ball round it
+#endif
 varying vec3 vRest, vAcross, vUp; varying float vPart, vShade; uniform vec4 uEye; uniform vec2 uGaze; uniform sampler2D uPores;
 float cloth = 0.0, skinned = 0.0, haired = 0.0, eyed = 0.0, window = 0.0; vec3 along = vec3(0.0, 1.0, 0.0), sheen = vec3(0.0), eyeNormal = vec3(0.0); vec4 touched = vec4(0.0); float lid = 1.0;
 float hash1(float n) { return fract(sin(n * 91.7) * 4375.85); }
 vec2 wave1(float x) { float i = floor(x), f = x - i, a = hash1(i), b = hash1(i + 1.0); return vec2(a + (b - a) * f * f * (3.0 - 2.0 * f), (b - a) * 6.0 * f * (1.0 - f)); } // noise and its slope
+`;
+// An eye, where `cover` says so: a white ball, and behind a clear, bulging cornea the iris, a little deeper. about.r: how far inside the opening
+const EYE = `
+    vec3 middle = vec3(vRest.x < 0.0 ? -uEye.x : uEye.x, uEye.yz), look = vec3(dot(toEye, restX), dot(toEye, restY), dot(toEye, restZ)), o = vRest - middle; float R = uEye.w, b = -dot(o, look), h = max(b * b - dot(o, o) + R * R, 0.0);
+    vec3 p = o - look * (-b - sqrt(h)), n = normalize(p), g = normalize(vec3(uGaze, -1.0)), sx = normalize(cross(vec3(0.0, 1.0, 0.0), g)), sy = cross(g, sx); float size = R * IRIS, r = length(vec2(dot(p, sx), dot(p, sy))) / size;
+    vec3 white = mix(vec3(0.66, 0.61, 0.57), vec3(0.56, 0.3, 0.25), smoothstep(0.55, 0.95, abs(p.x) / R) * 0.7) * WHITE, colour = white; float bulge = 1.0 - smoothstep(0.75, 1.12, r); vec3 clear = normalize(n + 0.55 * bulge * (n - g * dot(n, g)));
+    if (r < 1.15) { vec3 d = refract(-look, clear, 0.725); float deep = (dot(p, g) - R * 0.86) / max(-dot(d, g), 0.2); vec3 i = p + d * deep; vec2 q = vec2(dot(i, sx), dot(i, sy)) / size; float k = length(q), a = atan(q.y, q.x);
+      float ray = wave1(a * 9.0 + 40.0).x * 0.6 + wave1(a * 23.0 + 90.0).x * 0.4; vec3 iris = mix(vec3(0.045, 0.017, 0.007), vec3(0.2, 0.082, 0.03), ray * smoothstep(0.34, 0.6, k) * (1.0 - smoothstep(0.7, 0.98, k))); iris *= BROWN + 1.5 * BROWN * smoothstep(0.3, -0.7, q.y); // light gathers below
+      iris = mix(iris, vec3(0.012, 0.007, 0.005), smoothstep(0.78, 0.97, k)); iris = mix(vec3(0.003), iris, smoothstep(0.36, 0.43, k)); colour = mix(iris, white, smoothstep(0.9, 1.06, r)); }
+    lid = mix(0.28, 1.0, smoothstep(0.5, 0.8, about.r)); diffuseColor.rgb = mix(diffuseColor.rgb, colour * lid, cover); skinned *= 1.0 - cover; eyed = cover; window = bulge; eyeNormal = normalize(restX * clear.x + restY * clear.y + restZ * clear.z);
 `;
 // Before the roughness: what the surface is made of here
 const SURFACE = `
@@ -44,15 +61,8 @@ const SURFACE = `
   }
   float cover = 0.0;
   if (isHead) { float soft_ = max(fwidth(about.r) * 0.7, 0.012); cover = smoothstep(0.5 - soft_, 0.5 + soft_, about.r); }
-  if (cover > 0.0) { // the eye: a white ball, and behind a clear, bulging cornea the iris, a little deeper
-    vec3 middle = vec3(vRest.x < 0.0 ? -uEye.x : uEye.x, uEye.yz), look = vec3(dot(toEye, restX), dot(toEye, restY), dot(toEye, restZ)), o = vRest - middle; float R = uEye.w, b = -dot(o, look), h = max(b * b - dot(o, o) + R * R, 0.0);
-    vec3 p = o - look * (-b - sqrt(h)), n = normalize(p), g = normalize(vec3(uGaze, -1.0)), sx = normalize(cross(vec3(0.0, 1.0, 0.0), g)), sy = cross(g, sx); float size = R * 0.455, r = length(vec2(dot(p, sx), dot(p, sy))) / size;
-    vec3 white = mix(vec3(0.66, 0.61, 0.57), vec3(0.56, 0.3, 0.25), smoothstep(0.55, 0.95, abs(p.x) / R) * 0.7), colour = white; float bulge = 1.0 - smoothstep(0.75, 1.12, r); vec3 clear = normalize(n + 0.55 * bulge * (n - g * dot(n, g)));
-    if (r < 1.15) { vec3 d = refract(-look, clear, 0.725); float deep = (dot(p, g) - R * 0.86) / max(-dot(d, g), 0.2); vec3 i = p + d * deep; vec2 q = vec2(dot(i, sx), dot(i, sy)) / size; float k = length(q), a = atan(q.y, q.x);
-      float ray = wave1(a * 9.0 + 40.0).x * 0.6 + wave1(a * 23.0 + 90.0).x * 0.4; vec3 iris = mix(vec3(0.045, 0.017, 0.007), vec3(0.2, 0.082, 0.03), ray * smoothstep(0.34, 0.6, k) * (1.0 - smoothstep(0.7, 0.98, k))); iris *= 1.0 + 1.5 * smoothstep(0.3, -0.7, q.y); // light gathers below
-      iris = mix(iris, vec3(0.012, 0.007, 0.005), smoothstep(0.78, 0.97, k)); iris = mix(vec3(0.003), iris, smoothstep(0.36, 0.43, k)); colour = mix(iris, white, smoothstep(0.9, 1.06, r)); }
-    lid = mix(0.28, 1.0, smoothstep(0.5, 0.8, about.r)); diffuseColor.rgb = mix(diffuseColor.rgb, colour * lid, cover); skinned *= 1.0 - cover; eyed = cover; window = bulge; eyeNormal = normalize(restX * clear.x + restY * clear.y + restZ * clear.z);
-  }
+  if (cover > 0.0) {
+${EYE}  }
 `;
 const ROUGH = `
   if (vPart < 1.5 || skinned > 0.0) roughnessFactor = mix(0.8, about.g, bald) - touched.w * 0.35; if (haired > 0.0) roughnessFactor = 0.62; roughnessFactor = mix(roughnessFactor, 0.07, eyed);
@@ -73,6 +83,10 @@ const END = `
     if (haired > 0.0) reflectedLight.indirectSpecular += haired * sheen * irradiance * 0.1 * pow(max(1.0 - abs(dot(along, geometryViewDir)), 0.0), 2.0);
     if (eyed > 0.0) { reflectedLight.directSpecular *= mix(1.0, lid * lid, eyed); reflectedLight.indirectSpecular *= mix(1.0, 0.45 * lid, eyed); vec3 back = reflect(-geometryViewDir, geometryNormal); float glint = smoothstep(0.955, 0.985, dot(back, normalize(vec3(-0.42, 0.62, 0.72)))); reflectedLight.indirectSpecular += eyed * window * glint * irradiance * 0.5; } } // the sky in the eyes, also where nothing else is mirrored
 `;
+export const PIECES = { FRAGMENT, EYE, NORMAL, MATERIAL, DIRECT, END }; // for src/father.js too
+// What every material here adds to the light of three.js
+export const lit = s => s.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>' + MATERIAL)
+  .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color;' + DIRECT).replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += dotNL * directLight.color * specularBRDF')).replace('#include <aomap_fragment>', '#include <aomap_fragment>' + END);
 // eye: where the eyes are and how large, { value: Vector4 }; gaze: where they look, { value: Vector2 }
 export function alive(m, { eye, gaze }, full) {
   const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? ''; if (full) m.defines = { ...m.defines, CLOSE: '' };
@@ -83,7 +97,6 @@ export function alive(m, { eye, gaze }, full) {
   #else
     vAcross = normalMatrix * vec3(1.0, 0.0, 0.0); vUp = normalMatrix * vec3(0.0, 1.0, 0.0);
   #endif`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvPart = aPart; vShade = aShade; vRest = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAGMENT).replace('#include <roughnessmap_fragment>', SURFACE + '#include <roughnessmap_fragment>' + ROUGH).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + NORMAL).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>' + MATERIAL)
-      .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color;' + DIRECT).replace('reflectedLight.directSpecular += irradiance * specularBRDF', 'reflectedLight.directSpecular += dotNL * directLight.color * specularBRDF')).replace('#include <aomap_fragment>', '#include <aomap_fragment>' + END);
+    s.fragmentShader = lit(s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAGMENT).replace('#include <roughnessmap_fragment>', SURFACE + '#include <roughnessmap_fragment>' + ROUGH).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + NORMAL));
   }; m.customProgramCacheKey = () => key + 'alive'; return m;
 }

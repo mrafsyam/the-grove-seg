@@ -29,6 +29,8 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] Father made anew to match the three sheets Raf sent, as closely as possible from all twelve angles and close up: heavier, round face, charcoal T-shirt, blue jeans, black backpack, black trainers with pink and blue, side-parted hair; same moves, twelve faces, riding and rifle (`tools/father/`)
+- [x] Father's face redone to match Raf's picture of his head from twelve angles; the body stays as it is
 - [x] The rest of the main park as in Raf's 19 photos and the short film, without the people: playground and its coloured floor, paths, second shelter, second exercise corner, pines, hedges, benches, bins, lights, and the grey power building
 - [x] The basketball court of the main park and everything around it as in the film taken from its bench, without the people: court lines and colours, hoop, shelter, hedges, paths, exercise corner, trees, bikes and the homes behind
 - [x] The kid's whole body, clothes, hands and sandals redone to match the full-body sheet Raf sent, from every one of its 16 angles
