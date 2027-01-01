@@ -6,11 +6,11 @@ const K = '#1c1e21', STEEL = '#b9bec1', CONC = '#b8ab9c';
 const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), tone = new THREE.Color();
 // One pointed leaf, seen from both sides: from p along dir, `long` and `wide` in metres, lit as if it faced `out`.
-function leaf(m, p, dir, out, long, wide, color, shade = 1) {
+export function leaf(m, p, dir, out, long, wide, color, shade = 1) {
   const side = V().crossVectors(dir, out).normalize().multiplyScalar(wide / 2), mid = p.clone().addScaledVector(dir, long * 0.45), tip = p.clone().addScaledVector(dir, long), L = mid.clone().add(side), R = mid.clone().sub(side); tone.set(color).multiplyScalar(shade);
   for (const t of [[p, L, tip], [p, tip, R], [p, tip, L], [p, R, tip]]) for (const q of t) { m.pos.push(q.x, q.y, q.z); m.nor.push(out.x, out.y, out.z); m.col.push(tone.r, tone.g, tone.b); m.glow.push(0); }
 }
-function needle(m, p, dir, out, long, wide, color, shade) { // the same in half the triangles, for trees with very many
+export function needle(m, p, dir, out, long, wide, color, shade) { // the same in half the triangles, for trees with very many
   const s = V().crossVectors(dir, out).normalize().multiplyScalar(wide / 2), a = p.clone().add(s), b = p.clone().sub(s), tip = p.clone().addScaledVector(dir, long); tone.set(color).multiplyScalar(shade); for (const q of [a, b, tip, b, a, tip]) { m.pos.push(q.x, q.y, q.z); m.nor.push(out.x, out.y, out.z); m.col.push(tone.r, tone.g, tone.b); m.glow.push(0); }
 }
 function cloud(m, [x, y, z], [a, b, c], n, tones, seed, size = 0.3) { // a loose, flat cloud of feathery leaves
@@ -29,7 +29,7 @@ export function bareTree() { // the same tree with its leaves dropped: a fan of 
   const m = new Model(), ends = [], B = '#9b958a'; split(m, [0, 0, 0], [0.03, 1, -0.02], 3.1, 0.1, 4, B, 11, ends, 0.31);
   ends.forEach(([x, y, z], i) => { for (let k = 0; k < 3; k++) { const a = i * 2.4 + k * 2.1, l = 0.35 + hash(i, k) * 0.45; m.limb([x, y - k * 0.14, z], [x + Math.cos(a) * l * 0.5, y + l, z + Math.sin(a) * l * 0.5], 0.01, 0.004, B, 3); } if (hash(i, 6) < 0.5) cloud(m, [x, y + 0.3, z], [0.14, 0.1, 0.14], 7, ['#4b4f3a', '#5d5a44'], i, 0.13); }); return m.geometry();
 }
-function mulchRing(m, r, seed) { // a low heap of reddish mulch round a stem
+export function mulchRing(m, r, seed) { // a low heap of reddish mulch round a stem
   const n = 18, edge = Array.from({ length: n }, (_, i) => { const a = i / n * 6.28319, k = r * (0.82 + 0.3 * hash(i, seed)); return V(Math.cos(a) * k, 0.012, Math.sin(a) * k); }), top = V(0, 0.07, 0), up = V(0, 1, 0); for (let i = 0; i < n; i++) { const a = edge[i], b = edge[(i + 1) % n], ia = a.clone().multiplyScalar(0.55).setY(0.05), ib = b.clone().multiplyScalar(0.55).setY(0.05); tone.set(['#6b4433', '#7a4f3c', '#5f3b2d'][i % 3]); for (const q of [a, ib, b, a, ia, ib, ia, top, ib]) { m.pos.push(q.x, q.y, q.z); m.nor.push(0, 1, 0); m.col.push(tone.r, tone.g, tone.b); m.glow.push(0); } }
   for (let i = 0; i < 46; i++) { const a = i * 2.39996, k = r * Math.sqrt((i + 0.5) / 46) * 1.04; leaf(m, V(Math.cos(a) * k, 0.075 - 0.05 * k / r, Math.sin(a) * k), V(Math.cos(i * 1.7), 0.14, Math.sin(i * 1.7)).normalize(), up, 0.1, 0.03, ['#8a5a45', '#55362a', '#9a6b53'][i % 3]); }
 }

@@ -15,6 +15,8 @@ export const ROOM = {
   walker: { boxes: [[0, 0, 1.4, 0.9]] }, wheels: { boxes: [[0, 0, 0.6, 0.9]] }, legPress: { boxes: [[0, 0.1, 0.5, 1.2]] }, skip: { boxes: [[0, 0, 1.75, 3.1]] }, topiary: { posts: [[0, 0, 0.3]] }, hedgeDark: { boxes: [[0, 0, 2, 0.9]] }, hedgeGreen: { boxes: [[0, 0, 2, 0.9]] }, hedgeRed: { boxes: [[0, 0, 2, 0.8]] },
   playset: PLAY_ROOM, norfolk: { posts: [[0, 0, 0.14]] }, stakes: { posts: [[0, 0, 0.5]] }, armWheels: { boxes: [[0, 0, 1.6, 1.1]] }, rower: { boxes: [[0, 0, 1.5, 1.1]] }, twister: { posts: [[0, 0, 0.65]] }, bollard: { posts: [[0, 0, 0.11]] }, lowWall: { boxes: [[0, 0, 2, 0.24]] }, switchgear: { boxes: [[0, 0, 1.5, 1.1]] }, hedgeLight: { boxes: [[0, 0, 2, 1]] }, bikeOrange: { boxes: [[0, 0, 0.4, 1.2]] },
   steps: { boxes: [[-1.25, 3.2, 0.22, 5.6], [1.25, 3.2, 0.22, 5.6]] }, hut: { posts: [[-1.8, -1.55, 0.2], [1.8, -1.55, 0.2], [-1.8, 1.55, 0.2], [1.8, 1.55, 0.2]] }, pedestal: { posts: [[0, 0, 0.24]] },
+  crash: { boxes: [[0, 0.05, 4, 0.3]] }, crashEnd: { posts: [[-0.5, -0.1, 0.3]] }, crashEndB: { posts: [[0.5, -0.1, 0.3]] }, markerTall: { posts: [[0, 0, 0.16]] }, nameSign: { posts: [[0, 0, 0.07]] }, boxTree: { posts: [[0, 0, 0.3]] }, slimTree: { posts: [[0, 0, 0.3]] }, binGreen: { posts: [[0, 0, 0.26]] }, planterDark: { boxes: [[0, 0, 0.9, 0.62]] },
+  pergola: { posts: [-1.4, 1.4].flatMap(x => [-2.25, 0, 2.25].map(z => [x, z, 0.08])) }, pergolaLow: { posts: [-2.05, 2.05].flatMap(x => [-1.45, 0, 1.45].map(z => [x, z, 0.08])) }, clothesTree: { posts: [[0, 0, 0.05]] }, calathea: { posts: [[0, 0, 0.3]] },
 };
 export function propSolids(props) {
   const boxes = [], posts = [];

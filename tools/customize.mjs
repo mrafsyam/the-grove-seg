@@ -5,7 +5,7 @@ import { RoadIndex, boxesOverlap, closestOnSegment, forward, headingOf, inPolygo
 const read = f => JSON.parse(readFileSync(f)), W = read('data/world.json'), GROVE = read('data/grove.json'), { homes } = read('data/custom.json'), numbers = read('data/house-numbers.json').homes, r1 = n => Math.round(n * 10) / 10, r2 = n => Math.round(n * 100) / 100, r3 = n => Math.round(n * 1000) / 1000;
 const frame = ([, x, z, h]) => { const [rx, rz] = right(h), [fx, fz] = forward(h); return { at: ([u, v]) => [x + rx * u + fx * v, z + rz * u + fz * v], local: (a, b) => [(a - x) * rx + (b - z) * rz, (a - x) * fx + (b - z) * fz] }; }; // u to the right when you look out of the front door, v towards the street
 const near = (a, b, d) => Math.hypot(a[0] - b[0], a[1] - b[1]) < d, ours = W.houses.filter(h => h[0] === 3);
-W.trees = W.trees.filter(t => !t[5]); W.lamps = W.lamps.filter(l => !l[3]); W.items = []; // a 1 at the end of a tree: added here
+W.trees = W.trees.filter(t => !t[5]); W.lamps = W.lamps.filter(l => !l[3]); W.items = []; W.fence = W.fence.filter(f => !f[5]).map(f => f.slice(0, 4)); // a 1 at the end of a tree: added here
 
 // ---- corner lots: a porch open to the lawn, and a mesh fence with its outer corner cut off ----
 for (const h of ours) h[6] &= ~896;
@@ -52,6 +52,23 @@ for (const [no, c] of Object.entries(homes)) {
   for (const no of K.corner) home(no)[6] &= ~2; for (const [no, look] of Object.entries(K.looks)) { const n = W.houses.indexOf(home(no)); W.looks[n] = Object.fromEntries(Object.entries({ ...W.looks[n], ...look }).filter(([, v]) => v !== null)); } // the fronts in the film; null takes away what an earlier film showed
   for (const [kind, a, b, piece = 2] of K.rows) row(kind, a, b, piece); for (const [a, b] of K.tape) row('tapeRed', a, b, 5);
 }
+let bare = () => false; // where no tree may stand
+// ---- the almost dry river, and the corner beside home 132, from photos and a short film: data/river.json ----
+{
+  const K = read('data/river.json'), rad = Math.PI / 180, home = no => W.houses[numbers.find(h => h.no === +no).index], spot = (on, a, b) => { if (on === 'xy') return [a, b, 0]; const [[x0, z0], [x1, z1]] = K.lines[on], l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l; return [x0 + dx * a - dz * b, z0 + dz * a + dx * b, headingOf(dx, dz)]; };
+  W.river = { deep: K.deep, bank: K.bank, flat: K.flat, beds: K.beds };
+  for (const r of W.roads) if (r.k === 'street' && K.kerbs.some(q => near(r.p[0], q, 1))) r.kerb = 1;
+  const way = (x, z, [ax, az, bx, bz]) => { const c = closestOnSegment(x, z, ax, az, bx, bz); return Math.hypot(x - c.x, z - c.z); }, runs = [];
+  for (const { kind, p } of K.fence) for (let i = 1; i < p.length; i++) { const [[ax, az], [bx, bz]] = [p[i - 1], p[i]], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 2.5)), h = r3(Math.atan2(bz - az, bx - ax)); runs.push([ax, az, bx, bz]); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; W.fence.push([r2(ax + (bx - ax) * t), r2(az + (bz - az) * t), h, r3(l / n), kind, 1]); } }
+  for (const f of W.fence) if (!f[5] && K.edge.near.some(([x, z, r]) => near(f, [x, z], r))) f[4] = K.edge.kind;
+  bare = (x, z) => runs.some(r => way(x, z, r) < 0.95) || K.clear.some(([on, a, b, c, d]) => { if (on === 'xy') return near([x, z], [a, b], c); const [x0, z0, h] = spot(on, 0, 0), [fx, fz] = forward(h), [rx, rz] = right(h), u = (x - x0) * fx + (z - z0) * fz, v = (x - x0) * rx + (z - z0) * rz; return u > a && u < b && v > c && v < d; }); W.trees = W.trees.filter(([t, x, z]) => t > 3 || !bare(x, z));
+  for (const [kind, on, a, b, turn] of K.items) { const [x, z, h] = spot(on, a, b); (['marker', 'cover'].includes(kind) ? W.items : W.props).push([kind, r2(x), r2(z), r3(h + turn * rad)]); }
+  for (const [kind, on, a, b, s] of K.trees) { const [x, z, h] = spot(on, a, b); W.trees.push([{ round: 5, tall: 6, bare: 7 }[kind], r1(x), r1(z), s, r3(h + a), 1]); }
+  for (const [on, a, b, turn] of K.lamps) { const h = home(on.slice(1)), [x, z] = frame(h).at([a, b]); W.lamps.push([r1(x), r1(z), r3(h[3] + turn * rad), 1]); }
+  for (const [kind, on, a, b, turn, side] of K.marks) { const [x, z, h] = spot(on, a, b); W.marks.push([kind, r2(x), r2(z), r3(h + turn * rad), side]); }
+  W.hills = W.hills.filter(h => !h.more).map(({ top, p }, i) => K.hills.bare[i] ? { top: K.hills.bare[i], p, bare: 1 } : { top, p }); for (const h of K.hills.more) { W.hills.push({ ...h, more: 1 }); W.trees = W.trees.filter(t => !inPolygon(t[1], t[2], h.p)); }
+  for (const [no, c] of Object.entries(homes)) { const h = home(no), { at } = frame(h); if (c.wall) { const g = W.gardens.reduce((a, b) => near([a.x, a.z], [h[1], h[2]], Math.hypot(b.x - h[1], b.z - h[2])) ? a : b); g.wall = [c.wall, 0, g.p.length - 1]; } for (const [kind, u, v, turn, s] of c.kit ?? []) W.props.push([kind, ...at([u, v]).map(r2), r3(h[3] + turn * rad), ...s ? [s] : []]); }
+}
 // ---- the verges: a stop sign where a road ends, one electricity cabinet a road, and smaller things here and there ----
 let seed = 313; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const roads = new RoadIndex(W.roads), streets = GROVE.streets.filter(r => r.k === 'street'), done = W.items.map(q => [q[1], q[2]]), fenced = W.gardens.flatMap(g => g.p.slice(1).map((q, i) => [...g.p[i], ...q]));
@@ -83,7 +100,7 @@ for (const s of streets) { const { long } = along(s)(0, 0); if (long < 40) conti
   const has = W.items.some(q => q[0] === 'cabinet' && s.p.slice(1).some((e, i) => toSegment(q[1], q[2], [...s.p[i], ...e]) < 8)); if (!has && !scatter(s, 'cabinet', 400, 2.9, 0.6, 2, w => w * Math.PI / 2 + Math.PI)) missed.push('cabinet ' + streets.indexOf(s));
   if (rnd() < 0.75) scatter(s, 'planter', 150, 2.9, 0.5, 2);
   const walk = along(s); for (let d = 14 + rnd() * 20; d < long - 8; d += 32 + rnd() * 30) { const w = rnd() < 0.5 ? 1 : -1, p = walk(d, w * (s.w / 2 + 0.55)); if (inPolygon(p.x, p.z, W.outline) && (roads.nearest(p.x, p.z, 20)?.edge ?? 9) > 0.4 && !done.some(q => near([p.x, p.z], q, 9))) put('cover', p.x, p.z, p.h); }
-  for (let i = 0; i < long * 2; i++) { const w = rnd() < 0.5 ? 1 : -1, p = walk(rnd() * long, w * (s.w / 2 + 2.3 + rnd() * 0.9)); if (free(p.x, p.z, 0.5, 2) && !W.way.slice(1).some((q, i) => toSegment(p.x, p.z, [...W.way[i], ...q]) < 9) && !W.trees.some(t => near([p.x, p.z], [t[1], t[2]], 5.2)) && !W.garden.posts.some(q => near([p.x, p.z], q, 1.5))) W.trees.push([3, r1(p.x), r1(p.z), r3(0.86 + rnd() * 0.28), r3(p.h), 1]); } // more young trees, each tied to its wooden frame
+  for (let i = 0; i < long * 2; i++) { const w = rnd() < 0.5 ? 1 : -1, p = walk(rnd() * long, w * (s.w / 2 + 2.3 + rnd() * 0.9)); if (free(p.x, p.z, 0.5, 2) && !bare(p.x, p.z) && !W.way.slice(1).some((q, i) => toSegment(p.x, p.z, [...W.way[i], ...q]) < 9) && !W.trees.some(t => near([p.x, p.z], [t[1], t[2]], 5.2)) && !W.garden.posts.some(q => near([p.x, p.z], q, 1.5))) W.trees.push([3, r1(p.x), r1(p.z), r3(0.86 + rnd() * 0.28), r3(p.h), 1]); } // more young trees, each tied to its wooden frame
 }
 for (const [kind] of W.items) count[kind] = (count[kind] ?? 0) + 1;
 writeFileSync('data/world.json', JSON.stringify(W)); console.log({ cornerLots: W.gardens.length, changed: Object.keys(homes).length, ...count, trees: W.trees.filter(t => t[5]).length, missed });

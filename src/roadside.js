@@ -4,13 +4,14 @@ import { Model } from './build.js';
 import { SIDE, SIDE_LEAFY } from './courtside.js';
 import { playset } from './playground.js';
 import { crown, tuft } from './hills.js';
+import { KIT, KIT_LEAFY } from './riverside.js';
 import { shelter } from './park.js';
 
 const DARK = '#2b2e33', STEEL = '#9aa0a3', CONC = '#b9b4aa', GLASS = '#33434f', BEIGE = '#d2c5a2';
 const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 // ---- bins, rubbish and things left at the kerb ----
-function bin(full) { // a grey two-wheeled bin, its dark green lid towards the house
-  const m = new Model(), G = '#858b8d'; m.slab([[-0.24, 0.1], [0.24, 0.1], [0.31, 0.98], [-0.31, 0.98]], 0.52, G); m.box(0, 0.93, 0, 0.6, 0.07, 0.68, '#787e80'); m.box(0, 0.4, -0.285, 0.26, 0.3, 0.02, '#a9aeb0', { rx: -0.08 });
+function bin(full, G = '#858b8d', top = '#787e80') { // a grey two-wheeled bin, its dark green lid towards the house
+  const m = new Model(); m.slab([[-0.24, 0.1], [0.24, 0.1], [0.31, 0.98], [-0.31, 0.98]], 0.52, G); m.box(0, 0.93, 0, 0.6, 0.07, 0.68, top); m.box(0, 0.4, -0.285, 0.26, 0.3, 0.02, '#a9aeb0', { rx: -0.08 });
   for (const s of [-1, 1]) m.add(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 12), '#17191b', { x: s * 0.27, y: 0.1, z: 0.24, rz: Math.PI / 2 }); m.box(0, 0.94, 0.36, 0.46, 0.04, 0.05, '#2c3a36');
   if (full) { m.add(new THREE.SphereGeometry(0.27, 9, 6), '#1fa37a', { y: 1.02, s: [1, 0.55, 1.05] }); m.add(new THREE.ConeGeometry(0.07, 0.14, 6), '#23b287', { y: 1.2 }); m.box(0, 1.1, 0.1, 0.6, 0.045, 0.66, '#2c3a36', { rx: 0.42 }); } else { m.box(0, 1.0, 0, 0.6, 0.05, 0.68, '#2c3a36'); m.box(0, 1.045, 0, 0.44, 0.025, 0.5, '#35453f'); } return m.geometry();
 }
@@ -82,5 +83,5 @@ export function layered() { // a tree with its leaves in flat storeys
   const m = new Model(), g = crown(90), bark = '#7b6b58'; m.cyl(0, 0, 0, 0.13, 0.04, 6.4, bark, {}, 8); [[2.7, 2.1], [4.1, 1.75], [5.3, 1.15], [6.3, 0.6]].forEach(([y, r], i) => { for (let k = 0; k < 6; k++) { const a = k / 6 * 6.283 + i, c = Math.cos(a) * r, s = Math.sin(a) * r; m.limb([0, y - 0.15, 0], [c * 0.85, y, s * 0.85], 0.03, 0.012, bark, 4); tuft(m, g, ['#4f7340', '#5b8049', '#47693a'][(i + k) % 3], [c * 0.62, y + 0.06, s * 0.62], [r * 0.46, 0.17, r * 0.46]); } }); return m.geometry();
 }
 export function parkBin() { const m = new Model(); m.box(0, 0, 0, 0.56, 0.98, 0.56, '#1f4fb0'); m.box(0, 0.98, 0, 0.62, 0.1, 0.64, '#173f94'); return m.geometry(); }
-export const LEAFY = ['cypress', 'stepHedge', 'bedPurple', 'bedGreen', 'weeds', 'layered', 'pine', ...SIDE_LEAFY];
-export const MAKE = { bin: () => bin(false), binFull: () => bin(true), bag, planks, rubble, litter, hydrant, tap, rack, pot, barrierRed: () => plasticBarrier('#b04a55'), barrierWhite: () => plasticBarrier('#eae7dd'), divider: () => plasticBarrier('#a83c50').rotateY(Math.PI / 2).scale(1, 1.1, 0.68), pole, roadSign, tape: () => tape(3.2), generator, telecom, motorbike: () => motorbike(false), tourer: () => motorbike(true), signWall, cornerWall, hoarding, weeds, container, pedestal, reader, wallBeige: () => wallPanel('beige'), wallFramed: () => wallPanel('framed'), wallWhite: () => wallPanel('white'), steps, stepHedge, bedPurple: () => bed('purple'), bedGreen: () => bed('green'), creamPost, flood, cypress, pine, layered, playset, hut: shelter, parkBin, ...SIDE };
+export const LEAFY = ['cypress', 'stepHedge', 'bedPurple', 'bedGreen', 'weeds', 'layered', 'pine', ...SIDE_LEAFY, ...KIT_LEAFY];
+export const MAKE = { bin: () => bin(false), binFull: () => bin(true), bag, planks, rubble, litter, hydrant, tap, rack, pot, barrierRed: () => plasticBarrier('#b04a55'), barrierWhite: () => plasticBarrier('#eae7dd'), divider: () => plasticBarrier('#a83c50').rotateY(Math.PI / 2).scale(1, 1.1, 0.68), pole, roadSign, tape: () => tape(3.2), generator, telecom, motorbike: () => motorbike(false), tourer: () => motorbike(true), signWall, cornerWall, hoarding, weeds, container, pedestal, reader, wallBeige: () => wallPanel('beige'), wallFramed: () => wallPanel('framed'), wallWhite: () => wallPanel('white'), steps, stepHedge, bedPurple: () => bed('purple'), bedGreen: () => bed('green'), creamPost, flood, cypress, pine, layered, playset, hut: shelter, parkBin, ...SIDE, ...KIT, binGreen: () => bin(false, '#2f5b41', '#274c37') };

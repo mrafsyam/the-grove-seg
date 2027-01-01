@@ -12,7 +12,7 @@ import { Home } from '../src/homes.js';
 const read = f => JSON.parse(readFileSync(new URL('../data/' + f, import.meta.url))), W = read('world.json'), D = read('drive.json'), numbers = read('house-numbers.json').homes, roads = new RoadIndex(W.roads), solids = townSolids(W);
 const at = no => W.houses[numbers.find(h => h.no === no).index];
 test('every thing along the way can be built, stands on the ground and is in its data', () => {
-  for (const kind of new Set(W.props.map(p => p[0]))) { const g = MAKE[kind](); g.computeBoundingBox(); assert.ok([...g.attributes.position.array, ...g.attributes.normal.array].every(Number.isFinite), kind); const { min, max } = g.boundingBox; assert.ok(min.y > -0.35 && min.y < (kind === 'tapeRed' ? 1 : 0.25) && max.y < 10, `${kind} ${min.y}..${max.y}`); }
+  for (const kind of new Set(W.props.map(p => p[0]))) { const g = MAKE[kind](); g.computeBoundingBox(); assert.ok([...g.attributes.position.array, ...g.attributes.normal.array].every(Number.isFinite), kind); const { min, max } = g.boundingBox; assert.ok(min.y > (kind === 'culvert' ? -3.5 : -0.35) && min.y < (kind === 'tapeRed' ? 1 : 0.25) && max.y < 10, `${kind} ${min.y}..${max.y}`); }
   for (const kind in ROOM) assert.ok(MAKE[kind], kind); assert.ok(W.props.length > 100);
 });
 test('nothing solid stands in a house', () => { const { boxes, posts } = propSolids(W.props), homes = W.houses.map(([, x, z, h, w, d]) => ({ x, z, h, w, d })); const porch = at(388), inside = b => homes.find(h => Math.hypot(h.x - b.x, h.z - b.z) < 20 && boxesOverlap(h, b)); for (const b of [...boxes, ...posts.map(p => ({ ...p, h: 0, w: p.r * 2, d: p.r * 2 }))]) { const h = inside(b); assert.ok(!h || h.x === porch[1], `${b.x},${b.z}`); } });

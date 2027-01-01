@@ -105,7 +105,7 @@ export function marker() { const m = new Model(); m.box(0, 0, 0, 0.42, 0.08, 0.4
 export function planter() { const m = new Model(), c = '#a9a79f'; m.box(0, 0, 0, 0.7, 0.12, 0.7, c); for (const s of [-1, 1]) { m.box(s * 0.31, 0, 0, 0.08, 0.5, 0.7, c); m.box(0, 0, s * 0.31, 0.7, 0.5, 0.08, c); } return m.geometry(); } // an open concrete box
 export function cover() { const m = new Model(); m.box(0, 0, 0, 1.1, 0.045, 0.66, '#9b9a94'); m.box(0, 0.045, 0, 0.66, 0.012, 0.46, '#6f7275'); for (let i = 0; i < 5; i++) m.box(-0.24 + i * 0.12, 0.055, 0, 0.03, 0.01, 0.36, '#3d4043'); return m.geometry(); } // a drain cover
 // The estate's other type, also from a photo: one long tiled roof over the whole row, with dark dividers between the homes.
-const BROWN = '#6b5148', SLATE = '#343b44', ROOF = '#77787a', EAVE = [-4.4, 6.12], RIDGE = [2.1, 9.15], STEP = [2.1, 7.95], BACK = [R + 0.35, 6.02];
+const BROWN = '#685852', SLATE = '#343b44', ROOF = '#77787a', EAVE = [-4.4, 6.12], RIDGE = [2.1, 9.15], STEP = [2.1, 7.95], BACK = [R + 0.35, 6.02];
 const slope = (m, x, w, [z0, y0], [z1, y1], lift, thick, color) => { const l = Math.hypot(z1 - z0, y1 - y0), a = Math.atan2(y1 - y0, z1 - z0); m.add(new THREE.BoxGeometry(w, thick, l), color, { x, y: (y0 + y1) / 2 + Math.cos(a) * lift, z: (z0 + z1) / 2 - Math.sin(a) * lift, rx: -a }); };
 export function longRoof(f, P, H = null, lawn = 0) { // 7 wide like grove(); f mirrors it; P: which of the two Pines; lawn as in grove()
   const m = new Model(), e = lawn < 0 ? -1 : 1, O = P.over, deep = R - O, mid = (R + O) / 2, far = P.door > 2, W = '#ffffff', b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
@@ -117,8 +117,8 @@ export function longRoof(f, P, H = null, lawn = 0) { // 7 wide like grove(); f m
   slope(m, 3.36, 0.28, [-3.45, 6.55], [2.25, 9.23], 0.2, 0.34, SLATE); slope(m, 3.36, 0.28, STEP, [R - 0.2, 6.22], 0.2, 0.3, SLATE); // the divider towards the next home
   for (const [x, z, y] of [[-1.7, -2.6, 7.05], [0.6, 0.9, 8.6]]) m.cyl(x * f, y, z, 0.055, 0.055, 0.75, '#e8e8e6', {}, 7);
   // upstairs: a white-framed bay on a brown panel, a small window, and a brown pier shared with the next home
-  if (H) H.panel(1.15, 3.45, O - 0.06, 3.95, 2.72, 0.16, BROWN); else b(1.15, 3.45, O - 0.06, 3.95, 2.72, 0.16, BROWN); for (const [x, y, w, h] of [[1.15, 5.72, 3.5, 0.26], [1.15, 3.55, 3.5, 0.75], [-0.46, 3.55, 0.28, 2.43], [2.76, 3.55, 0.28, 2.43]]) b(x, y, O - 0.35, w, h, 0.62, W);
-  b(2.32, 4.3, O - 0.18, 0.62, 1.42, 0.2, SLATE); win(0.84, 4.3, O - 0.20, 2.32, 1.42, -1, 3); b(3.36, 3.35, O - 0.20, 0.28, 2.85, 0.5, W);
+  if (H) H.panel(1.15, 3.45, O - 0.06, 3.95, 2.72, 0.16, BROWN); else b(1.15, 3.45, O - 0.06, 3.95, 2.72, 0.16, BROWN); for (const [x, y, w, h] of [[1.15, 5.58, 3.14, 0.24], [1.15, 3.62, 3.14, 0.68], [-0.29, 3.62, 0.26, 2.2], [2.59, 3.62, 0.26, 2.2]]) b(x, y, O - 0.35, w, h, 0.62, W);
+  b(1.15, 4.3, O - 0.15, 2.62, 1.3, 0.1, SLATE); win(0.96, 4.3, O - 0.20, 2.0, 1.2, -1, 3); b(3.36, 3.35, O - 0.20, 0.28, 2.85, 0.5, W);
   win(-1.75, 4.75, O - 0.04, 0.95, 0.95); b(-3.22, 3.35, O - 0.22, 0.56, 2.85, 0.56, BROWN);
   // porch: a flat canopy the full width, dark floor tiles, then a pale drive
   { const z = H ? O : F; b(0, 3.05, (z - 6.85) / 2, 7, 0.3, z + 6.85, '#f1f1ee'); b(0, 3.35, (O - 6.85) / 2, 6.96, 0.03, O + 6.75, '#b7b9b9'); } b(3.3, 0, -6.5, 0.4, 3.1, 0.4, W); b(-3.42, 0, -6.5, 0.16, 3.1, 0.4, W);
@@ -129,6 +129,14 @@ export function longRoof(f, P, H = null, lawn = 0) { // 7 wide like grove(); f m
   if (H) H.gate(...(e < 0 ? [-GATES.long[1], -GATES.long[0]] : GATES.long), '#5d6368', 0.15, 1.38, 9);
   else { for (let i = 0; i < 19; i++) b((-3.08 + i * 0.262) * e, 0.15, -8.25, 0.05, 1.3, 0.04, '#6b7176'); for (const y of [0.15, 1.38]) b(-0.72 * e, y, -8.25, 4.85, 0.08, 0.07, '#5d6368'); b(-0.72 * e, 0.1, -8.25, 0.1, 1.42, 0.08, '#5d6368'); }
   behind(P, b, win, H, lawn); H?.finish(m); return m.geometry();
+}
+export function pineCorner(f) { // the end wall of a corner lot under the long roof, from photos of one: a wide brown panel with fine joints, a white ledge over it that runs back, a slit window at the rear, and dark panels at the side door
+  const m = new Model(), x = 3.5 * f, W = '#f3f3f0', J = '#4b3e39', b = (y, z, h, d, c, t = 0.12, o = {}) => m.box(x + f * t / 2, y, z, t, h, d, c, o), F0 = -2.95, F1 = 3.6, mid = (F0 + F1) / 2, L = F1 - F0;
+  b(3.42, mid, 2.66, L, BROWN, 0.1); for (const [y, z, h, d] of [[4.72, mid, 0.03, L], [3.42, -1.75, 1.3, 0.03], [4.72, -0.9, 1.36, 0.03], [3.42, 0.85, 1.3, 0.03], [5.4, 1.7, 0.03, 3.8], [4.72, 2.5, 0.68, 0.03], [3.95, -2.35, 0.03, 1.2]]) b(y, z, h, d, J, 0.112);
+  b(5.98, 4.6, 0.17, 4.6, W, 0.5); b(5.18, 2.85, 0.5, 0.72, '#d9dadb', 0.13); b(5.23, 2.85, 0.4, 0.6, GLASS, 0.15, { glow: 0.5 }); m.box(x + f * 0.34, 5.2, 2.85, 0.035, 0.46, 0.66, '#7f919b', { rz: f * 0.55 });
+  b(3.85, 4.7, 1.9, 0.5, '#d9dadb', 0.1); b(3.91, 4.7, 1.78, 0.4, GLASS, 0.12, { glow: 0.5 }); b(4.85, 4.7, 0.04, 0.4, '#d9dadb', 0.135); b(3.02, -0.3, 0.2, 9.9, W, 0.55);
+  for (const z of [-2.1, 0.4]) b(0.05, z, 2.9, 0.95, SLATE, 0.16); b(0.3, -0.85, 2.5, 1.45, '#d9dadb', 0.08); for (const z of [-1.2, -0.5]) b(0.36, z, 2.36, 0.62, GLASS, 0.12, { glow: 0.5 }); b(2.2, -3.9, 0.12, 1.9, W, 0.4); b(0.9, 4.6, 1.5, 0.95, '#d9dadb', 0.1); b(0.96, 4.6, 1.38, 0.82, GLASS, 0.13, { glow: 0.5 }); b(1.9, 6.4, 0.42, 0.34, '#3a3e44', 0.06);
+  m.box(x + f * 0.5, 0, 1.2, 1, 0.06, 17.2, '#bdbab1'); slope(m, x + f * 0.08, 0.24, EAVE, RIDGE, 0.06, 0.2, SLATE); slope(m, x + f * 0.08, 0.24, STEP, BACK, 0.06, 0.2, SLATE); return m.geometry();
 }
 export function longRoofSide(f) { // its end wall: a jointed brown panel, a ledge, a side door between dark panels
   const m = new Model(), x = 3.5 * f, b = (y, z, h, d, c, t = 0.12, o = {}) => m.box(x + f * t / 2, y, z, t, h, d, c, o);

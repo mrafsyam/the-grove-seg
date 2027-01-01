@@ -303,8 +303,8 @@ const showPaint = i => [...$('#paints').children].forEach((b, k) => b.setAttribu
 // ---- map: drawn once, then turned under you ----
 const mapScale = 0.6, ox = -1650, oz = -1950, sheet = document.createElement('canvas'); sheet.width = 3100 * mapScale; sheet.height = 3400 * mapScale;
 { const g = sheet.getContext('2d'); g.fillStyle = '#5f8347'; g.fillRect(0, 0, sheet.width, sheet.height); g.scale(mapScale, mapScale); g.translate(-ox, -oz); g.lineCap = g.lineJoin = 'round';
-  const path = p => { g.beginPath(); p.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); }; for (const [k, c] of [['bare', '#c2a177'], ['forest', '#476b34'], ['orchard', '#547a3a'], ['park', '#79a854'], ['water', '#6fb3c9']]) for (const p of W.areas[k]) { path(p); g.fillStyle = c; g.fill(); }
-  for (const { p } of W.hills) { path(p); g.fillStyle = '#3f6330'; g.fill(); g.strokeStyle = '#5c8045'; g.lineWidth = 10; g.stroke(); }
+  const path = p => { g.beginPath(); p.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); }; for (const [k, c] of [['bare', '#c2a177'], ['forest', '#476b34'], ['orchard', '#547a3a'], ['park', '#79a854'], ['water', '#6fb3c9']]) for (const p of W.areas[k]) { path(p); g.fillStyle = k === 'water' && W.river.beds.some(b => b.of[0] === p[0][0] && b.of[1] === p[0][1]) ? '#6c9a45' : c; g.fill(); }
+  for (const { p, bare } of W.hills) { path(p); g.fillStyle = bare ? '#8a5843' : '#3f6330'; g.fill(); g.strokeStyle = '#5c8045'; g.lineWidth = 10; g.stroke(); }
   g.fillStyle = '#d9cbb0'; for (const [, x, z, h, w, d] of W.houses) { g.save(); g.translate(x, z); g.rotate(h); g.fillRect(-w / 2, -d / 2, w, d); g.restore(); }
   for (const [k, c, e] of [['track', '#a5885c', 0], ['lane', '#b7b9b6', 0], ['street', '#ffffff', 2], ['main', '#ffe9a0', 5], ['primary', '#ffc861', 6]]) for (const r of W.roads) if (r.k === k) { path(r.p); g.strokeStyle = r.s ? '#b9b8a6' : c; g.lineWidth = r.w + e; g.stroke(); }
   path(W.outline.slice()); g.strokeStyle = '#143a3a'; g.lineWidth = 4; g.stroke();
