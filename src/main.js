@@ -38,6 +38,7 @@ import { Aim, UP } from './aim.js';
 import { shuts, treesNear } from './overhead.js';
 import { makeCrosshair } from './crosshair.js';
 import { begin, end, onFoot, tickMove } from './moves.js';
+import { makeBigMap, pinText } from './bigmap.js';
 import { encode } from './friends.js';
 import { read, write } from './look.js';
 import { makeMaker } from './maker.js';
@@ -170,6 +171,7 @@ const hintWalk = () => hint('walk', touch ? 'Slide your left thumb to walk. Tap 
 function openLobby() { mode = 'menu'; if (kind === 'car') { stand(); leaveCar(); kind = chosen; } openMenu(); lobby.resize(); }
 const resume = () => { paused = false; document.body.classList.remove('menu', 'lobby'); lobby.active(false); document.activeElement?.blur?.(); };
 function openMenu(title = 'Paused', lead) {
+  if (bigMap.isOpen) bigMap.close();
   press = null; aimOff(); sights.near = 0; paused = true; moves.open(false); for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); const inLobby = mode === 'menu', b = document.body.classList; b.add('menu'); b.toggle('lobby', inLobby); lobby.active(inLobby); $('#resume').hidden = $('#change').hidden = inLobby; $('#free').hidden = !inLobby; showChanges(); panel.scrollTop = 0;
   $('h1').textContent = inLobby ? 'The Grove\nSetia Eco Garden' : title; $('#lead').textContent = inLobby ? 'Pick Father or Son, or create your own character.' : lead ?? $('#street').textContent;
   $('#resume').textContent = kind === 'walk' ? 'Keep walking' : 'Keep riding'; if (!inLobby) $('#resume').focus({ preventScroll: true });
@@ -218,7 +220,7 @@ let shownTime = ''; function showTime() { const t = clockText(hour); if (t === s
 function setTime(t) { hour = wrap(t); light(); showTime(); if (mode !== 'menu' && !shared?.on) { blaster.clear(); town.jump(hour, today, s, facing()); extras.jump(); } homes.lighting(h => lightsOf(h, hour, isIn)); } // only for trying things out
 let ticks = 0; function passTime(dt) { hour += dt * PACE; if (hour >= 24) { hour -= 24; today++; } if (++ticks % 6 === 0) light(); showTime(); }
 const DO = { pause: () => openMenu(), act: () => { const o = homes.offer(s, kind === 'walk'); if (!o) return; o.use(); o.kind === 'switch' ? sound.tone([o.on ? 1500 : 1100], 0.012, 'square', 0.05) : sound.thud(o.kind === 'gate' ? 1.6 : 1); if (o.kind === 'gate' && o.on && kind !== 'walk') toast(touch ? 'Get off to go inside' : 'Press F to get off and go inside'); }, cam: () => { cam = (cam + 1) % 3; }, hop, reset: () => { toRoad(); if (kind === 'walk' && parked) { stand(); const [rx, rz] = right(s.h), p = newRide(s.x - rx * 1.2, s.z - rz * 1.2, s.h), me = s; s = p; stand(); s = me; leave(parked.kind, p); } }, horn: () => { if (paused) return; if (kind === 'walk') return DO.hi(); flock.scare(s.x, s.z, 38); sound.horn(kind !== 'kid'); answer(14, true); },
-  jump: () => { if (!paused && !held && !sights.on && !s.move?.still && s.move?.id !== 'jump' && begin(s, bike.kit, 'jump')) sound.thud(0.25); }, crouch: () => { if (paused || held || sights.on) return; const id = kind === 'walk' ? 'crouch' : 'peek'; if (s.move?.id === id) end(s); else begin(s, bike.kit, id); }, moves: () => { if (!paused) moves.open(); },
+  jump: () => { if (!paused && !held && !sights.on && !s.move?.still && s.move?.id !== 'jump' && begin(s, bike.kit, 'jump')) sound.thud(0.25); }, crouch: () => { if (paused || held || sights.on) return; const id = kind === 'walk' ? 'crouch' : 'peek'; if (s.move?.id === id) end(s); else begin(s, bike.kit, id); }, moves: () => { if (!paused) moves.open(); }, map: () => { if (!paused) bigMap.open(); },
   cat: () => { if (paused || kind !== 'walk' || grab) return; if (held) { if (homes.inside) return toast('Put the cat down outside', 1600); putDown(); return sound.thud(0.3); } if (!close) return; grab = { c: close, left: begin(s, bike.kit, 'pick') ? 0.55 : 0 }; if (!grab.left) take(); },
   fire: () => shoot(),
   tag: () => { if (!paused && held && names.may) naming.ask(coatOf(held)); },
@@ -254,6 +256,7 @@ addEventListener('keydown', e => {
   if (mates?.typing) return;
   if (players?.isOpen) { if (e.code === 'Escape') players.close(); return; }
   if (panelOf?.isOpen) return;
+  if (bigMap.isOpen) return bigMap.key(e);
   if (rules.isOpen) { if (e.code === 'Escape') rules.close(); return; }
   if (naming.open) { if (e.code === 'Escape') naming.close(); return; } // typing a name
   if (e.key === 'Shift') { running = true; showPace(); }
@@ -263,7 +266,7 @@ addEventListener('keydown', e => {
   if (document.body.classList.contains('menu')) { if (e.code === 'Escape' && mode !== 'menu') resume(); return; }
   if (e.code === 'KeyX') { if (!e.repeat) pressAim('key'); return; }
   if (/^Digit\d$/.test(e.code) && !e.repeat) { const f = bike.kit?.FACES?.[(+e.code[5] + 9) % 10]; if (f) feel(f.id); return; }
-  if (MAP[e.code]) { keys[MAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat) { if (e.code === 'KeyT') e.preventDefault(); DO[{ KeyE: 'act', KeyF: 'hop', KeyC: 'cam', KeyR: 'reset', KeyH: 'horn', KeyQ: 'pace', KeyG: 'cat', KeyT: 'tag', KeyJ: 'jump', KeyZ: 'crouch', KeyM: 'moves', Enter: 'talk', Escape: 'pause', KeyP: 'pause' }[e.code]]?.(); }
+  if (MAP[e.code]) { keys[MAP[e.code]] = true; e.preventDefault(); } else if (!e.repeat) { if (e.code === 'KeyT') e.preventDefault(); DO[{ KeyE: 'act', KeyF: 'hop', KeyC: 'cam', KeyR: 'reset', KeyH: 'horn', KeyQ: 'pace', KeyG: 'cat', KeyT: 'tag', KeyJ: 'jump', KeyZ: 'crouch', KeyM: 'map', KeyB: 'moves', Enter: 'talk', Escape: 'pause', KeyP: 'pause' }[e.code]]?.(); }
 });
 // The left thumb: a stick that starts where you touch. The view: drag it to look around. A gamepad does the same.
 const pad = $('#pad'), base = $('#stick'), knob = $('#knob'), REACH = 52, thumb = { id: null, x: 0, y: 0, s: stick(0, 0) }, view = { yaw: 0, pitch: 0, id: null, x: 0, y: 0, rest: 0 }, joy = { s: stick(0, 0), gas: 0, brake: 0, was: [] };
@@ -329,9 +332,11 @@ const mapScale = 0.6, ox = -1650, oz = -1950, sheet = document.createElement('ca
 const mg = $('#map').getContext('2d');
 function drawMap() {
   mg.setTransform(1, 0, 0, 1, 0, 0); mg.fillStyle = '#5f8347'; mg.fillRect(0, 0, 320, 320); const k = 0.72; mg.translate(160, 190); mg.rotate(-facing()); mg.scale(k, k); mg.translate(-s.x, -s.z); mg.drawImage(sheet, ox, oz, 3100, 3400);
-  const dot = (o, tone) => { const c = Math.cos(-facing()), q = Math.sin(-facing()), a = (o.x - s.x) * k, b = (o.z - s.z) * k, x = a * c - b * q, y = a * q + b * c + 30, far = Math.max(1, Math.hypot(x, y) / 138); mg.setTransform(1, 0, 0, 1, 160 + x / far, 160 + y / far); mg.beginPath(); mg.arc(0, 0, 11, 0, 7); mg.fillStyle = tone; mg.fill(); mg.lineWidth = 4; mg.strokeStyle = '#143a3a'; mg.stroke(); }; if (parked) dot(parked, '#ffd23f'); if (online) for (const p of online.people.values()) if (p.here && p.at) dot(p.at, mates.isIt(p) ? '#ff5a4d' : '#7fe3ff'); // your parked scooter and your friends, on the rim when they are far away
+  const dot = (o, tone) => { const c = Math.cos(-facing()), q = Math.sin(-facing()), a = (o.x - s.x) * k, b = (o.z - s.z) * k, x = a * c - b * q, y = a * q + b * c + 30, far = Math.max(1, Math.hypot(x, y) / 138); mg.setTransform(1, 0, 0, 1, 160 + x / far, 160 + y / far); mg.beginPath(); mg.arc(0, 0, 11, 0, 7); mg.fillStyle = tone; mg.fill(); mg.lineWidth = 4; mg.strokeStyle = '#143a3a'; mg.stroke(); }; if (parked) dot(parked, '#ffd23f'); if (bigMap.pin) { const o = bigMap.pin, c = Math.cos(-facing()), q = Math.sin(-facing()), a = (o.x - s.x) * k, b = (o.z - s.z) * k, x = a * c - b * q, y = a * q + b * c + 30, far = Math.max(1, Math.hypot(x, y) / 122), t = pinText(o.no); mg.setTransform(1, 0, 0, 1, 160 + x / far, 160 + y / far); mg.font = '800 30px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; const w = mg.measureText(t).width + 16; mg.beginPath(); mg.roundRect(-w / 2, -18, w, 36, 10); mg.fillStyle = '#a3202e'; mg.fill(); mg.lineWidth = 3; mg.strokeStyle = '#fff'; mg.stroke(); mg.fillStyle = '#fff'; mg.fillText(t, 0, 1); } if (online) for (const p of online.people.values()) if (p.here && p.at) dot(p.at, mates.isIt(p) ? '#ff5a4d' : '#7fe3ff'); // your parked scooter and your friends, on the rim when they are far away
   mg.setTransform(1, 0, 0, 1, 160, 190); mg.rotate(s.h - facing()); mg.beginPath(); mg.moveTo(0, -17); mg.lineTo(12, 13); mg.lineTo(0, 6); mg.lineTo(-12, 13); mg.closePath(); mg.fillStyle = '#d6322a'; mg.fill(); mg.lineWidth = 3; mg.strokeStyle = '#fff'; mg.stroke();
 }
+
+const bigMap = makeBigMap($, W, { letGo: () => { press = null; aimOff(); moves.open(false); quiet(); }, look: () => ({ you: { x: s.x, z: s.z, h: s.h }, scooter: parked, others: online ? [...online.people.values()].filter(p => p.here && p.at).map(p => ({ x: p.at.x, z: p.at.z, name: p.name })) : [] }) });
 
 // ---- main loop ----
 const scope = { p: new THREE.Vector3(), d: new THREE.Vector3(), q: new THREE.Quaternion(), r: new THREE.Quaternion() }, eye = new THREE.Vector3(), aim = new THREE.Vector3(), head = new THREE.Vector3();
@@ -409,7 +414,7 @@ let last = 0, acc = 0, n = 0, slow = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (ms - last) / 1000 || 0.016); last = ms; n++; if (toastLeft > 0 && (toastLeft -= dt) <= 0) $('#toast').classList.remove('on');
   if (mode === 'menu') { if (online) meet(dt); sound.update(s, false); if (pictured()) return lobby.still(); lobby.render(dt); return overlay(ms); }
-  gamepad(dt); company(dt); const alive = shared?.on ? dt : paused ? 0 : dt; if (!paused) { acc += dt; while (acc >= 1 / 120 && !paused) { sim(1 / 120); acc -= 1 / 120; } hud(n); if (n % 2) drawMap();
+  gamepad(dt); company(dt); const alive = shared?.on ? dt : paused ? 0 : dt; if (!paused) { acc += dt; while (acc >= 1 / 120 && !paused) { sim(1 / 120); acc -= 1 / 120; } hud(n); if (n % 2 && !bigMap.isOpen) drawMap(); bigMap.step();
     slow += ((dt > 1 / 42 ? 1 : 0) - slow) * 0.02; if (slow > 0.6 && easier.length) { easier.shift()(); slow = 0; } else if (slow > 0.6 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; size(); } } // drop resolution if the device struggles
   passTime(dt); if (!paused) chat(dt); const still = n => n.act?.stop && n.act.t > 0 && !homes.inside && !sidestep(n, s);
   const roam = p => { if (still(p.n)) attend(p.n, s, dt, ground); else if (p.company) stroll(p.n, s, facing(), ground, dt, homes.inside); else if (p.pace) onStreet(p.n, p.pace, streets, s, facing(), ground, dt, homes.inside, Math.random, FIT[p.name]); else keepPost(p.n, s, dt, ground, homes.inside); };

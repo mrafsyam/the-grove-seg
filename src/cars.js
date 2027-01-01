@@ -6,7 +6,7 @@ export const KINDS = { sedan: { w: 1.8, d: 4.45 }, saloon: { w: 1.8, d: 4.45 }, 
 const NAMES = Object.keys(KINDS), rand = (x, z, k = 1) => { const v = Math.sin(x * 12.9898 * k + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 export const carKind = (x, z) => NAMES[Math.floor(rand(x, z, 3) * NAMES.length)];
 export const PORCH = { u: 1.05, v: 5.4 }; // from the middle of the home: sideways, and towards the street
-export const porchOf = v => lawnOf(v) < 0 ? { ...PORCH, u: 0.34 } : PORCH; // behind the gate, which is not on the same side in every home
+export const porchOf = v => lawnOf(v) < 0 ? { ...PORCH, u: 0.22 } : PORCH; // behind the gate, which is not on the same side in every home
 export const inPorch = (x, z) => rand(x, z) < 0.65; // does this home keep a car in the porch?
 export const nosedIn = (x, z) => rand(x, z, 5) < 0.4;
 

@@ -117,6 +117,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
     const paths = parkPaths(W).map(([p, w]) => [[...along(p, 0.5, 0)].map(q => [q[0], q[1]]).concat([p.at(-1)]), w]); // in short pieces, so that they follow the bank down to the road
     const pave = K.paved.flatMap(([a, b, d, e]) => quad(c(...a), c(...b), c(...d), c(...e))), concrete = '#d3cac6'; lay([...pave, ...paths.flatMap(([p, w]) => ribbon(p, w / 2))], concrete, 'slab');
     for (const [p, w] of paths) for (const [x, z, h] of along(p, 2.9)) thin.push(...dash(x, z, h, 0.012, w / 2)); for (const v of [-5.3, -2.3, 0.7, 3.7, 6.7]) thin.push(...bar(-9.15, v - 0.012, -7.55, v + 0.012)); for (let u = -6; u < 8; u += 2.9) thin.push(...bar(u - 0.012, -9.6, u + 0.012, END)); lay(thin, '#6d655c', 'slab');
+    { const E = K.entry, bit = p => [...along(p, 0.5, 0)].map(q => [q[0], q[1]]).concat([p.at(-1)]); lay(E.beds.flatMap(([, p, w]) => [...ribbon(bit(p), w / 2 + 0.2), ...disc(p[0], w / 2 + 0.2), ...disc(p.at(-1), w / 2 + 0.2)]), '#a5804f', 'dirt'); const [a, b] = E.path, l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * 1.17, nz = -(b[0] - a[0]) / l * 1.17; for (const s of [-1, 1]) lay(ribbon(bit(E.path.map(([x, z]) => [x + nx * s, z + nz * s])), 0.07), '#aaa391', 'slab'); lay(ribbon(bit(E.strip), 0.17), '#d8c07a', 'slab'); } // the side entrance, like the small park's: soil under the beds, edges and a yellow guiding strip
     lay(K.stains.flatMap(q => blob(...q)), '#9c8a74', 'slab');
     for (const floor of [K.rubber, K.gym]) { // the soft floor of each exercise corner: red, with a green and an orange wave
       const [a, b, d, e] = floor, mix = (s, t) => { const q = k => (a[k] + (b[k] - a[k]) * s) * (1 - t) + (e[k] + (d[k] - e[k]) * s) * t; return c(q(0), q(1)); }, wave = (from, to) => { const o = []; for (let i = 0; i < 12; i++) { const s = i / 12, n = (i + 1) / 12, y = (v, k) => Math.min(1, Math.max(0, v + 0.05 * Math.sin(k * 7))); o.push(...quad(mix(s, y(from, s)), mix(n, y(from, n)), mix(n, y(to, n)), mix(s, y(to, s)))); } return o; };
@@ -224,7 +225,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
     const mt = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.5 }), m = new THREE.Mesh(new THREE.PlaneGeometry(q[0], q[1]), mt), [fx, fz] = forward(h); m.position.set(x + fx * q[3], hill.at(x, z) + q[2], z + fz * q[3]); m.rotation.y = Math.PI - h; signMats.push(mt); scene.add(m);
   }
   const streetTrees = makeStreetTrees(scene, W.trees.filter(t => t[0] === 3).map(([, x, z, s, h]) => [x, z, h, s, hill.at(x, z)]), { near: opts.trees, far: opts.far, shade: opts.shade + 8 });
-  const parkTrees = makeStreetTrees(scene, W.trees.filter(t => t[0] === 5).map(([, x, z, s, h]) => [x, z, h, s, hill.at(x, z)]), { near: opts.trees, far: opts.far, shade: opts.shade + 8, variants: PARK }), park = makePark(scene, W.garden, mat, leafMat);
+  const parkTrees = makeStreetTrees(scene, W.trees.filter(t => t[0] === 5).map(([, x, z, s, h]) => [x, z, h, s, hill.at(x, z)]), { near: opts.trees, far: opts.far, shade: opts.shade + 8, variants: PARK }), park = makePark(scene, W.garden, mat, leafMat, W.park.entry, (x, z) => hill.at(x, z));
   makeHills(scene, W.hills, opts.crowns ?? 90);
   const scatter = makeScatter(scene, W, opts.scatter ?? 1);
 
