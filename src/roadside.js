@@ -1,15 +1,12 @@
 // The things along the way in, built from a film of the real drive: what stands at the entrance, by the kerb, on the verges and on the raised park. Each faces -z and stands on y = 0.
 import * as THREE from 'three';
 import { Model } from './build.js';
-import { crown } from './hills.js';
+import { SIDE, SIDE_LEAFY } from './courtside.js';
+import { crown, tuft } from './hills.js';
 import { shelter } from './park.js';
 
 const DARK = '#2b2e33', STEEL = '#9aa0a3', CONC = '#b9b4aa', GLASS = '#33434f', BEIGE = '#d2c5a2';
 const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-function tuft(m, g, color, [x, y, z], [a, b, c], shape = null) { // a clump of leaves, with the light and shade it was made with
-  const p = g.attributes.position, n = g.attributes.normal, k = g.attributes.color, t = new THREE.Color(color);
-  for (let i = 0; i < p.count; i++) { const w = shape ? shape(p.getY(i)) : 1; m.pos.push(x + p.getX(i) * a * w, y + p.getY(i) * b, z + p.getZ(i) * c * w); m.nor.push(n.getX(i), n.getY(i), n.getZ(i)); const q = k.getX(i); m.col.push(t.r * q, t.g * q, t.b * q); m.glow.push(0); m.pane.push(0, 0, 0, 0); }
-}
 // ---- bins, rubbish and things left at the kerb ----
 function bin(full) { // a grey two-wheeled bin, its dark green lid towards the house
   const m = new Model(), G = '#858b8d'; m.slab([[-0.24, 0.1], [0.24, 0.1], [0.31, 0.98], [-0.31, 0.98]], 0.52, G); m.box(0, 0.93, 0, 0.6, 0.07, 0.68, '#787e80'); m.box(0, 0.4, -0.285, 0.26, 0.3, 0.02, '#a9aeb0', { rx: -0.08 });
@@ -88,5 +85,5 @@ export function playground() { // blue and green climbing frames with a slide an
   for (const x of [2.6, 4.6]) { m.limb([x, 0, -0.8], [x, 2.3, 0], 0.05, 0.05, G, 6); m.limb([x, 0, 0.8], [x, 2.3, 0], 0.05, 0.05, G, 6); } m.limb([2.6, 2.3, 0], [4.6, 2.3, 0], 0.05, 0.05, B, 6); for (const x of [3.2, 4.0]) { for (const s of [-0.18, 0.18]) m.limb([x + s, 2.3, 0], [x + s, 0.55, 0], 0.01, 0.01, '#55595c', 3); m.box(x, 0.5, 0, 0.44, 0.05, 0.2, '#23272b'); } for (const [x, z] of [[-3.2, 1.2], [-3.9, -0.7]]) { m.cyl(x, 0, z, 0.07, 0.07, 2.2, G, {}, 8); m.add(new THREE.ConeGeometry(0.75, 1.7, 8), '#2f8f74', { x, y: 3, z }); } return m.geometry();
 }
 export function parkBin() { const m = new Model(); m.box(0, 0, 0, 0.56, 0.98, 0.56, '#1f4fb0'); m.box(0, 0.98, 0, 0.62, 0.1, 0.64, '#173f94'); return m.geometry(); }
-export const LEAFY = ['cypress', 'stepHedge', 'bedPurple', 'bedGreen', 'weeds', 'layered', 'pine'];
-export const MAKE = { bin: () => bin(false), binFull: () => bin(true), bag, planks, rubble, litter, hydrant, tap, rack, pot, barrierRed: () => plasticBarrier('#b04a55'), barrierWhite: () => plasticBarrier('#eae7dd'), divider: () => plasticBarrier('#a83c50').rotateY(Math.PI / 2).scale(1, 1.1, 0.68), pole, roadSign, tape: () => tape(3.2), generator, telecom, motorbike: () => motorbike(false), tourer: () => motorbike(true), signWall, cornerWall, hoarding, weeds, container, pedestal, reader, wallBeige: () => wallPanel('beige'), wallFramed: () => wallPanel('framed'), wallWhite: () => wallPanel('white'), steps, stepHedge, bedPurple: () => bed('purple'), bedGreen: () => bed('green'), creamPost, flood, cypress, pine, layered, playground, hut: shelter, parkBin };
+export const LEAFY = ['cypress', 'stepHedge', 'bedPurple', 'bedGreen', 'weeds', 'layered', 'pine', ...SIDE_LEAFY];
+export const MAKE = { bin: () => bin(false), binFull: () => bin(true), bag, planks, rubble, litter, hydrant, tap, rack, pot, barrierRed: () => plasticBarrier('#b04a55'), barrierWhite: () => plasticBarrier('#eae7dd'), divider: () => plasticBarrier('#a83c50').rotateY(Math.PI / 2).scale(1, 1.1, 0.68), pole, roadSign, tape: () => tape(3.2), generator, telecom, motorbike: () => motorbike(false), tourer: () => motorbike(true), signWall, cornerWall, hoarding, weeds, container, pedestal, reader, wallBeige: () => wallPanel('beige'), wallFramed: () => wallPanel('framed'), wallWhite: () => wallPanel('white'), steps, stepHedge, bedPurple: () => bed('purple'), bedGreen: () => bed('green'), creamPost, flood, cypress, pine, layered, playground, hut: shelter, parkBin, ...SIDE };

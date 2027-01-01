@@ -5,6 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] The basketball court of the main park and everything around it as in the film taken from its bench, without the people: court lines and colours, hoop, shelter, hedges, paths, exercise corner, trees, bikes and the homes behind (built and tested, not live yet)
 - [ ] The kid's whole body, clothes, hands and sandals redone to match the full-body sheet Raf sent, from every one of its 16 angles
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)

@@ -59,3 +59,7 @@ export function makeHills(scene, hills, tufts = 90) {
     wood.computeBoundingSphere(); land.name = wood.name = 'hill'; scene.add(land, wood); return { land, wood };
   });
 }
+export function tuft(m, g, color, [x, y, z], [a, b, c], shape = null) { // a clump of leaves, with the light and shade it was made with
+  const p = g.attributes.position, n = g.attributes.normal, k = g.attributes.color, t = new THREE.Color(color);
+  for (let i = 0; i < p.count; i++) { const w = shape ? shape(p.getY(i)) : 1; m.pos.push(x + p.getX(i) * a * w, y + p.getY(i) * b, z + p.getZ(i) * c * w); m.nor.push(n.getX(i), n.getY(i), n.getZ(i)); const q = k.getX(i); m.col.push(t.r * q, t.g * q, t.b * q); m.glow.push(0); m.pane.push(0, 0, 0, 0); }
+}

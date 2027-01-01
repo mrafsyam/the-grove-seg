@@ -1,7 +1,7 @@
 // Scooter handling and collisions. No rendering here, so it can be tested in Node.
 import { PACES } from './gait.js';
 import { streetCars } from './cars.js';
-import { propSolids } from './props.js';
+import { HOOP, propSolids } from './props.js';
 import { Grid, closestOnSegment, corners, forward, inPolygon, right, toLocal } from './geo.js';
 
 // Cyclone RT5 figures: 247 cc, 19.5 kW, 190 kg dry, 1545 mm wheelbase.
@@ -92,7 +92,7 @@ export function townSolids(W) {
   const part = (b, u, v, w, d) => { const [fx, fz] = forward(b.h), [rx, rz] = right(b.h); return { x: b.x + rx * u - fx * v, z: b.z + rz * u - fz * v, h: b.h, w, d }; }; // u right, v towards the back
   const G = W.grove, houses = W.houses.map(([t, x, z, h, w, d]) => t === 3 ? part({ x, z, h }, 0, 0.7, w, d + 1.4) : { x, z, h, w, d }); // the yard behind a home in The Grove belongs to it
   const cars = streetCars(W), props = propSolids(W.props), all = new Solids([...houses, ...W.fence.map(([x, z, h, w]) => ({ x, z, h, w: w + 0.3, d: 0.16 })), ...cars, ...W.shops, ...W.cafes, ...W.substations, ...W.gardens.flatMap(g => g.p ? g.p.slice(1).map((q, i) => { const [x, z] = g.p[i], l = Math.hypot(q[0] - x, q[1] - z); return { x: (x + q[0]) / 2, z: (z + q[1]) / 2, h: Math.atan2(q[1] - z, q[0] - x), w: l, d: 0.16 }; }).concat({ x: g.x, z: g.z, h: g.h, w: g.w, d: g.d, lawn: true }) : [g]), ...W.items.flatMap(([kind, x, z, h]) => kind === 'cabinet' ? [{ x, z, h, w: 1, d: 0.66 }] : kind === 'planter' ? [{ x, z, h, w: 0.7, d: 0.7 }] : []), { ...W.mercanto, w: 5, d: 0.5 }, ...W.landmarks, ...W.blocks.map(b => ({ ...b, w: b.w + 2, d: 0.6 })), ...props.boxes, part(G, -12.3, 0, 1.3, 5), part(G, 12.3, 0, 1.3, 5), part(G, -14.6, 0.6, 3.1, 0.2), part(G, 14.6, 0.6, 3.1, 0.2), part(G, 0, -0.3, 3, 5.5)],
-    [...W.trees.map(([t, x, z, s]) => ({ x, z, r: (t === 1 ? 0.4 : 0.22) * s })), ...W.lamps.map(([x, z]) => ({ x, z, r: 0.1 })), ...W.items.flatMap(([kind, x, z]) => kind === 'stop' ? [{ x, z, r: 0.06 }] : kind === 'marker' ? [{ x, z, r: 0.14 }] : []), ...props.posts, ...W.garden.posts.map(([x, z, r]) => ({ x, z, r })), { x: W.court.x + forward(W.court.h)[0] * 8.6, z: W.court.z + forward(W.court.h)[1] * 8.6, r: 0.25 }], W.areas.water); all.houses = houses; all.cars = cars; return all; // in the order of W.houses
+    [...W.trees.map(([t, x, z, s]) => ({ x, z, r: (t === 1 ? 0.4 : 0.22) * s })), ...W.lamps.map(([x, z]) => ({ x, z, r: 0.1 })), ...W.items.flatMap(([kind, x, z]) => kind === 'stop' ? [{ x, z, r: 0.06 }] : kind === 'marker' ? [{ x, z, r: 0.14 }] : []), ...props.posts, ...W.garden.posts.map(([x, z, r]) => ({ x, z, r })), { x: W.court.x + forward(W.court.h)[0] * HOOP, z: W.court.z + forward(W.court.h)[1] * HOOP, r: 0.25 }], W.areas.water); all.houses = houses; all.cars = cars; return all; // in the order of W.houses
 }
 
 // Evenly spaced checkpoints along the route; the last one is the finish.

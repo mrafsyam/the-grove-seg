@@ -25,6 +25,18 @@ export function dress(m, f, L) {
   if (L.rack) { const y = 1.55; b(-1.0, y, -8.0, 2.5, 0.03, 0.03, '#8d9296'); ['#8d2436', '#a92e45', '#d8d4cc', '#c2425a', '#2c3350', '#9c2b3f', '#b83a52', '#3d3f46', '#8d2436'].forEach((c, i) => b(-2.1 + i * 0.27, y - 0.85 + (i * 7 % 5) * 0.05, -8.0, 0.24, 0.84 - (i * 7 % 5) * 0.05, 0.05, c)); }
   if (L.cloth) b(-1.9, 0.95, -8.3, 0.5, 0.62, 0.05, L.cloth);
 }
+// The upper fronts that face the main park, from the film taken at its court. look.front: 'boards' (coloured boards between white fins, a tall window with white bars), 'balcony' (a deep room behind a glass rail, slats at one side), 'wide' (one wide window)
+export function upstairs(b, win, O, W, L) {
+  const P = L.panel ?? '#c9b58c', BAR = '#eceae4', S = '#3a3e44', wall = (x, w, c, t = 0.1) => b(x, 3.35, O - 0.05, w, 2.95, t, c), fin = x => b(x, 3.35, O - 0.22, 0.16, 3.0, 0.5, W);
+  for (const x of [-3.16, 3.12]) b(x, 3.35, O - 0.25, 0.36, 3.1, 0.5, L.front === 'boards' && x < 0 ? S : DARK);
+  if (L.front === 'boards') {
+    wall(-2.75, 0.46, P); fin(-2.45); wall(-2.16, 0.42, S); win(-2.16, 4.55, O - 0.1, 0.36, 0.95, -1, BAR); fin(-1.87); wall(-1.1, 1.38, P, 0.16);
+    wall(0.6, 2.02, S); win(0.66, 3.75, O - 0.1, 1.6, 1.9, -1, BAR); fin(1.7); wall(2.02, 0.48, S); wall(2.6, 0.68, P); b(0, 6.24, O - 0.28, 7, 0.24, 0.66, W);
+  } else {
+    wall(0, 5.9, L.front === 'wide' ? P : '#85868a'); win(L.front === 'wide' ? 0 : 0.3, 3.45, O - 0.1, L.front === 'wide' ? 3 : 1.7, 2.35); b(0, 6.28, O - 0.3, 7, 0.2, 0.7, DARK);
+    if (L.front === 'balcony') for (let i = 0; i < 8; i++) b(-2.85 + i * 0.16, 3.4, O - 0.62, 0.07, 2.85, 0.07, S);
+  }
+}
 const ac = (m, x, y, z, s) => { m.box(x + s * 0.2, y, z, 0.32, 0.6, 0.86, '#e4e5e1'); m.add(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 16), '#7e8588', { x: x + s * 0.365, y: y + 0.3, z: z + 0.12, rz: Math.PI / 2 }); for (const d of [-0.3, 0.3]) m.box(x + s * 0.2, y - 0.05, z + d, 0.42, 0.05, 0.05, '#8d9296'); m.box(x + s * 0.03, y - 1.1, z - 0.36, 0.05, 1.15, 0.05, '#d6d6d0'); };
 // The end wall of a row without a lawn, beside a lane. S: { panel, wall, band, ledge, glass, solid, upper, renovate }
 export function endWall(f, S = {}) {
