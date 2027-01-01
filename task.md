@@ -5,7 +5,8 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] The rest of the main park as in Raf's 19 photos and the short film, without the people: playground and its coloured floor, paths, second shelter, second exercise corner, pines, hedges, benches, bins, lights, and the grey power building (built and tested, not live yet)
+- [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
+- [ ] House #132 and its corner as in Raf's three photos: garden wall, brown end wall, garden roof and plants, young trees, hydrant, signs, road arrows (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
@@ -28,6 +29,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] The rest of the main park as in Raf's 19 photos and the short film, without the people: playground and its coloured floor, paths, second shelter, second exercise corner, pines, hedges, benches, bins, lights, and the grey power building
 - [x] The basketball court of the main park and everything around it as in the film taken from its bench, without the people: court lines and colours, hoop, shelter, hedges, paths, exercise corner, trees, bikes and the homes behind
 - [x] The kid's whole body, clothes, hands and sandals redone to match the full-body sheet Raf sent, from every one of its 16 angles
 - [x] The way in from the main road to the street behind the main park, from a film of the real drive: a new guardhouse with lifting barriers, sign wall, hoarding, steps to the park, parked cars, motorbikes, bins, rubbish and plastic barriers, awnings, balconies, colours and the home being renovated (`data/drive.json`)
