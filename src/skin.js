@@ -64,7 +64,7 @@ const MATERIAL = `
   material.specularColor *= 1.0 - 0.3 * skinned - 0.55 * min(haired, 1.0); material.specularColorBlended *= 1.0 - 0.3 * skinned - 0.55 * min(haired, 1.0);
 `;
 const DIRECT = `
-  if (skinned > 0.0) { float turned = dot(geometryNormal, directLight.direction); vec3 reach = vec3(0.26, 0.09, 0.045) * skinned; irradiance = directLight.color * clamp((turned + reach) / (1.0 + reach), 0.0, 1.0); } // red light goes furthest under the skin
+  if (skinned > 0.0) { float turned = dot(geometryNormal, directLight.direction); vec3 reach = vec3(0.17, 0.09, 0.06) * skinned; irradiance = directLight.color * clamp((turned + reach) / (1.0 + reach), 0.0, 1.0); } // red light goes furthest under the skin
   if (haired > 0.0) { vec3 half_ = normalize(directLight.direction + geometryViewDir); float lit = saturate(dot(geometryNormal, directLight.direction) * 0.7 + 0.3), a = dot(along, half_) + 0.06, b = dot(along, half_) - 0.09; // two bands of light across the strands
     reflectedLight.directSpecular += haired * lit * directLight.color * (vec3(0.022) * pow(max(1.0 - a * a, 0.0), 70.0) + sheen * 0.55 * pow(max(1.0 - b * b, 0.0), 16.0)); }
 `;
