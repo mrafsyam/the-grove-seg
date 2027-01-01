@@ -27,7 +27,7 @@ export function allCars(W) {
   const roads = new RoadIndex(W.roads), out = streetCars(W).map(c => [c.kind, c.x, c.z, c.h]);
   for (const [t, x, z, h, , d, v] of W.houses) {
     const [fx, fz] = forward(h), [rx, rz] = right(h), at = (u, o) => [x + fx * o + rx * u, z + fz * o + rz * u];
-    if (t === 3) { if (inPorch(x, z)) out.push([carKind(x, z), ...at(v & 1 ? PORCH.u : -PORCH.u, PORCH.v), h + (nosedIn(x, z) ? Math.PI : 0)]); continue; }
+    if (t === 3) { if (inPorch(x, z) && !(v & 128)) out.push([carKind(x, z), ...at(v & 1 ? PORCH.u : -PORCH.u, PORCH.v), h + (nosedIn(x, z) ? Math.PI : 0)]); continue; }
     if (rand(x, z, 2) >= (t === 1 ? 0.3 : 0.45)) continue; const [cx, cz] = t === 1 ? at(5.4, 0) : at(0.8, 4.4 * d / 14); if (t === 1 ? (roads.nearest(cx, cz, 20)?.edge ?? 9) > 1.5 : d >= 14) out.push([carKind(x, z), cx, cz, h]);
   }
   return out;

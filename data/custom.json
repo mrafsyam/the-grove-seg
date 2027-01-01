@@ -1,0 +1,13 @@
+{
+"about": "Homes changed one by one, by the numbers in house-numbers.json; tools/customize.mjs puts them into world.json. Places are [u, v] in metres from the middle of the home, seen from above: u to its right when you look out of its front door, v towards the street.",
+"homes": {
+  "313": {
+    "open": true,
+    "fence": [[-3.05, 8.1], [-16.5, 8.3], [-20.1, 4.6], [-18.4, -0.8], [-15.0, -9.83], [1.7, -9.83]],
+    "clear": [[-9.3, 10.4], [-16.8, 9.8], [-24.3, 10.4], [-19.1, -4.0], [-21.7, 2.9]],
+    "trees": [[-21.7, 7.6, 1.1], [-18.7, -3.4, 1.12], [-16.8, -8.6, 1.0]],
+    "lamps": [[[-14.8, 11.7], [3.0, 11.7]]],
+    "items": [["stop", -23.3, 10.2, 90], ["cabinet", -20.7, 2.4, -108], ["marker", -17.0, 10.3, 0], ["marker", -19.6, 10.3, 0], ["planter", -10.5, 9.7, 0], ["cover", -13.2, 12.15, 0]]
+  }
+}
+}
