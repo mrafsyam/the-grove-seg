@@ -7,6 +7,7 @@ import { SKY, skyShade, skyUniforms } from './sky.js';
 import { mirror } from './fx.js';
 
 export const time = { value: 0 }; // moves the water
+export const paved = { value: 0 }; // which way the slabs of the pavements lie: along the houses
 export const NOISE = /* glsl */`
   float nHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float nValue(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(nHash(i), nHash(i + vec2(1, 0)), f.x), mix(nHash(i + vec2(0, 1)), nHash(i + vec2(1, 1)), f.x), f.y); }
@@ -28,14 +29,21 @@ const GROUND = {
     c *= 0.6 + 0.42 * big + 0.5 * (mid - 0.5); c = mix(c, c * vec3(0.92, 0.8, 0.68), smoothstep(0.48, 0.72, big) * 0.7);`,
   tar: `
     float big = nFbm(p * 0.09), mid = 0.5; if (px < 0.4) mid = mix(0.5, nFbm(p * 0.8 + 40.0), nKeep(1.4, px));
-    c *= 0.62 + 0.36 * big + 0.42 * (mid - 0.5); c *= 1.0 - 0.17 * smoothstep(0.55, 0.62, nValue(p * 0.17 + 90.0) * 0.75 + mid * 0.25); // mended patches
+    c *= 0.57 + 0.46 * big + 0.46 * (mid - 0.5); c *= mix(vec3(1.05, 1.0, 0.93), vec3(0.95, 1.0, 1.05), smoothstep(0.35, 0.65, nFbm(p * 0.04 + 30.0))); c *= 1.0 - 0.17 * smoothstep(0.55, 0.62, nValue(p * 0.17 + 90.0) * 0.75 + mid * 0.25); // mended patches
     if (px < 0.1) {
       float fine = nValue(p * 6.0), split = abs(nFbm(p * vec2(0.42, 0.5) + 0.16 * vec2(fine, nValue(p * 6.0 + 31.0)) + 7.0) - 0.5), wide = 0.0022 + px * 0.12;
       c *= 1.0 - 0.34 * nKeep(8.0, px) * (1.0 - smoothstep(wide * 0.5, wide, split)) * smoothstep(0.52, 0.66, big) * smoothstep(0.25, 0.6, fine + mid - 0.4); // hairline cracks
     }`,
   slab: `
     float mid = 0.5; if (px < 0.4) mid = mix(0.5, nFbm(p * 1.1), nKeep(1.6, px));
-    c *= 0.68 + 0.3 * nFbm(p * 0.16) + 0.4 * (mid - 0.5);`,
+    float big = nFbm(p * 0.16), far = nFbm(p * 0.045 + 12.0); c *= 0.6 + 0.46 * big + 0.5 * (mid - 0.5); c *= mix(vec3(1.06, 1.0, 0.91), vec3(0.93, 0.99, 1.06), smoothstep(0.35, 0.65, far));
+    c = mix(c, c * vec3(0.72, 0.74, 0.68), 0.6 * smoothstep(0.54, 0.7, big * 0.45 + mid * 0.55)); // rain stains and moss`,
+  paved: `
+    float mid = 0.5; if (px < 0.4) mid = mix(0.5, nFbm(p * 1.1), nKeep(1.6, px)); float big = nFbm(p * 0.16), far = nFbm(p * 0.045 + 12.0); vec2 q = mat2(cos(uPaved), -sin(uPaved), sin(uPaved), cos(uPaved)) * p / 1.2, f = fract(q), at = floor(q);
+    float one = nHash(at + 3.0), two = nHash(at.yx + 71.0), near = nKeep(0.5, px), wide = 0.012 + px * 0.35, in_ = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * 1.2; // slabs, each with its own tone, and the joints between them
+    c *= 0.56 + 0.42 * big + 0.42 * (mid - 0.5); c *= mix(1.0, 0.84 + 0.32 * one, near); c *= mix(vec3(1.06, 1.0, 0.91), vec3(0.93, 0.99, 1.06), mix(smoothstep(0.35, 0.65, far), two, 0.5 * near));
+    c *= 1.0 - near * (0.42 * (1.0 - smoothstep(wide * 0.5, wide, in_)) + 0.16 * (1.0 - smoothstep(0.0, 0.05 + 0.2 * mid, in_)));
+    c = mix(c, c * vec3(0.72, 0.74, 0.68), 0.6 * smoothstep(0.54, 0.7, big * 0.45 + mid * 0.55)); // rain stains and moss`,
   paint: `
     c *= 0.84 + 0.22 * nValue(p * 0.8); if (px < 0.15) c = mix(c, c * 0.52, nKeep(4.0, px) * smoothstep(0.58, 0.7, nFbm(p * 3.2)) * 0.75); // worn by tyres`,
   water: `
@@ -44,7 +52,7 @@ const GROUND = {
 };
 
 // Which scan covers each surface, the metres one tile spans, and how deep the bumps are.
-const TILE = { grass: ['grass', 1.5, 1.1], dirt: ['dirt', 1.5, 1.2], tar: ['tar', 1.7, 1.5], slab: ['slab', 2.2, 1.3], paint: ['tar', 1.7, 0.8], water: ['water', 6, 0.55] };
+const TILE = { grass: ['grass', 1.5, 1.1], dirt: ['dirt', 1.5, 1.2], tar: ['tar', 1.7, 1.5], slab: ['slab', 2.2, 1.3], paved: ['slab', 2.2, 1.3], paint: ['tar', 1.7, 0.8], water: ['water', 6, 0.55] };
 // The second sample is turned and larger, which hides the repeat.
 const READ = `${SKY}
   uniform sampler2D uMirror; uniform float uMirrorOn; uniform vec2 uView;
@@ -68,9 +76,9 @@ function relief(s, maps, code, tail = '') { // code sets vec3 wn (normal in the 
 
 function patch(s, varyings, vertex, fragment) {
   if (!s.fragmentShader.includes('uShade')) skyShade(s);
-  s.uniforms.uTime = time;
+  s.uniforms.uTime = time; s.uniforms.uPaved = paved;
   s.vertexShader = put(put(s.vertexShader, '#include <common>', varyings), '#include <begin_vertex>', vertex);
-  s.fragmentShader = put(put(s.fragmentShader, '#include <common>', `${varyings}\nuniform float uTime;\n${NOISE}`), '#include <color_fragment>', `{ vec3 c = diffuseColor.rgb;\n${fragment}\n diffuseColor.rgb = max(c, 0.0); }`);
+  s.fragmentShader = put(put(s.fragmentShader, '#include <common>', `${varyings}\nuniform float uTime, uPaved;\n${NOISE}`), '#include <color_fragment>', `{ vec3 c = diffuseColor.rgb;\n${fragment}\n diffuseColor.rgb = max(c, 0.0); }`);
 }
 export function groundNoise(material, kind) {
   if (!GROUND[kind]) throw Error(`no surface called ${kind}`);
@@ -80,7 +88,7 @@ export function groundNoise(material, kind) {
     if (kind === 'water') relief(s, { uMap: map }, `
       vec2 q = vNoise / ${metres.toFixed(1)}; vec4 a = nMap(uMap, q + uTime * vec2(0.012, 0.007)), b = nMap(uMap, q.yx * 1.7 - uTime * vec2(0.009, 0.015)); vec2 k = (a.xy + b.yx) * ${deep.toFixed(2)}; wn = normalize(vec3(k.x, 1.0, k.y)); ro = 0.5 * (a.z + b.z);`, `
       { vec3 to = normalize(cameraPosition - vec3(vNoise.x, 0.0, vNoise.y)), back = reflect(-to, wn); back.y = abs(back.y); outgoingLight = mix(outgoingLight, seenIn(back, wn.xz * vec2(0.05, 0.09)), fresnel(dot(wn, to)) * 0.92); }`);
-    else relief(s, { uMap: map }, `${kind === 'tar' ? PUDDLE : ''} vec4 a = sLean; ${kind === 'tar' ? 'a.xy *= 1.0 - wet;' : ''} wn = normalize(normalize(vRise) + vec3(a.x, 0.0, a.y) * ${deep.toFixed(2)}); ro = a.z${kind === 'paint' ? ' * 0.75' : kind === 'tar' ? '; ro = mix(ro, 0.3, wet); diffuseColor.rgb *= 1.0 - 0.45 * damp' : ''};`,
+    else relief(s, { uMap: map }, `${kind === 'tar' ? PUDDLE : ''} vec4 a = sLean; ${kind === 'tar' ? 'a.xy *= 1.0 - wet;' : ''} wn = normalize(normalize(vRise) + vec3(a.x, 0.0, a.y) * ${deep.toFixed(2)}); ro = a.z * (0.8 + 0.4 * nFbm(vNoise * 0.33 + 70.0))${kind === 'paint' ? ' * 0.75' : kind === 'tar' ? '; ro = mix(ro, 0.3, wet); diffuseColor.rgb *= 1.0 - 0.45 * damp' : ''};`,
       kind === 'tar' ? '{ vec3 to = normalize(cameraPosition - vec3(vNoise.x, 0.0, vNoise.y)); if (wet > 0.0) outgoingLight = mix(outgoingLight, seenIn(vec3(-to.x, to.y, -to.z), wn.xz * 0.02), wet * fresnel(to.y)); }' : '');
   };
   material.customProgramCacheKey = () => 'ground-' + kind; return material;
@@ -113,6 +121,6 @@ export function standingNoise(s, kind) {
   // lean the surface along its own sideways and uphill directions; glass is left smooth
   relief(s, kind === 'leaf' ? { uMap: 'leaf' } : { uMap: 'wall', uRoof: 'roof', uFlat: 'slab' }, frame + (kind === 'leaf'
     ? `vec4 a = nMap(uMap, q / 1.3); wn = normalize(base + (side * a.x + rise * a.y) * 0.8); ro = a.z;`
-    : `vec4 m = sLean; wn = normalize(base + (sSide * m.x + sRise * m.y) * (1.0 - vGlass) * 1.2); ro = mix(m.z, 0.12, vGlass);`),
+    : `vec4 m = sLean; wn = normalize(base + (sSide * m.x + sRise * m.y) * (1.0 - vGlass) * 1.2); ro = mix(m.z * (0.84 + 0.32 * nFbm((vNoise.xz + vNoise.y) * 0.5 + 9.0)), 0.12, vGlass);`),
     kind === 'leaf' ? '' : '{ vec3 to = normalize(cameraPosition - vNoise), n = normalize(vNoiseN); if (vGlass > 0.5 && dot(n, to) > 0.0) { vec3 back = reflect(-to, n); outgoingLight = mix(outgoingLight, back.y > 0.0 ? skyAt(back) : uLow * 0.25, fresnel(dot(n, to)) * 0.8 + 0.06); } } // sky in the windows');
 }
