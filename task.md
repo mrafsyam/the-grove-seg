@@ -5,9 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] Main page: Raf's new picture instead of the 3D figures, with a place from the map behind it
-- [ ] Players come in at the guardhouse entrance, facing into The Grove (built and tested, not live yet)
-- [ ] A note on lined paper with the rules of the game, with a cross and a Close button (built and tested, not live yet)
+- [ ] Main page: Raf's new picture instead of the 3D figures, with the guardhouse entrance from the map behind it (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
 - [ ] House #132 and its corner as in Raf's three photos: garden wall, brown end wall, garden roof and plants, young trees, hydrant, signs, road arrows (built and tested, not live yet)
 
@@ -27,6 +25,8 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] Players come in at the guardhouse entrance, facing into The Grove
+- [x] A note on lined paper with the rules of the game, with a cross and a Close button
 - [x] One world for everybody, no rooms: Start joins it. The server runs every neighbour, animal and night creature, so all players see the same
 - [x] The gun and a natural shooting posture, as other players see it
 - [x] The timed loop, Playing together and Back to the road taken out of the menu, one Start button

@@ -185,7 +185,7 @@ const moves = (() => { // one list for whoever you are: in the lobby, and beside
   const turn = v => { if (kind !== 'car' && cam !== 2 && Math.abs(s.v) < 0.3) { view.yaw = v; view.pitch = 0; view.rest = 0; } }; // to see your own face
   return { get on() { return on; },
     open(v = !on) { if (v && !bike.kit) return; if (v === on) return; on = v; box.hidden = !on; document.body.classList.toggle('choosing', on); if (!on) camera.clearViewOffset(); knob.setAttribute('aria-expanded', on); turn(on ? 2.65 : 0); this.show(); },
-    show() { if (mode === 'menu') { fill(stage, lobby.kit, lobby.riding, 'lobby', id => { lobby.play(id); this.show(); }, id => { lobby.feel(id); this.show(); }); stage.hidden = !lobby.kit; return mark(stage, lobby.act, lobby.mood); }
+    show() { if (mode === 'menu') { fill(stage, lobby.kit, lobby.riding, 'lobby', id => { lobby.play(id); this.show(); }, id => { lobby.feel(id); this.show(); }); stage.hidden = !lobby.kit || pictured(); return mark(stage, lobby.act, lobby.mood); }
       stage.hidden = true; if (knob.hidden !== !bike.kit) knob.hidden = !bike.kit; if (on && !bike.kit) this.open(false); if (!on) return; view.rest = Math.min(view.rest, 0); fill(box, bike.kit, kind !== 'walk', 'game', id => { if (s.move?.still || held || sights.on) return; if (s.move?.id === id && !s.move.auto) end(s); else begin(s, bike.kit, id); }, feel); mark(box, s.move?.id, mood); } };
 })();
 
@@ -259,7 +259,7 @@ addEventListener('keydown', e => {
   if (naming.open) { if (e.code === 'Escape') naming.close(); return; } // typing a name
   if (e.key === 'Shift') { running = true; showPace(); }
   if (maker.isOpen && e.code === 'Escape') return maker.close();
-  if (mode === 'menu') { if (e.target.closest?.('button,a,input')) return; const t = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.code]; if (t) { lobby.turn(...t); e.preventDefault(); } else if (e.key === '+' || e.key === '=') lobby.zoom(0.8); else if (e.key === '-') lobby.zoom(1.25); return; }
+  if (mode === 'menu') { if (pictured() || e.target.closest?.('button,a,input')) return; const t = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.code]; if (t) { lobby.turn(...t); e.preventDefault(); } else if (e.key === '+' || e.key === '=') lobby.zoom(0.8); else if (e.key === '-') lobby.zoom(1.25); return; }
   if (e.code === 'Escape' && moves.on) return moves.open(false);
   if (document.body.classList.contains('menu')) { if (e.code === 'Escape' && mode !== 'menu') resume(); return; }
   if (e.code === 'KeyX') { if (!e.repeat) pressAim('key'); return; }
@@ -299,10 +299,11 @@ document.addEventListener('contextmenu', e => { if (touch) e.preventDefault(); }
 for (const b of document.querySelectorAll('[data-do]')) { let done = 0; b.addEventListener('click', () => { if (performance.now() - done > 500) DO[b.dataset.do](); b.blur(); }); b.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !e.isPrimary) { done = performance.now(); DO[b.dataset.do](); } }); } // a second finger, while another holds Go, makes no click
 $('#free').addEventListener('click', start);
 $('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', openLobby);
+function pictured() { const b = document.body.classList; return b.contains('pictured') && !b.contains('making'); } // the menu shows the front picture, not the 3D square
 const pick = (k, my = false) => { // `kid` and `walk` are both the son: on the scooter, or on foot beside it. my: the player's own character
   mine = my && !!own; chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad', foot = k === 'walk' || !son && !!saved.foot; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now); for (const b of document.querySelectorAll('[data-foot]')) b.setAttribute('aria-pressed', (b.dataset.foot === '1') === foot);
   for (const m of [bikes.rt5, bikes.adult]) m?.dress(mine ? own : null); $('#angles [data-view=top]').textContent = mine ? 'Back' : 'Top';
-  document.body.classList.toggle('kid', son); showChanges(); lobby.show(k, paint, mine); moves.show();
+  document.body.classList.toggle('kid', son); document.body.classList.toggle('pictured', !mine); showChanges(); lobby.show(k, paint, mine); moves.show();
 }, pickWho = (now, foot) => { save({ foot }); pick(now !== 'son' ? 'rt5' : foot ? 'walk' : 'kid', now === 'me'); };
 const mineButton = $('[data-who=me]'), showMine = () => { // the third card: an invitation, or the character with its name
   mineButton.querySelector('b').textContent = own ? 'Your character' : 'Create your own'; mineButton.querySelector('small').textContent = own ? 'The one you made' : 'Male or female, hair, clothes'; mineButton.querySelector('svg').toggleAttribute('hidden', !!own); mineButton.querySelector('canvas').hidden = $('#edit').hidden = !own; $('#edit').setAttribute('aria-label', `Edit ${'your character'}`); if (own) lobby.portrait(mineButton.querySelector('canvas'), own);
@@ -411,7 +412,7 @@ const tagOf = (n, name) => awake(n) ? name : `${name ? name + ', s' : 'S'}tunned
 let last = 0, acc = 0, n = 0, slow = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (ms - last) / 1000 || 0.016); last = ms; n++; if (toastLeft > 0 && (toastLeft -= dt) <= 0) $('#toast').classList.remove('on');
-  if (mode === 'menu') { if (online) meet(dt); sound.update(s, false); lobby.render(dt); return overlay(ms); }
+  if (mode === 'menu') { if (online) meet(dt); sound.update(s, false); if (pictured()) return lobby.still(); lobby.render(dt); return overlay(ms); }
   gamepad(dt); company(dt); const alive = shared?.on ? dt : paused ? 0 : dt; if (!paused) { acc += dt; while (acc >= 1 / 120 && !paused) { sim(1 / 120); acc -= 1 / 120; } hud(n); if (n % 2) drawMap();
     slow += ((dt > 1 / 42 ? 1 : 0) - slow) * 0.02; if (slow > 0.6 && easier.length) { easier.shift()(); slow = 0; } else if (slow > 0.6 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; size(); } } // drop resolution if the device struggles
   passTime(dt); if (!paused) chat(dt); const still = n => n.act?.stop && n.act.t > 0 && !homes.inside && !sidestep(n, s);
