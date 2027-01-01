@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { RoadIndex, inPolygon, angleDiff, headingOf, right } from '../src/geo.js';
-import { keepToRoads, newRide, step, townSolids, zonesOf } from '../src/ride.js';
+import { RoadIndex, inPolygon, angleDiff, forward, headingOf, right } from '../src/geo.js';
+import { IN, keepToRoads, newRide, step, townSolids, zonesOf } from '../src/ride.js';
 const W = JSON.parse(readFileSync(new URL('../data/world.json', import.meta.url))), solids = townSolids(W), roads = new RoadIndex(W.roads), open = new RoadIndex(W.roads.filter(r => !r.s));
 // points along the way to Mercanto
 function checkpoints(route, gap = 220) {
@@ -30,6 +30,11 @@ test('a steady rider can ride to Mercanto and back without crashing', () => {
   assert.equal(gate, points.length, `stuck near ${s.x | 0},${s.z | 0} at checkpoint ${gate}`); assert.ok(worst < 2, `hit something at ${worst} m/s`); console.log('# loop time', t.toFixed(0), 's');
 });
 test('starting points are clear of obstacles', () => { for (const [x, z] of [W.route[0], [W.start.x, W.start.z], [W.grove.x - 7, W.grove.z], [W.grove.x + 7, W.grove.z]]) { const s = newRide(x, z, 0); solids.resolve(s); assert.ok(Math.hypot(s.x - x, s.z - z) < 1e-6); } });
+test('players come in at the guardhouse, clear of everything, and looking into The Grove', () => {
+  const [rx, rz] = right(IN.h), [fx, fz] = forward(IN.h); assert.ok(Math.hypot(IN.x - W.grove.x, IN.z - W.grove.z) < 10);
+  for (let a = 0; a <= 1.8; a += 0.2) { const x = IN.x - rx * a, z = IN.z - rz * a, s = newRide(x, z, IN.h); solids.resolve(s); assert.ok(Math.hypot(s.x - x, s.z - z) < 1e-6, `${a} m to the left`); assert.equal(keepToRoads(s, open, zonesOf(W)), false); }
+  const d = Math.hypot(W.start.x - IN.x, W.start.z - IN.z); assert.ok((fx * (W.start.x - IN.x) + fz * (W.start.z - IN.z)) / d > 0.95);
+});
 const key = (x, z) => x + ',' + z;
 function reach(walls) { // every whole metre you can get to from the start
   const zones = zonesOf(W), seen = new Set(), todo = [[Math.round(W.start.x), Math.round(W.start.z)]];

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ride Setia Eco Garden</title>
-<meta name="claude:search" content="A 3D scooter riding game that runs in the browser. You pick father or son, posed live in 3D in a garden square, then ride a maxi scooter or a kid scooter from The Grove in Setia Eco Garden, Gelang Patah, down the main road to Mercanto, freely or on a timed loop, by day or night, with a clock you can change. Also: motorcycle game, open world driving game.">
+<meta name="claude:search" content="A 3D scooter riding game that runs in the browser. You pick father or son, posed live in 3D in a garden square, then ride a maxi scooter or a kid scooter from The Grove in Setia Eco Garden, Gelang Patah, down the main road to Mercanto, together with everybody else who plays, by day and night. Also: motorcycle game, open world driving game.">
 <meta name="theme-color" content="#143a3a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23143a3a'/%3E%3Cpath d='M16 5 26 27 16 21 6 27z' fill='%23ffd23f'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&display=swap">
@@ -37,6 +37,12 @@
   <h2 id="playerstitle">In The Grove now</h2><p id="playersnote" role="status"></p><ul id="playerlist"></ul>
   <div><button type="button" id="playertag">Play tag</button><button type="button" id="playersclose">Close</button></div>
 </section></div>
+<div id="rules" hidden><section role="dialog" aria-modal="true" aria-labelledby="rulestitle">
+  <button type="button" id="rulesx" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  <h2 id="rulestitle">Rule of the games</h2>
+  <ol><li>Be respectful</li><li>Play fair &amp; no cheating</li><li>Report any errors, bugs, or suggestions to us</li><li>Have fun and enjoy!</li></ol>
+  <button type="button" id="rulesclose">CLOSE</button>
+</section></div>
 <div id="account" hidden><form role="dialog" aria-modal="true" aria-labelledby="accounttitle" aria-describedby="accountlead" novalidate>
   <button type="button" id="accountclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   <h2 id="accounttitle">Choose your username</h2><p id="accountlead"></p>
@@ -50,7 +56,7 @@
   <p id="eyebrow">three.js interactive experience</p>
   <h1>The Grove - Setia Eco Garden</h1>
   <p id="lead">Pick Father or Son, or create your own character.</p>
-  <div id="picker" role="group" aria-labelledby="picklabel"><p id="picklabel">Select Character</p><button data-who="dad"><canvas width="144" height="144" aria-hidden="true"></canvas><span>Father <small>Guardian / Cover Fire</small></span></button><button data-who="son"><canvas width="144" height="144" aria-hidden="true"></canvas><span>Son <small>Scooter Rider</small></span></button><div id="mine"><button data-who="me"><canvas width="144" height="144" aria-hidden="true" hidden></canvas><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="16" r="7.500"/><path d="M6 40c0-8.500 6.500-14 15-14 3 0 5.700.7 8 2M36 28v13M29.500 34.500h13"/></svg><span><b>Create your own</b> <small>Male or female, hair, clothes, name</small></span></button><button id="edit" hidden>Edit</button></div></div>
+  <div id="picker" role="group" aria-labelledby="picklabel"><p id="picklabel">Select Character</p><button data-who="dad"><canvas width="144" height="144" aria-hidden="true"></canvas><span>Father <small>Guardian / Cover Fire</small></span></button><button data-who="son"><canvas width="144" height="144" aria-hidden="true"></canvas><span>Son <small>Scooter Rider</small></span></button><div id="mine"><button data-who="me"><canvas width="144" height="144" aria-hidden="true" hidden></canvas><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="16" r="7.500"/><path d="M6 40c0-8.500 6.500-14 15-14 3 0 5.700.7 8 2M36 28v13M29.500 34.500h13"/></svg><span><b>Create your own</b> <small>Male or female, hair, clothes</small></span></button><button id="edit" hidden>Edit</button></div></div>
   <p id="changenote" role="status" hidden></p>
   <div id="play"><button id="resume" class="main" hidden>Keep riding</button><button class="main" id="free"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg><span>Start</span></button><button id="change" hidden>Change Character <small></small></button><p id="as" hidden>Playing as <b id="asname"></b> <button type="button" id="switch">Not you?</button></p></div>
   <div class="opts"><fieldset id="sound"><legend>Sound</legend><button id="mute" role="switch" aria-checked="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.500l5 4V6l-5 4z"/><path class="waves" d="M16 9.500a4 4 0 0 1 0 5M18.500 7a8 8 0 0 1 0 10"/></svg><span>Sound: ON</span><i></i></button></fieldset></div>

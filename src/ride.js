@@ -4,6 +4,8 @@ import { streetCars } from './cars.js';
 import { HOOP, propSolids } from './props.js';
 import { Grid, closestOnSegment, corners, forward, inPolygon, right, toLocal } from './geo.js';
 
+export const IN = { x: 168.9, z: -1046.6, h: -0.15 }; // where players come in: the residents' lane beside the guardhouse, facing into The Grove
+
 // Cyclone RT5 figures: 247 cc, 19.5 kW, 190 kg dry, 1545 mm wheelbase.
 export const RT5 = { power: 19500 * 0.85, mass: 215 + 75, drag: 0.32, roll: 45, launch: 3.6, brake: 8, wheelbase: 1.545, maxLean: 0.72, radius: 0.45 };
 // Three-wheeled kick scooter: no engine, so the 'power' is a leg. Tops out at about 25 km/h.
