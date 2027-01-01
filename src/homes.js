@@ -24,9 +24,9 @@ export function pierced(put, a0, a1, y0, y1, holes) {
 }
 
 export class Home { // builds one hollow home; the outside comes from the same code as the plain copies
-  constructor(v, wide, car = false, seed = v, way, away = false) { // away: its car has been driven off
-    this.away = away; this.plan = planOf(v); this.exit = !!(v & 64); this.long = !!(v & 16); this.lawn = lawnOf(v); this.bare = !!(v & 256); this.f = v & 1 ? -1 : 1; this.k = wide / 7; this.fit = fittings(this.plan, seed, this.k, way); this.pieces = this.fit.pieces; this.top = this.long ? 5.95 : 6.12; this.holes = { low: [], high: [], rear: [], rearUp: [] }; this.panels = []; this.glass = new Model(); this.rooms = ROOMS.map(() => new Model()); this.leaves = []; this.rects = []; this.acts = []; this.car = car; this.look = windowsOf(seed);
-    this.shell = this.long ? M.longRoof(this.f, this.plan, this, this.lawn) : M.grove(v >> 1 & 1, this.f, this, this.lawn, this.bare); this.inside();
+  constructor(v, wide, car = false, seed = v, way, away = false, look = null) { // away: its car has been driven off
+    this.away = away; this.changed = look; this.plan = planOf(v); this.exit = !!(v & 64); this.long = !!(v & 16); this.lawn = lawnOf(v); this.bare = !!(v & 256); this.f = v & 1 ? -1 : 1; this.k = wide / 7; this.fit = fittings(this.plan, seed, this.k, way); this.pieces = this.fit.pieces; this.top = this.long ? 5.95 : 6.12; this.holes = { low: [], high: [], rear: [], rearUp: [] }; this.panels = []; this.glass = new Model(); this.rooms = ROOMS.map(() => new Model()); this.leaves = []; this.rects = []; this.acts = []; this.car = car; this.look = windowsOf(seed);
+    this.shell = this.long ? M.longRoof(this.f, this.plan, this, this.lawn) : M.grove(v >> 1 & 1, this.f, this, this.lawn, this.bare, look); this.inside();
   }
   // ---- called by the outside models ----
   win(m, x, y, z, w, h, side, color, rows, cols) {
@@ -45,9 +45,9 @@ export class Home { // builds one hollow home; the outside comes from the same c
     this.holes.rear.push([x - w / 2, x + w / 2, 0, 2.2]); this.leaf('back', [x + w / 2, R - 0.03], [-w, 0], [0, 1], b => { b(w / 2, 0.1, 0, w, 2.08, 0.05, '#e4e8e8'); for (const s of [-1, 1]) { b(w / 2, 1.15, s * 0.03, w * 0.7, 0.8, 0.012, '#aebcc0'); b(w / 2, 0.3, s * 0.03, w * 0.7, 0.65, 0.012, '#d3d9d9'); b(w - 0.09, 1.0, s * 0.055, 0.12, 0.03, 0.03, '#8d9296'); } });
     const u = this.plan.yard, o = M.YARD_END.wide; this.wayOut = [u - o / 2, u + o / 2]; if (this.exit) this.leaf('yard', [u - o / 2, LOT - 0.07], [o, 0], [0, -1], b => M.backGate((a, y, w, h, d, c) => b(a, y, 0, w, h, d, c)));
   }
-  gate(x0, x1, color, low, high, bars) {
+  gate(x0, x1, color, low, high, bars, sheet) {
     this.gateAt = [x0, x1]; const w = (x1 - x0) / 2, out = this.car ? -1 : 1; // swings out where a car is parked behind it
-    for (const s of [0, 1]) this.leaf('gate', [s ? x1 : x0, PLAN.gate], [s ? -w : w, 0], [0, out], b => { for (let i = 0; i <= bars; i++) b(0.03 + i * (w - 0.06) / bars, low, 0, 0.045, high - low, 0.04, color); for (const y of [low, low + 0.42, high]) b(w / 2, y, 0, w - 0.01, 0.075, 0.06, color); b(w - 0.1, low + 0.75, 0, 0.12, 0.16, 0.08, color); });
+    for (const s of [0, 1]) this.leaf('gate', [s ? x1 : x0, PLAN.gate], [s ? -w : w, 0], [0, out], b => { for (let i = 0; i <= bars; i++) b(0.03 + i * (w - 0.06) / bars, low, 0, 0.045, high - low, 0.04, color); for (const y of [low, low + 0.42, high]) b(w / 2, y, 0, w - 0.01, 0.075, 0.06, color); if (sheet) b(w / 2, low + 0.03, 0, w - 0.02, high - low, 0.025, sheet); b(w - 0.1, low + 0.75, 0, 0.12, 0.16, 0.08, color); });
   }
   finish(m) { // walls, now that the openings are known
     const f = this.f, wall = (z, d, y0, y1, holes, c = '#ffffff') => pierced((l, r, a, b) => m.box((l + r) / 2 * f, a, z, r - l + 0.004, b - a + 0.004, d, c), -3.5, 3.5, y0, y1, holes), O = this.plan.over, H = this.long ? 6.2 : 6.5;
@@ -93,7 +93,7 @@ export class Home { // builds one hollow home; the outside comes from the same c
     this.climb(b, blocks); this.lights(b); this.furnish(b);
     // ---- what you bump into ----
     const g = [0, 2.9], u = [UP, 7]; for (const s of [-1, 1]) this.block(s * SIDE, s * 3.5, ...(s === this.lawn ? [F, R] : [GATE - 0.2, LOT]), 0, 7); blocks('x', F + 0.08, 0.08, -3.5, 3.5, ...g, [[D.x - D.w / 2, D.x + D.w / 2]]); this.block(-3.5, 3.5, O, O + 0.16, ...u); const [bx, bw] = P.back; blocks('x', R - 0.08, 0.08, -3.5, 3.5, ...g, [[bx - bw / 2, bx + bw / 2]]); this.block(-3.5, 3.5, R - 0.16, R, ...u); blocks('x', LOT - 0.07, 0.07, -3.5, 3.5, 0, M.YARD_END.high, this.exit ? [this.wayOut] : []);
-    this.block(...(this.lawn < 0 ? [-3.5, -1.45] : [1.45, 3.5]), -8.43, -7.47, 0, 2.1); if (this.lawn < 0) this.block(-3.5, -3.1, -6.25, -5.85, 0, 3); this.block(3.1, 3.5, -6.7, -5.88, 0, 3);
+    this.block(...(this.lawn < 0 ? [-3.5, -1.45] : [1.45, 3.5]), -8.43, -7.47, 0, 2.1); if (this.lawn < 0) this.block(-3.5, -3.1, -6.25, -5.85, 0, 3); this.block(3.1, 3.5, -6.7, -5.88, 0, 3); if (this.changed?.post) this.block(-3.5, -2.62, -8.3, -7.7, 0, 2.05);
     this.block(...this.gateAt, GATE - 0.05, GATE + 0.05, 0, 1.6, { shut: 'gate', thin: true }); this.block(D.x - D.w / 2, D.x + D.w / 2, F, F + 0.1, ...g, { shut: 'door' }); this.block(D.x - D.w / 2, D.x + D.w / 2, F, F + 0.1, ...g, { ridden: true, thin: true }); this.block(bx - bw / 2, bx + bw / 2, R - 0.1, R, ...g, { shut: 'back' }); this.block(bx - bw / 2, bx + bw / 2, R - 0.1, R, ...g, { ridden: true, thin: true }); if (this.exit) this.block(...this.wayOut, LOT - 0.11, LOT - 0.03, 0, M.YARD_END.high, { shut: 'yard', thin: true });
     if (this.car && !this.away) { const { u, v, w, d } = this.car, c = -u * f; this.rects.push({ x0: c - w / 2, x1: c + w / 2, z0: -v - d / 2, z1: -v + d / 2, y0: 0, y1: 1.4, thin: true, car: true }); }
     this.act('gate', (this.gateAt[0] + this.gateAt[1]) / 2, 0, GATE, { wide: (this.gateAt[1] - this.gateAt[0]) / 2 * k }); this.act('door', D.x, 0, F); this.act('back', bx, 0, R - 0.05); if (this.exit) this.act('yard', P.yard, 0, LOT - 0.07);
@@ -194,7 +194,7 @@ export function makeHomes(scene, homes, mat, most = 4, piece = null) { // piece(
   let lights = () => ROOMS.map(() => false); // which rooms have a light on, unless you have touched a switch there
   function wake(h) { // swap the plain copy for the hollow one
     if (h.live) return h.live; if (live.length >= most) { const old = live.filter(l => l !== here).sort((a, b) => b.away - a.away)[0]; if (old) sleep(old); }
-    const home = new Home(h.v, h.w, h.car, h.n ?? h.v, h.way, h.away), geo = home.geometry(), level = ROOMS.map(() => 0), lit = h.lit ?? lights(h), inner = indoorMaterial(home, level), g = new THREE.Group(), add = (q, m, cast = true) => { const o = new THREE.Mesh(q, m); o.castShadow = cast; o.receiveShadow = true; g.add(o); return o; };
+    const home = new Home(h.v, h.w, h.car, h.n ?? h.v, h.way, h.away, h.look), geo = home.geometry(), level = ROOMS.map(() => 0), lit = h.lit ?? lights(h), inner = indoorMaterial(home, level), g = new THREE.Group(), add = (q, m, cast = true) => { const o = new THREE.Mesh(q, m); o.castShadow = cast; o.receiveShadow = true; g.add(o); return o; };
     lit.forEach((v, i) => { level[i] = v ? 1 : 0; }); add(geo.shell, mat); add(geo.inside, inner); add(geo.glass, glassMat, false).renderOrder = 3; const leaves = home.leaves.map(l => { const q = l.model.geometry(); if (l.room >= 0) q.setAttribute('aRoom', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count).fill(l.room), 1)); const o = add(q, l.room >= 0 ? inner : mat); o.position.set(l.x, 0, l.z); o.rotation.y = l.from; return { ...l, o, t: 0 }; });
     g.position.set(h.x, h.y, h.z); g.rotation.y = -h.h; scene.add(g); show(h, false); if (h.box) h.box.off = true; const l = { h, home, g, inner, leaves, level, lit, open: {}, away: 0, things: new THREE.Group(), mats: [] }; g.add(l.things); if (piece) l.filled = Promise.allSettled(home.pieces.map(p => piece(p.kind).then(q => { if (h.live === l) furnishWith(l, p, q); }))); h.live = l; live.push(l); return l;
   }
