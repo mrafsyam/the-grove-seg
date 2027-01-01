@@ -28,6 +28,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] The kid's face, from Raf's six-part list, redone to match the turnaround sheet Raf sent as closely as possible from every side: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions
 - [x] Ground that doesn't read as a flat sheet, in the whole game: slabs, roads, bricks and walls with their own tones, stains and shine
 - [x] Light for faces in the menu: sky in skin and hair, a rim light, finer creases and smoother edges
 - [x] More detail on the grown-ups' heads, from Raf's list: smoother head, hair in strands, skin with pores and soft light, eyes with a clear cornea; also for characters players make
@@ -69,7 +70,7 @@ A task is ticked only after it has been tested and is in the game.
 - [x] Redesign the kid from Raf's pictures: red T-shirt, light grey shorts, sandals, swept hair, and a scooter to match
 - [x] Ten moves on the scooter and ten on foot for the kid
 - [x] Ten expressions for the kid
-- [ ] New face for the kid from Raf's face model, close to Raf's picture: real eyes, lids, lips, teeth and tousled hair, with the ten expressions moving the skin
+- [x] New face for the kid from Raf's face model, close to Raf's picture: real eyes, lids, lips, teeth and tousled hair, with the ten expressions moving the skin
 - [x] New start screen like Raf's picture: panel on the left with Father and Son, start, timed loop, time and sound; both of them live in 3D in a garden square, Father behind a scoped rifle and Son squatting at his scooter, at 2:24 pm
 - [x] Menu to choose RT5, kid scooter or walking, with zoom and angles
 - [x] Get off, walk, and get back on

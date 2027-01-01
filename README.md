@@ -84,7 +84,8 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/youngrider.js` | The kid, on the scooter or on foot: the body, its bones, and how a pose finds them |
 | `src/kidmoves.js` | The kid's ten moves on the scooter and ten on foot, each a few points through time. Checked by `tests/kid.test.js` |
 | `src/kidface.js` | The kid's face: ten expressions that move its skin, eyeballs, teeth, tongue and tears. Checked by `tests/kid.test.js` |
-| `src/kid/` | The kid's head and its painted skin, made by `tools/sculpt-kid-head.py` from a CC0 face model that is not in the repository |
+| `src/kidhair.js` | The kid's hair: curved cards with see-through tips, laid over the head. Checked by `tests/kid.test.js` |
+| `src/kid/` | The kid's head and its skin (colour, bumps, shade and roughness), made by `tools/sculpt-kid-head.py` from a CC0 face model that is not in the repository, and the painted locks of hair, made by `tools/paint-kid-hair.py` |
 | `src/moves.js` | Moves for everybody you can be: easing from one pose into the next, and which move starts by itself |
 | `src/input.js` | Thumb stick, looking around, gamepad feel |
 | `src/parked.js` | Getting off a scooter or out of a car, the scooter you leave behind, getting back on |
