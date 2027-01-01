@@ -5,8 +5,8 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] The basketball court of the main park and everything around it as in the film taken from its bench, without the people: court lines and colours, hoop, shelter, hedges, paths, exercise corner, trees, bikes and the homes behind (built and tested, not live yet)
 - [ ] The kid's whole body, clothes, hands and sandals redone to match the full-body sheet Raf sent, from every one of its 16 angles
-- [ ] The way in from the main road to the street behind the main park, from a film of the real drive: a new guardhouse with lifting barriers, sign wall, hoarding, steps to the park, parked cars, motorbikes, bins, rubbish and plastic barriers, awnings, balconies, colours and the home being renovated (`data/drive.json`; built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
@@ -29,7 +29,9 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
-- [x] Father made anew to match the three sheets Raf sent, as closely as possible from all twelve angles and close up: heavier, round face, charcoal T-shirt, blue jeans, black backpack, black trainers with pink and blue, side-parted hair; same moves, twelve faces, riding and rifle (`tools/father/`)
+- [ ] Father made anew to match the three sheets Raf sent, as closely as possible from all twelve angles and close up: heavier, round face, charcoal T-shirt, blue jeans, black backpack, black trainers with pink and blue, side-parted hair; same moves, twelve faces, riding and rifle (`tools/father/`)
+- [ ] Father's face redone from the closer pictures Raf is sending; the body stays as it is
+- [x] The way in from the main road to the street behind the main park, from a film of the real drive: a new guardhouse with lifting barriers, sign wall, hoarding, steps to the park, parked cars, motorbikes, bins, rubbish and plastic barriers, awnings, balconies, colours and the home being renovated (`data/drive.json`)
 - [x] The kid's face, from Raf's six-part list, redone to match the turnaround sheet Raf sent as closely as possible from every side: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions
 - [x] Ground that doesn't read as a flat sheet, in the whole game: slabs, roads, bricks and walls with their own tones, stains and shine
 - [x] Light for faces in the menu: sky in skin and hair, a rim light, finer creases and smoother edges

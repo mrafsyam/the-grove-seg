@@ -4,7 +4,7 @@ import { giveWay } from './company.js';
 import { hash } from './day.js';
 import { angleDiff, forward, headingOf, right } from './geo.js';
 
-export const BALL = 0.12, RIM = { v: 7.14, y: 3.05 }, HOURS = [17.5, 19]; // metres; RIM: from the middle of the court; HOURS: when they play
+export const BALL = 0.12, RIM = { v: 6.6, y: 3.05 }, HOURS = [17.5, 19]; // metres; RIM: from the middle of the court; HOURS: when they play
 export const TEAM = [{ name: 'irfan', say: 'Irfan', tall: 1.36, size: 1 }, { name: 'junkai', say: 'Jun Kai', tall: 1.31, size: 0.96 }, { name: 'arvind', say: 'Arvind', tall: 1.43, size: 1.05 }, { name: 'meixin', say: 'Mei Xin', tall: 1.28, size: 0.94 }, { name: 'marcus', say: 'Marcus', tall: 1.88, size: 1, grown: true }];
 export const playing = hour => hour >= HOURS[0] && hour < HOURS[1];
 export const EARLY = 7, WARM = 0.5; // from seven in the morning until the game, now and then one or two of them come to shoot for half an hour

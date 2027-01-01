@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { crown } from './hills.js';
 import { Model } from './build.js';
-import { POST, dress, endWall } from './dressup.js';
+import { POST, dress, upstairs, endWall } from './dressup.js';
 import { F, LOT, PLANS, R, lawnOf } from './plans.js';
 const GLASS = '#33434f', TRIM = '#f2efe8', CONC = '#b9b4aa';
 
@@ -51,13 +51,13 @@ export function yardEnd(P, open, f) { // the end of a yard at the back lane: a g
 export function backGate(q) { const c = '#5b6166'; for (const y of [0.1, 1.0, 1.88]) q(OUT / 2, y, OUT - 0.02, 0.06, 0.05, c); q(OUT / 2, 0.12, OUT - 0.06, 0.9, 0.025, '#6f767b'); for (let i = 0; i < 8; i++) q(0.04 + i * (OUT - 0.08) / 7, 0.1, 0.035, 1.84, 0.035, c); q(OUT - 0.1, 0.98, 0.1, 0.14, 0.09, '#b9bbbb'); }
 export function grove(front, f, H = null, lawn = 0, ajar = false, look = null) { // lawn: the side of a corner lot, as in the photos: the meter pillar stands on that side and no wall between porch and lawn. ajar: its windows stand open. look: what its people changed, see dressup.js. front 0: olive panels and charcoal frames, 1: white fins. f: 1 or -1 mirrors it
   const m = new Model(), open = lawn < 0, P = PLANS[0], O = P.over, deep = R - O, mid = (R + O) / 2, W = look?.wall ?? '#ffffff', PANEL = look?.panel ?? OLIVE, b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
-  const win = (x, y, z, w, h, side = -1) => { if (H) return H.win(m, x, y, z, w, h, side, BLACK, Math.ceil(h / 0.55), 1); b(x, y, z, w, h, 0.1, BLACK); b(x, y + 0.07, z + side * 0.03, w - 0.14, h - 0.14, 0.1, GLASS, { glow: 0.5, pane: { at: x * f, y, w, h, id: m.panes++ } }); for (let i = 1; i < h / 0.55; i++) b(x, y + i * 0.55, z + side * 0.07, w, 0.06, 0.1, BLACK); };
+  const win = (x, y, z, w, h, side = -1, bar = BLACK) => { if (H) return H.win(m, x, y, z, w, h, side, bar, Math.ceil(h / 0.55), 1); b(x, y, z, w, h, 0.1, BLACK); b(x, y + 0.07, z + side * 0.03, w - 0.14, h - 0.14, 0.1, GLASS, { glow: 0.5, pane: { at: x * f, y, w, h, id: m.panes++ } }); for (let i = 1; i < h / 0.55; i++) b(x, y + i * 0.55, z + side * 0.07, w, 0.06, 0.1, bar); };
   if (!H) { b(0, 0, (F + R) / 2, 7, 3.2, R - F, W); b(0, 3.2, mid, 7, 3.3, deep, W); } b(0, 0, -5.6, 7, 0.07, 5.8, '#cfcbc2');
   { const z = H ? O : F; b(0, 3.05, (z - 6.35) / 2, 7, 0.3, z + 6.35, '#f3f3f0'); } b(3.3, 0, -6.05, 0.34, 3.1, 0.34, W); if (open) b(-3.3, 0, -6.05, 0.34, 3.1, 0.34, W);
   m.slab([[-2.8, 6.4], [0, 8.55], [2.8, 6.4]], deep, W, { axis: 'z', x: -0.35 * f, z: mid }); for (const e of [-1, 1]) m.slab([[0, 8.5], [3.1 * e, 6.2], [3.1 * e, 6.7], [0, 8.98]], deep + 0.9, TILE, { axis: 'z', x: -0.35 * f, z: mid - 0.1 }); // two slopes: slab() needs convex outlines
   for (const e of [-1, 1]) m.box(-0.35 * f + e * 2.95, 6.05, O - 0.35, 0.34, 0.62, 0.34, BLACK);
   b(0, 6.45, mid - 0.1, 7, 0.16, deep + 0.3, '#f3f3f0');
-  if (front) { // white fins
+  if (look?.front) upstairs(b, win, O, W, look); else if (front) { // white fins
     b(0, 6.2, O - 0.30, 7, 0.22, 0.7, W); for (const x of [-3.4, -0.75, -0.15, 1.75, 2.35, 3.4]) b(x, 3.35, O - 0.25, 0.18, 2.9, 0.55, look?.panel ?? W);
     win(-2.1, 3.7, O - 0.04, 1.7, 2.3); win(1.1, 4.7, O - 0.04, 0.5, 1); for (let i = 1; i < 4; i++) b(2.9, 3.4 + i * 0.7, O - 0.02, 0.9, 0.04, 0.05, '#cfcfca');
   } else { // olive panels
@@ -144,9 +144,13 @@ export function fence() { // 2.5 m of galvanised mesh on a low white wall
 export function substation() { // small cream switch house behind a fence line
   const m = new Model(); m.box(0, 0, 0, 7.4, 0.25, 6.4, '#b9b6ae'); m.box(0, 0.25, 0, 6.4, 3, 5.2, '#efe9da'); m.box(0, 3.25, 0, 7, 0.3, 5.8, '#d3cec1'); for (const x of [-1.5, 1.5]) { m.box(x, 0.25, -2.62, 1.9, 2.4, 0.08, '#5f6f66'); for (let i = 0; i < 5; i++) m.box(x, 0.7 + i * 0.3, -2.68, 1.5, 0.05, 0.05, '#4a5750'); } m.box(0, 1.6, -2.64, 0.5, 0.5, 0.06, '#f2c62e'); return m.geometry();
 }
-export function hoop() { // basketball hoop on a crane post
-  const m = new Model(); m.box(0, 0, 0, 0.5, 0.25, 0.5, '#8d8f8c'); m.cyl(0, 0.2, 0, 0.09, 0.08, 2.9, '#2f4f7a'); m.limb([0, 3, 0], [0, 3.5, 1.1], 0.07, 0.06, '#2f4f7a'); m.box(0, 2.9, 1.15, 1.8, 1.05, 0.05, '#f4f4f0'); for (const [x, y, w, h] of [[0, 3.05, 0.6, 0.05], [0, 3.45, 0.6, 0.05], [-0.28, 3.05, 0.05, 0.45], [0.28, 3.05, 0.05, 0.45]]) m.box(x, y, 1.19, w, h, 0.02, '#c8322b');
-  m.add(new THREE.TorusGeometry(0.23, 0.018, 6, 18), '#e2622b', { y: 3.05, z: 1.46, rx: Math.PI / 2 }); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283; m.limb([Math.cos(a) * 0.23, 3.05, 1.46 + Math.sin(a) * 0.23], [Math.cos(a + 0.4) * 0.14, 2.62, 1.46 + Math.sin(a + 0.4) * 0.14], 0.008, 0.008, '#f2f2ee', 3); } return m.geometry();
+export const RING_OUT = 2.25; // from the post to the middle of the ring
+export function hoop() { // a thick yellow post that bends over, a white board with a black edge, and a red ring without a net
+  const m = new Model(), P = '#dda24a', Y = 3.22, R = 0.42, B = 1.84; m.box(0, 0, 0, 0.8, 0.05, 0.8, '#c3b7a8'); m.cyl(0, 0.04, 0, 0.125, 0.125, Y - R, P, {}, 18);
+  let was = [0, Y - R, 0]; for (let i = 1; i <= 7; i++) { const a = i / 7 * Math.PI / 2, q = [0, Y - R + Math.sin(a) * R, R - Math.cos(a) * R]; m.limb(was, q, 0.125, 0.125, P, 18); was = q; } m.limb(was, [0, Y, B - 0.08], 0.125, 0.12, P, 18);
+  m.box(0, 2.9, B - 0.05, 1.8, 1.05, 0.07, P); m.box(0, 2.9, B, 1.8, 1.05, 0.03, '#f6f5f3'); const E = '#26272b', z = B + 0.018; for (const y of [2.9, 3.9]) m.box(0, y, z, 1.8, 0.05, 0.01, E); for (const x of [-0.875, 0.875]) m.box(x, 2.9, z, 0.05, 1.05, 0.01, E);
+  for (const y of [3.08, 3.49]) m.box(0, y, z, 0.59, 0.045, 0.01, E); for (const x of [-0.275, 0.275]) m.box(x, 3.08, z, 0.045, 0.455, 0.01, E); m.box(0, 2.95, B + 0.05, 0.2, 0.16, 0.08, '#b5283a'); m.limb([0, 3.0, B + 0.05], [0, 3.05, RING_OUT - 0.22], 0.03, 0.02, '#b5283a', 6);
+  for (const s of [-1, 1]) m.limb([s * 0.09, 2.97, B + 0.06], [s * 0.14, 3.04, RING_OUT - 0.18], 0.012, 0.012, '#b5283a', 5); m.add(new THREE.TorusGeometry(0.23, 0.013, 8, 28), '#c22c40', { y: 3.05, z: RING_OUT, rx: Math.PI / 2 }); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; m.ball(Math.cos(a) * 0.23, 3.03, RING_OUT + Math.sin(a) * 0.23, 0.012, '#c22c40', {}, 5); } return m.geometry();
 }
 export function railing() { // 2.5 m of the estate's boundary fence, plainer than the garden one because there is a lot of it
   const m = new Model(), S = '#8c9499'; m.box(0, 0, 0, 2.5, 0.35, 0.16, '#e6e3da'); m.box(-1.25, 0, 0, 0.1, 2.35, 0.1, '#6f777d');
