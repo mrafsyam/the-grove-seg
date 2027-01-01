@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { crown } from './hills.js';
 import { Model } from './build.js';
+import { POST, dress, endWall } from './dressup.js';
 import { F, LOT, PLANS, R, lawnOf } from './plans.js';
 const GLASS = '#33434f', TRIM = '#f2efe8', CONC = '#b9b4aa';
 
@@ -34,13 +35,13 @@ export function semi() { // 8 wide, 14 deep: a modern semi-detached house, used 
   return m.geometry();
 }
 // The Grove, from photos: two-storey terraces, 7 wide and 17 deep, one dark gable each, built in mirrored pairs.
-const OLIVE = '#b5a77b', TILE = '#4b4d54', BLACK = '#23262b', KHAKI = '#6c6a36';
+const OLIVE = '#bfb296', TILE = '#4b4d54', BLACK = '#23262b', KHAKI = '#6c6a36';
 export const GATES = { grove: [-3.42, 1.44], long: [-3.2, 1.74], }; export const gatesOf = v => { const g = v & 16 ? GATES.long : GATES.grove; return lawnOf(v) < 0 ? [-g[1], -g[0]] : g; };
 // The back of a home, and its walled yard. H: a hollow home, whose back door opens. The way out to the lane is a part of its own, see yardEnd().
 const YARD = 2.05, OUT = 0.9; export const YARD_END = { high: YARD, wide: OUT };
-function behind(P, b, win, H, lawn = 0) { // lawn: the side of a corner lot, where only the fence of the lawn goes round the yard
+function behind(P, b, win, H, lawn = 0, paint = '#f1efe9') { // lawn: the side of a corner lot, where only the fence of the lawn goes round the yard
   for (const [x, y, w, h] of P.rear) { win(x, y, R, w, h, 1); if (y > 3) b(x, y + h + 0.08, R + 0.2, w + 0.3, 0.07, 0.4, '#f3f3f0'); } const [x, w] = P.back; if (H) H.back(x, w); else b(x, 0.05, R + 0.02, w, 2.15, 0.08, '#dfe3e4'); b(x, 2.45, R + 0.35, w + 0.5, 0.08, 0.7, '#f3f3f0');
-  b(0, 0, (R + LOT) / 2, 7, 0.08, LOT - R, '#a9a8a3'); for (const s of [-1, 1]) if (s !== lawn) b(s * 3.44, 0, (R + LOT) / 2, 0.12, YARD, LOT - R, '#f1efe9'); for (const [l, r] of [[-3.5, P.yard - OUT / 2], [P.yard + OUT / 2, 3.5]].filter((q, i) => i * 2 - 1 !== lawn)) { b((l + r) / 2, 0, LOT - 0.07, r - l, YARD, 0.14, '#f1efe9'); b((l + r) / 2, YARD, LOT - 0.07, r - l, 0.06, 0.2, '#d9d6cd'); }
+  b(0, 0, (R + LOT) / 2, 7, 0.08, LOT - R, '#a9a8a3'); for (const s of [-1, 1]) if (s !== lawn) b(s * 3.44, 0, (R + LOT) / 2, 0.12, YARD, LOT - R, paint); for (const [l, r] of [[-3.5, P.yard - OUT / 2], [P.yard + OUT / 2, 3.5]].filter((q, i) => i * 2 - 1 !== lawn)) { b((l + r) / 2, 0, LOT - 0.07, r - l, YARD, 0.14, paint); b((l + r) / 2, YARD, LOT - 0.07, r - l, 0.06, 0.2, '#d9d6cd'); }
   b(-2.2, 2.75, R + 0.2, 0.95, 0.62, 0.34, '#e6e8e6'); b(-2.2, 2.83, R + 0.38, 0.6, 0.46, 0.02, '#8d9296'); b(3.2, 0, R + 0.08, 0.09, 6.1, 0.09, '#dcdcd6'); b(P.back[0] + 0.95, 0.5, R + 0.06, 0.05, 0.05, 0.1, '#8d9296');
 }
 export function yardEnd(P, open, f) { // the end of a yard at the back lane: a gate, or a closed wall
@@ -48,8 +49,8 @@ export function yardEnd(P, open, f) { // the end of a yard at the back lane: a g
   backGate((u, y, w, h, d, c) => b(x - OUT / 2 + u, y, z, w, h, d, c)); return m.geometry();
 }
 export function backGate(q) { const c = '#5b6166'; for (const y of [0.1, 1.0, 1.88]) q(OUT / 2, y, OUT - 0.02, 0.06, 0.05, c); q(OUT / 2, 0.12, OUT - 0.06, 0.9, 0.025, '#6f767b'); for (let i = 0; i < 8; i++) q(0.04 + i * (OUT - 0.08) / 7, 0.1, 0.035, 1.84, 0.035, c); q(OUT - 0.1, 0.98, 0.1, 0.14, 0.09, '#b9bbbb'); }
-export function grove(front, f, H = null, lawn = 0, ajar = false) { // lawn: the side of a corner lot, as in the photos: the meter pillar stands on that side and no wall between porch and lawn. ajar: its windows stand open. front 0: olive panels and charcoal frames, 1: white fins. f: 1 or -1 mirrors it
-  const m = new Model(), open = lawn < 0, P = PLANS[0], O = P.over, deep = R - O, mid = (R + O) / 2, W = '#ffffff', b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
+export function grove(front, f, H = null, lawn = 0, ajar = false, look = null) { // lawn: the side of a corner lot, as in the photos: the meter pillar stands on that side and no wall between porch and lawn. ajar: its windows stand open. look: what its people changed, see dressup.js. front 0: olive panels and charcoal frames, 1: white fins. f: 1 or -1 mirrors it
+  const m = new Model(), open = lawn < 0, P = PLANS[0], O = P.over, deep = R - O, mid = (R + O) / 2, W = look?.wall ?? '#ffffff', PANEL = look?.panel ?? OLIVE, b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
   const win = (x, y, z, w, h, side = -1) => { if (H) return H.win(m, x, y, z, w, h, side, BLACK, Math.ceil(h / 0.55), 1); b(x, y, z, w, h, 0.1, BLACK); b(x, y + 0.07, z + side * 0.03, w - 0.14, h - 0.14, 0.1, GLASS, { glow: 0.5, pane: { at: x * f, y, w, h, id: m.panes++ } }); for (let i = 1; i < h / 0.55; i++) b(x, y + i * 0.55, z + side * 0.07, w, 0.06, 0.1, BLACK); };
   if (!H) { b(0, 0, (F + R) / 2, 7, 3.2, R - F, W); b(0, 3.2, mid, 7, 3.3, deep, W); } b(0, 0, -5.6, 7, 0.07, 5.8, '#cfcbc2');
   { const z = H ? O : F; b(0, 3.05, (z - 6.35) / 2, 7, 0.3, z + 6.35, '#f3f3f0'); } b(3.3, 0, -6.05, 0.34, 3.1, 0.34, W); if (open) b(-3.3, 0, -6.05, 0.34, 3.1, 0.34, W);
@@ -57,32 +58,27 @@ export function grove(front, f, H = null, lawn = 0, ajar = false) { // lawn: the
   for (const e of [-1, 1]) m.box(-0.35 * f + e * 2.95, 6.05, O - 0.35, 0.34, 0.62, 0.34, BLACK);
   b(0, 6.45, mid - 0.1, 7, 0.16, deep + 0.3, '#f3f3f0');
   if (front) { // white fins
-    b(0, 6.2, O - 0.30, 7, 0.22, 0.7, W); for (const x of [-3.4, -0.75, -0.15, 1.75, 2.35, 3.4]) b(x, 3.35, O - 0.25, 0.18, 2.9, 0.55, W);
+    b(0, 6.2, O - 0.30, 7, 0.22, 0.7, W); for (const x of [-3.4, -0.75, -0.15, 1.75, 2.35, 3.4]) b(x, 3.35, O - 0.25, 0.18, 2.9, 0.55, look?.panel ?? W);
     win(-2.1, 3.7, O - 0.04, 1.7, 2.3); win(1.1, 4.7, O - 0.04, 0.5, 1); for (let i = 1; i < 4; i++) b(2.9, 3.4 + i * 0.7, O - 0.02, 0.9, 0.04, 0.05, '#cfcfca');
   } else { // olive panels
-    for (const x of [-3.2, 2.55]) b(x, 3.35, O - 0.25, 0.42, 3.3, 0.5, BLACK); b(0.55, 3.35, O - 0.05, 1.5, 3.05, 0.14, OLIVE); for (const x of [-0.35, 1.45, 1.95]) b(x, 3.35, O - 0.25, 0.16, 3.05, 0.5, W);
+    for (const x of [-3.2, 2.55]) b(x, 3.35, O - 0.25, 0.42, 3.3, 0.5, BLACK); b(0.55, 3.35, O - 0.05, 1.5, 3.05, 0.14, PANEL); for (const x of [-0.35, 1.45, 1.95]) b(x, 3.35, O - 0.25, 0.16, 3.05, 0.5, W);
     win(-1.7, 3.5, O - 0.04, 2.2, 2.75); b(-1.7, 3.5, O - 0.14, 0.07, 2.75, 0.1, BLACK); win(1.7, 3.5, O - 0.04, 0.34, 2.75);
   }
   win(-1.75, 0.5, -2.74, 2.4, 1.9); if (H) H.door(0.75, 0.07, -2.76, 1.05, 2.35, BLACK); else b(0.75, 0.07, -2.76, 1.05, 2.35, 0.12, BLACK); win(2.1, 1.1, -2.74, 0.55, 1.35);
   // gate, meter pillar and party wall
-  const e = open ? -1 : 1, bar = front ? KHAKI : '#4a4238', gate = open ? [-GATES.grove[1], -GATES.grove[0]] : GATES.grove; b(2.45 * e, 0, -7.95, 2, 2.05, 0.95, W); b(2.45 * e, 2.05, -7.95, 2.16, 0.12, 1.1, '#f3f3f0');
+  const e = open ? -1 : 1, bar = look?.bar ?? (front ? KHAKI : '#3a3c40'), gate = open ? [-GATES.grove[1], -GATES.grove[0]] : look?.post ? [POST, GATES.grove[1]] : GATES.grove, span = gate[1] - gate[0]; b(2.45 * e, 0, -7.95, 2, 2.05, 0.95, W); b(2.45 * e, 2.05, -7.95, 2.16, 0.12, 1.1, '#f3f3f0');
   if (open) { b(-2.1, 1.05, -8.4, 0.86, 0.72, 0.1, '#d9dadb'); b(-2.1, 1.12, -8.42, 0.72, 0.58, 0.1, BLACK); b(-2.1, 0.22, -8.4, 0.86, 0.74, 0.08, '#b9bbbb'); b(-2.1, 0.28, -8.42, 0.72, 0.62, 0.08, '#a6a9aa'); b(-3.02, 0.9, -8.43, 0.6, 0.03, 0.03, '#d3d2cd'); for (const x of [-1.75, -2.85]) { b(x, 0, -8.72, 0.045, 0.72, 0.045, '#8d9296'); b(x + 0.06, 0.7, -8.72, 0.16, 0.045, 0.045, '#8d9296'); } } // the meter window and two water pipes
-  else { b(2.05, 0.1, -8.4, 0.75, 1.35, 0.08, '#8d9092'); b(2.95, 1.05, -8.4, 0.62, 0.65, 0.08, BLACK); b(2.95, 0.3, -8.4, 0.62, 0.6, 0.08, '#b9bbbb'); }
-  if (H) H.gate(...gate, bar, 0.12, 1.6, 8);
-  else { for (let i = 0; i < 17; i++) b(gate[0] + 0.12 + i * 0.285, 0.12, -8.25, 0.045, 1.5, 0.045, bar); for (const y of [0.12, 0.55, 1.6]) b((gate[0] + gate[1]) / 2 - 0.06, y, -8.25, 4.7, 0.08, 0.07, bar); }
+  else if (!look) { b(2.05, 0.1, -8.4, 0.75, 1.35, 0.08, '#8d9092'); b(2.95, 1.05, -8.4, 0.62, 0.65, 0.08, BLACK); b(2.95, 0.3, -8.4, 0.62, 0.6, 0.08, '#b9bbbb'); }
+  if (H) H.gate(...gate, bar, 0.12, look ? 1.72 : 1.6, look?.solid ? 16 : 8, look?.solid);
+  else { const n = Math.round(span / 0.285), top = look ? 1.72 : 1.6; for (let i = 0; i < n; i++) b(gate[0] + 0.12 + i * (span - 0.24) / (n - 1), 0.12, -8.25, 0.045, top - 0.1, 0.045, bar); for (const y of [0.12, 0.55, top]) b((gate[0] + gate[1]) / 2, y, -8.25, span - 0.12, 0.08, 0.07, bar); if (look?.solid) b((gate[0] + gate[1]) / 2, 0.16, -8.24, span - 0.14, top - 0.14, 0.03, look.solid); }
   if (open) { b(3.44, 0, -5.6, 0.12, 0.85, 5.6, W); for (let i = 0; i < 38; i++) b(3.44, 0.85, -8.35 + i * 0.148, 0.014, 0.75, 0.014, '#9aa1a6'); for (const y of [0.95, 1.25, 1.55]) b(3.44, y, -5.6, 0.018, 0.018, 5.6, '#9aa1a6'); } else b(-3.44, 0, -5.6, 0.12, 1.15, 5.6, W);
   if (ajar) { const sash = (x, top, z, w, h) => { const t = 0.55; for (const [W_, H_, d, c, g] of [[w, h, 0.035, BLACK, 0], [w - 0.1, h - 0.1, 0.05, '#7f919b', 0]]) m.box(x * f, top - h / 2 * Math.cos(t) - H_ / 2, z - h / 2 * Math.sin(t), W_, H_, d, c, { rx: t, glow: g }); }; // top-hung panes, standing open
     for (const i of [1, 2, 3]) { if (front) sash(-2.1, 3.7 + (i + 1) * 0.46 + 0.46 * 0.96, O - 0.1, 1.6, 0.44); sash(-1.15, 0.5 + (i + 1) * 0.475 - 0.02, -2.82, 1.14, 0.45); } }
-  behind(P, b, win, H, lawn);
+  if (look) dress(m, f, look);
+  behind(P, b, win, H, lawn, look?.wall);
   H?.finish(m); return m.geometry();
 }
-export function groveSide(f) { // the end wall of a corner lot: framed olive panel, slit window, side door
-  const m = new Model(), x = 3.5 * f, b = (y, z, h, d, c, t = 0.12, o = {}) => m.box(x + f * t / 2, y, z, t, h, d, c, o);
-  b(3.5, 0.1, 2.85, 5.6, OLIVE, 0.1); for (let i = 1; i < 4; i++) b(3.5 + i * 0.7, 0.1, 0.04, 5.6, '#91855e', 0.12); for (const z of [-2.75, 3]) b(3.4, z, 3.05, 0.2, '#ffffff', 0.45); b(6.3, 0.12, 0.22, 5.95, '#ffffff', 0.45); b(3.3, 0.12, 0.2, 5.95, '#ffffff', 0.45);
-  b(3.5, -1.9, 2.8, 0.55, BLACK, 0.16); b(4.5, -1.9, 0.9, 0.42, GLASS, 0.2, { glow: 0.5 }); b(4.9, 1.8, 0.95, 0.6, BLACK, 0.2); b(4.98, 1.8, 0.78, 0.44, GLASS, 0.24, { glow: 0.5 });
-  b(0.07, 1.2, 2.45, 2.2, BLACK, 0.12); b(0.2, 1.2, 2.2, 1.9, GLASS, 0.16, { glow: 0.5 }); b(2.7, 1.2, 0.16, 2.8, '#f3f3f0', 0.9); b(1, 6, 1.4, 1.6, BLACK, 0.12); b(1.1, 6, 1.2, 1.4, GLASS, 0.16, { glow: 0.5 });
-  return m.geometry();
-}
+export function sideOf(f, S) { const m = new Model(); endWall(f, S)(m); return m.geometry(); }
 export function cornerSide(f, pine = false) { // the end wall of a corner lot, measured from photos: a tall slit window beside the wide beige panel, a glass sliding door, windows round the back corner. pine: under the long roof, whose upper floor is lower and comes further forward
   const m = new Model(), x = 3.5 * f, PALE = '#aea68f', WHITE = '#ffffff', b = (y, z, h, d, c, t = 0.12, o = {}) => m.box(x + f * t / 2, y, z, t, h, d, c, o), s = pine ? -0.87 : 0, H = pine ? 2.5 : 2.93, top = 3.42 + H, a = -1.48 + s, band = H / 5;
   b(3.42, -2.5 + s, H, 0.56, PALE, 0.1); b(3.42, (a + 3.72) / 2, H, 3.72 - a, PALE, 0.1); for (let i = 1; i < 5; i++) { b(3.42 + i * band, (a + 3.72) / 2, 0.025, 3.72 - a, '#8d8467', 0.108); b(3.42 + i * band, -2.5 + s, 0.025, 0.56, '#8d8467', 0.108); }
@@ -177,9 +173,11 @@ export function shop() { // 6.6 wide, 14 deep: three-storey shoplot with a five-
   for (const y of [4.6, 7.4]) for (const x of [-1.6, 1.6]) window_(m, x, y, 7, 1.4, 1.2, 1);
   return m.geometry();
 }
-export function lampHead() { const m = new Model(); m.box(2.1, 7.25, 0, 0.75, 0.12, 0.24, '#fff0cf', { glow: 1 }); return m.geometry(); }
+export function lampHead() { const m = new Model(); m.box(2.1, 7.25, 0, 0.62, 0.05, 0.2, '#fff0cf', { glow: 1 }); return m.geometry(); }
 export function lot(v) { const f = v & 1 ? -1 : 1; return v & 16 ? longRoof(f, PLANS[v & 32 ? 2 : 1], null, lawnOf(v)) : grove(v >> 1 & 1, f, null, lawnOf(v), !!(v & 256)); } // the plain copy of an open corner lot
-export function lamp() { const m = new Model(); m.cyl(0, 0, 0, 0.09, 0.06, 7, '#9aa0a3', {}, 6); m.limb([0, 6.9, 0], [1.9, 7.35, 0], 0.05, 0.04, '#9aa0a3', 5); return m.geometry(); }
+export function lamp(arms = 1) { // a slim mast that bends over in a wide curve, with a flat dark head; on the strip between the two carriageways it has an arm each way
+  const m = new Model(), C = '#8b9296'; m.cyl(0, 0, 0, 0.17, 0.17, 0.04, '#77797b', {}, 8); m.cyl(0, 0, 0, 0.1, 0.07, 5.7, C, {}, 8); for (const s of arms > 1 ? [1, -1] : [1]) { let a = [0, 5.65, 0]; for (let i = 1; i <= 7; i++) { const t = i / 7 * 1.5, q = [s * 1.75 * (1 - Math.cos(t)), 5.65 + 1.68 * Math.sin(t), 0]; m.limb(a, q, 0.066 - i * 0.003, 0.063 - i * 0.003, C, 6); a = q; } m.box(s * 2.08, 7.3, 0, 0.78, 0.09, 0.26, '#3b4046', { rz: s * 0.06 }); if (s < 0) m.box(-2.1, 7.25, 0, 0.62, 0.05, 0.2, '#fff0cf', { glow: 1 }); } return m.geometry();
+}
 export function rainTree() { // broad roadside tree
   const m = new Model(); m.cyl(0, 0, 0, 0.24, 0.14, 3.2, '#6d5640', {}, 6); m.limb([0, 2.4, 0], [1.1, 4, 0.4], 0.1, 0.06, '#6d5640', 5); m.limb([0, 2.6, 0], [-1, 4.1, -0.5], 0.1, 0.06, '#6d5640', 5);
   for (const [x, y, z, r, c] of [[0, 5, 0, 1.9, '#467a34'], [1.5, 4.4, 0.6, 1.45, '#3c6e2e'], [-1.4, 4.5, -0.6, 1.5, '#51883a'], [0.2, 4.4, -1.5, 1.35, '#3f7331']]) m.add(new THREE.IcosahedronGeometry(r, 1), c, { x, y, z, s: [1, 0.72, 1] });
@@ -228,13 +226,19 @@ export function school(w, d, tone) { // two linked wings with open corridors
   m.box(0, 0, -d * 0.42, 10, 4.2, 5, tone); m.box(0, 0, -d * 0.42 - 2.55, 7, 3.2, 0.1, GLASS, { glow: 0.5 }); m.cyl(w * 0.3, 0, -d * 0.48, 0.08, 0.05, 9, '#c9ccce', {}, 6);
   return m.geometry();
 }
-export function gate() { // The Grove: a lane each side of the guardhouse, under one slim canopy
-  const m = new Model(), stone = '#6f6a62', wood = '#9a6a44', dark = '#4d5054';
-  for (const s of [-1, 1]) { m.box(s * 12, 0, 0, 1.4, 5.6, 1.4, stone); m.box(s * 14, 0, 0, 2.8, 2.4, 0.7, stone); m.box(s * 13.9, 0, 0.9, 2.8, 0.5, 1, '#8b8478'); for (let i = 0; i < 4; i++) m.ball(s * (12.9 + i * 0.65), 0.72, 0.9, 0.42, i % 2 ? '#3f7a35' : '#5a9444', {}, 7); }
-  m.box(0, 5.6, 0, 27, 0.45, 5, dark); m.box(0, 5.5, 0, 26.4, 0.12, 4.6, wood); for (const x of [-9, -5.5, 5.5, 9]) m.box(x, 5.42, 0, 1.2, 0.08, 0.3, '#fff0cf', { glow: 1 });
-  m.box(0, 0, 0, 3.6, 0.2, 6.4, '#c9c2b4'); m.box(0, 0.2, 0, 2.4, 5.3, 3.4, '#f1ede3'); m.box(0, 1.2, 0, 2.5, 1.2, 2.6, GLASS, { glow: 1 });
-  for (const s of [-1, 1]) { m.box(s * 1.7, 0.2, s * 2.2, 0.3, 1, 0.3, dark); m.limb([s * 1.7, 1.1, s * 2.2], [s * 2.4, 5, s * 2.2], 0.05, 0.05, '#d6402f', 6); } // raised barriers
-  return m.geometry();
+export function gate() { // The Grove's guardhouse, from a film: a beige booth with a glazed corner on a concrete island, under a long slim charcoal canopy on leaning columns. Its front faces the estate, its back the main road
+  const m = new Model(), C = '#3b434b', BEIGE = '#cfc3a4', W = '#eeeeea', K = '#c3bfb5', SOFFIT = '#767977', L = 27.4, D = 6.6, Y = 4.95, frame = '#c9ced0';
+  m.box(0, Y, 0, L, 0.56, D, C); m.box(0, Y + 0.56, 0, L - 0.3, 0.05, D - 0.3, '#525a61'); m.box(0, Y - 0.03, 0, L - 0.36, 0.05, D - 0.36, SOFFIT, { glow: 2 }); for (let i = 1; i < 14; i++) m.box(-L / 2 + i * L / 14, Y - 0.036, 0, 0.022, 0.01, D - 0.36, '#70767a'); for (const z of [-1.1, 1.1]) m.box(0, Y - 0.036, z, L - 0.36, 0.01, 0.022, '#70767a');
+  for (const x of [-10.8, -8.8, -6.8, -4.9, 4.9, 6.8, 8.8, 10.8]) for (const z of [-2, 2]) { m.box(x, Y - 0.05, z, 0.5, 0.03, 0.5, '#e9ebea'); m.box(x, Y - 0.058, z, 0.38, 0.02, 0.38, '#fff0cf', { glow: 1 }); }
+  for (const s of [-1, 1]) { m.box(s * 12.5, 0, 0, 2.1, 0.12, 5.6, K); for (const [a, z, t, u] of [[12.1, -2.1, 12.5, -2.5], [12.45, -0.9, 11.9, -1.6], [12.75, 0.5, 12.3, 1.1], [12.2, 1.9, 12.7, 2.5]]) m.limb([s * a, 0.1, z], [s * t, Y, u], 0.125, 0.125, C, 14); m.box(s * 12.9, 0.12, 3.6, 0.06, 2.1, 0.06, '#8c9499'); m.box(s * 14.6, 0, 0.6, 3.1, 0.3, 0.14, '#e6e3da'); for (let i = 0; i < 13; i++) m.box(s * (13.15 + i * 0.24), 0.3, 0.6, 0.02, 1.7, 0.02, '#8c9499'); for (const y of [0.4, 1.2, 1.95]) m.box(s * 14.6, y, 0.6, 3.1, 0.03, 0.03, '#8c9499'); }
+  m.box(0, 0, 0.1, 5.6, 0.2, 8.2, K); for (const z of [-4, 4.2]) m.cyl(0, 0, z, 2.8, 2.8, 0.2, K, { s: [1, 1, 0.35] }, 20); m.box(0, 0.2, 0.1, 5.2, 0.02, 7.9, '#cfccc3'); // the island, rounded at both ends
+  // the white room at the back, with its door, then the beige booth: a low wall, glass all round the corner, a high lintel
+  m.box(0, 0.2, -1.95, 2.6, 3.35, 2.5, W); m.box(0, 3.55, -1.95, 2.75, 0.1, 2.65, '#dddcd6'); for (const s of [-1, 1]) { m.box(s * 1.31, 0.22, -1.25, 0.05, 2.1, 0.9, '#2f2724'); m.box(s * 1.33, 1.2, -0.92, 0.05, 0.14, 0.04, '#c9ccce'); m.box(s * 1.31, 2.42, -1.25, 0.05, 0.4, 0.9, '#b9c3c6'); }
+  m.box(0, 0.2, 0.75, 2.9, 1.0, 3.0, BEIGE); m.box(0, 3.0, 0.75, 3.05, 1.1, 3.15, BEIGE); m.box(0, 4.1, 0.75, 3.1, 0.06, 3.2, '#b9ad8e'); for (const x of [-1.05, 1.05]) m.box(x, 1.2, -0.45, 0.8, 1.8, 0.6, BEIGE); m.box(0, 1.2, -0.68, 2.9, 1.8, 0.14, BEIGE);
+  m.box(0, 1.22, 0.9, 2.66, 1.78, 2.66, '#4d5d66', { glow: 1 }); for (const s of [-1, 1]) for (const z of [0.02, 0.75, 1.48, 2.2]) m.box(s * 1.37, 1.2, z, 0.07, 1.8, 0.06, frame); for (const x of [-1.37, -0.46, 0.46, 1.37]) m.box(x, 1.2, 2.24, 0.06, 1.8, 0.07, frame); for (const y of [1.18, 2.32, 2.94]) { for (const s of [-1, 1]) m.box(s * 1.37, y, 1.12, 0.08, 0.06, 2.24, frame); m.box(0, y, 2.24, 2.78, 0.06, 0.08, frame); } m.box(0, 2.98, 2.42, 1.6, 0.05, 0.3, '#e0ddd2');
+  m.box(-0.5, 1.2, 1.5, 0.9, 0.5, 0.4, '#20262b'); m.box(-1.47, 1.5, -0.2, 0.02, 0.4, 0.3, '#f4f3ee'); // a screen on the desk, and a notice
+  for (const [x, z] of [[-0.9, -2.6], [0.9, -2.6], [-1.1, 0], [1.1, 0], [-1.1, 1.9], [1.1, 1.9]]) m.box(x, 3.5, z, 0.16, Y - 3.5, 0.16, C);
+  m.box(2.35, 0.2, 1.6, 0.5, 1.0, 0.5, '#5d666b'); m.box(2.35, 1.2, 1.6, 0.54, 0.08, 0.54, '#3d4a52'); return m.geometry();
 }
 
 export function cafe(w, d) { // single-storey drive-through with a pick-up window down one side
