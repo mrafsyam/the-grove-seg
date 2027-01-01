@@ -21,8 +21,9 @@ import { makePark } from './park.js';
 import { crownTops } from './crows.js';
 import { makeScatter } from './scatter.js';
 import { ARM, LEAFY, MAKE, arm } from './roadside.js';
+import { meshFirs } from './playground.js';
 import { bareTree, tallTree } from './courtside.js';
-import { HOOP, courtPlace, driveways, parkPaths } from './props.js';
+import { HOOP, PLAY, courtPlace, driveways, parkPaths } from './props.js';
 import * as M from './models.js';
 import { inPolygon, forward, headingOf, right } from './geo.js';
 
@@ -105,9 +106,14 @@ export function buildWorld(scene, W, roadIndex, opts) {
     const pave = K.paved.flatMap(([a, b, d, e]) => quad(c(...a), c(...b), c(...d), c(...e))), concrete = '#d3cac6'; lay([...pave, ...paths.flatMap(([p, w]) => ribbon(p, w / 2))], concrete, 'slab');
     for (const [p, w] of paths) for (const [x, z, h] of along(p, 2.9)) thin.push(...dash(x, z, h, 0.012, w / 2)); for (const v of [-5.3, -2.3, 0.7, 3.7, 6.7]) thin.push(...bar(-9.15, v - 0.012, -7.55, v + 0.012)); for (let u = -6; u < 8; u += 2.9) thin.push(...bar(u - 0.012, -9.6, u + 0.012, END)); lay(thin, '#6d655c', 'slab');
     lay(K.stains.flatMap(q => blob(...q)), '#9c8a74', 'slab');
-    { // the soft floor of the exercise corner: red, with a green and an orange wave
-      const [a, b, d, e] = K.rubber, mix = (s, t) => { const q = k => (a[k] + (b[k] - a[k]) * s) * (1 - t) + (e[k] + (d[k] - e[k]) * s) * t; return c(q(0), q(1)); }, wave = (from, to) => { const o = []; for (let i = 0; i < 12; i++) { const s = i / 12, n = (i + 1) / 12, y = (v, k) => Math.min(1, Math.max(0, v + 0.05 * Math.sin(k * 7))); o.push(...quad(mix(s, y(from, s)), mix(n, y(from, n)), mix(n, y(to, n)), mix(s, y(to, s)))); } return o; };
+    for (const floor of [K.rubber, K.gym]) { // the soft floor of each exercise corner: red, with a green and an orange wave
+      const [a, b, d, e] = floor, mix = (s, t) => { const q = k => (a[k] + (b[k] - a[k]) * s) * (1 - t) + (e[k] + (d[k] - e[k]) * s) * t; return c(q(0), q(1)); }, wave = (from, to) => { const o = []; for (let i = 0; i < 12; i++) { const s = i / 12, n = (i + 1) / 12, y = (v, k) => Math.min(1, Math.max(0, v + 0.05 * Math.sin(k * 7))); o.push(...quad(mix(s, y(from, s)), mix(n, y(from, n)), mix(n, y(to, n)), mix(s, y(to, s)))); } return o; };
       lay(wave(-0.1, 1.1), '#9d4547', 'slab'); lay(wave(0.3, 0.78), '#c17a3c', 'slab'); lay(wave(0.42, 0.68), '#3c7a60', 'slab'); }
+    { // the playground's soft floor, the guiding strips along the ring path, and the pebbles to walk on barefoot
+      const small = t => { const o = []; for (let i = 0; i < t.length; i += 3) { const [a, b, d] = [t[i], t[i + 1], t[i + 2]], l = [[a, b, d], [b, d, a], [d, a, b]].map(([p, q, r]) => [Math.hypot(p[0] - q[0], p[1] - q[1]), p, q, r]).sort((x, y) => y[0] - x[0])[0]; if (l[0] < 1.6) o.push(a, b, d); else { const m = [(l[1][0] + l[2][0]) / 2, (l[1][1] + l[2][1]) / 2]; o.push(...small([l[1], m, l[3]]), ...small([m, l[2], l[3]])); } } return o; }; // in small pieces, so that it follows the ground
+      const shape = p => { const q = p.map(t => c(...t)); return small(fill([...q, q[0]])); }, Y = K.play; { const [a, b, , d] = K.pebbles, dots = [], under = [], n = 46, r = 18, on = (s, t) => [0, 1].map(k => a[k] + (b[k] - a[k]) * s + (d[k] - a[k]) * t); for (let i = 0; i < n; i++) for (let j = 0; j < r; j++) { if (i % 9 && j % 9) dots.push(...disc(c(...on((i + 0.5) / n, (j + 0.5) / r)), 0.036, 5)); } for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) under.push(...quad(c(...on(i / 9, j / 6)), c(...on((i + 1) / 9, j / 6)), c(...on((i + 1) / 9, (j + 1) / 6)), c(...on(i / 9, (j + 1) / 6)))); lay(under, '#c9c4bb', 'slab'); lay(dots, '#f0ede6', 'paint'); }
+      lay(shape(Y.edge), '#375549', 'slab'); lay(shape(Y.blue), '#33586a', 'slab'); for (const p of Y.clay) lay(shape(p), '#7d4a42', 'slab'); lay(Y.bands.flatMap(([p, w]) => ribbon(p.map(t => c(...t)), w / 2)), '#a67c38', 'slab'); lay(Y.rings.flatMap(q => blob(...q)), '#874740', 'slab'); lay(Y.worn.flatMap(([u, v, a, b]) => Array.from({ length: 9 }, (_, i) => { const t = i * 2.4 + u, k = Math.sqrt(i / 9); return blob(u + Math.cos(t) * k * a, v + Math.sin(t) * k * b, a * (0.5 - 0.035 * i), b * (0.5 - 0.035 * i)); }).flat()), '#94605a', 'slab');
+      const strips = K.strips.map(([p, w]) => [p.map(t => c(...t)), w]); lay(strips.flatMap(([p, w]) => ribbon(p, w / 2)), '#c9a04e', 'slab'); lay(strips.flatMap(([p, w]) => [...along(p, 0.3)].flatMap(([x, z, h]) => dash(x, z, h, 0.012, w / 2))), '#9c7a39', 'slab'); }
     lay(bar(-7.5, END, 7.5, 8), '#64887a', 'slab'); lay(K.worn.flatMap(q => blob(...q)), '#7c9d90', 'slab'); lay([...disc(c(0, MID), 1.8, 40), ...disc(c(0, FREE), 1.8, 40)], '#783452', 'slab');
     const line = (a, b, d, e) => lines.push(...bar(Math.min(a, d) - L, Math.min(b, e) - L, Math.max(a, d) + L, Math.max(b, e) + L)), arc = (v, r, a0, a1, n, gap = 1) => { for (let i = 0; i < n; i++) { const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + gap) / n, at = (a, k) => c(Math.cos(a) * k, v - Math.sin(a) * k); lines.push(...quad(at(p, r - L), at(q, r - L), at(q, r + L), at(p, r + L))); } };
     for (const s of [-1, 1]) { line(s * 7.5, END, s * 7.5, 8); line(s * 2.45, FREE, s * 2.45, 8); line(s * 6.6, RING - 1.41, s * 6.6, 8); } line(-7.5, 8, 7.5, 8); line(-7.5, END, 7.5, END); line(-7.5, MID, 7.5, MID); line(-2.45, FREE, 2.45, FREE);
@@ -173,6 +179,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
   }
   const single = (g, b) => { const m = new THREE.Mesh(g, mat); m.position.set(b.x, hill.at(b.x, b.z), b.z); m.rotation.y = -b.h; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   for (const b of W.cafes) single(M.cafe(b.w, b.d), b); single(M.pylon(), W.mercanto);
+  { const [x, z] = courtPlace(W.court)(...PLAY), m = new THREE.Mesh(meshFirs(), new THREE.MeshStandardMaterial({ color: '#2a6667', transparent: true, opacity: 0.8, side: THREE.DoubleSide, roughness: 0.7 })); m.position.set(x, hill.at(x, z), z); m.rotation.y = -W.court.h; m.castShadow = true; scene.add(m); } // the see-through fir trees of the playground
   const [tb] = W.landmarks; single(M.school(tb.w, tb.d, '#9b3b32'), tb); single(M.gate(), W.grove);
   const box = M.substation(); for (const b of W.substations) single(box, b); { const C = W.court, [fx, fz] = forward(C.h); single(M.hoop(), { x: C.x + fx * HOOP, z: C.z + fz * HOOP, h: C.h }); }
 
