@@ -18,7 +18,7 @@ export function coverLayers(W) {
     ['#0f0', W.areas.bare.map(area => ({ area }))], ['#f0f', W.areas.park.map(area => ({ area }))],
     ['#000', [...W.areas.shop, ...W.areas.water].map(area => ({ area, edge: 5 }))],
     ['#000', W.roads.map(r => wide(r, r.k === 'street' ? 2 : r.k === 'track' || r.k === 'lane' ? 0.4 : 1.4))],
-    ['#000', [{ line: W.garden.path, width: 2.4 }, ...W.garden.beds.map(([, line, w]) => ({ line, width: w + 0.6 }))]],
+    ['#000', [{ line: W.garden.path, width: 2.4 }, ...W.garden.beds.map(([, line, w]) => ({ line, width: w + 0.6 })), ...W.park.entry.beds.map(([, line, w]) => ({ line, width: w + 0.6 }))]],
     ['#000', [{ area: corners(W.court) }, ...parkPaving(W).map(area => ({ area })), ...parkPaths(W).map(([line, width]) => ({ line, width: width + 0.2 }))]],
     ['#000', W.houses.map(([, x, z, h, w, d]) => ({ area: box(x, z, h, w + 1.2, d + 1.2) }))], ['#000', W.shops.map(b => ({ area: box(b.x, b.z, b.h, b.w + 2, b.d + 2) }))],
     ['#000', [{ area: box(W.grove.x, W.grove.z, W.grove.h, 30, 9) }]], ['#000', driveways(W).map(area => ({ area }))],

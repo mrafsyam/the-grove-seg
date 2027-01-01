@@ -2,7 +2,7 @@
 import { bump, newRide } from './ride.js';
 import { forward, right } from './geo.js';
 
-const LONG = { rt5: 0.62, kid: 0.22, car: 1.9 }, WIDE = { rt5: 0.38, kid: 0.2, car: 0.93 }; // half the wheelbase, and half the width
+const LONG = { rt5: 0.62, kid: 0.22, car: 1.9, bike: 0.7 }, WIDE = { rt5: 0.38, kid: 0.2, car: 0.93, bike: 0.4 }; // half the wheelbase, and half the width
 export const PERSON = { rt5: 'adult', kid: 'kid' }; // who gets off which scooter
 export const slowEnough = s => Math.abs(s.v) < 1.2;
 

@@ -13,7 +13,7 @@ import { BOLT, makePlay } from './play.mjs';
 
 export { VERSION };
 const LONGEST = 14; // of a cat's name
-const WORD = /^[a-z0-9]{1,12}$/, KINDS = new Set(['rt5', 'kid', 'walk', 'adult', 'car']);
+const WORD = /^[a-z0-9]{1,12}$/, KINDS = new Set(['rt5', 'kid', 'walk', 'adult', 'car', 'bike']);
 // One line, no control or direction-changing characters
 const tidy = t => [...String(t ?? '').normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, LONGEST).join('').trim();
 // What a player says about themselves, checked: [ms, x, y, z, heading, speed, steer, lean, climb, tilt, throttle, braking, kind, paint, car, move, seconds into it, face, waving, where they look, indoors, gun (0 none, 1 standing, 2 kneeling), how high it points]

@@ -23,7 +23,7 @@ import { pack } from './wire.js';
 export const SIGHT = 150, STUN = 60, REACH = 55, FAR = 100, STEP = 1 / 30; // metres around a player that are told about; seconds stunned; metres a shot reaches, and up to the ghost; seconds of one step
 const WAKE = ['Huh? What happened?', 'Aduh, my head…', 'Eh? Where was I?', 'Alamak!'], gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 // What a player is for everybody who lives here. s: see src/friends.js
-export const walker = s => ({ x: s.x, y: s.y, z: s.z, h: s.h, v: s.v, facing: s.facing ?? s.h, indoors: !!s.indoors, kind: s.kind, car: s.car, afoot: s.kind === 'walk' || s.kind === 'adult', small: s.kind === 'walk' || s.kind === 'kid' });
+export const walker = s => ({ x: s.x, y: s.y, z: s.z, h: s.h, v: s.v, facing: s.facing ?? s.h, indoors: !!s.indoors, kind: s.kind, car: s.car, afoot: s.kind === 'walk' || s.kind === 'adult', small: s.kind === 'walk' || s.kind === 'kid' || s.kind === 'bike' && s.car?.[0] === 'k' });
 
 export class Village {
   constructor(W, spots, { hour = 14.4, day = 0, clock = null } = {}) {

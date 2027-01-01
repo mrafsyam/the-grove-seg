@@ -15,11 +15,12 @@ export function shelter() { // four square posts, thick A-shaped gables and a st
   m.box(0, 4.13, 0, 3.4, 0.12, 0.2, '#453c3f');
   for (const z of [-1.05, 1.05]) { m.box(0, 0.5, z, 2.6, 0.1, 0.45, DARK); for (const x of [-1.05, 1.05]) m.box(x, 0.1, z, 0.35, 0.4, 0.4, '#3a3636'); } return m.geometry();
 }
+const bollard = (m, x, y, z) => { m.cyl(x, y, z, 0.15, 0.15, 0.95, '#e6e1d3', {}, 16); m.cyl(x, y + 0.72, z, 0.157, 0.157, 0.03, '#a9a495', {}, 16); m.cyl(x, y + 0.95, z, 0.15, 0.12, 0.03, '#efeade', {}, 16); };
 function furniture(P) {
   const m = new Model();
   for (const [x, z] of P.bins) { m.box(x, 0.05, z, 0.56, 0.95, 0.56, '#1f4fb0'); m.box(x, 1, z, 0.62, 0.12, 0.64, '#173f94'); m.box(x, 0, z, 0.5, 0.1, 0.5, '#1c1e22'); }
   P.benches.forEach(([x, z], i) => m.add(new THREE.BoxGeometry(1.7, 0.48, 0.55), '#cfcabd', { x, y: 0.24, z, ry: 0.5 - i * 0.6 }));
-  for (const [x, z] of P.bollards) { m.cyl(x, 0, z, 0.15, 0.15, 0.95, '#e6e1d3', {}, 16); m.cyl(x, 0.72, z, 0.157, 0.157, 0.03, '#a9a495', {}, 16); m.cyl(x, 0.95, z, 0.15, 0.12, 0.03, '#efeade', {}, 16); }
+  for (const [x, z] of P.bollards) bollard(m, x, 0, z);
   return m.geometry();
 }
 const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -31,10 +32,11 @@ export function bushes(beds) { // [x, y, z, radius, colour] for every bush and f
   } } });
   return { leaves, flowers };
 }
-export function makePark(scene, P, mat, leafMat) {
+export function makePark(scene, P, mat, leafMat, entry, high) { // entry: the main park's side entrance, on the bank; high: how high the ground is there
   const all = new THREE.Group(), at = new THREE.Object3D(), c = new THREE.Color(), add = o => { o.castShadow = o.receiveShadow = true; all.add(o); }, hut = shelter(); scene.add(all);
   for (const [x, z, h] of P.shelters) { const q = new THREE.Mesh(hut, mat); q.position.set(x, 0, z); q.rotation.y = -h; add(q); } add(new THREE.Mesh(furniture(P), mat));
   const many = (geo, list, tall = 1) => { const q = new THREE.InstancedMesh(geo, leafMat, list.length); list.forEach(([x, y, z, r, tone], i) => { at.position.set(x, y, z); at.rotation.y = hash(x, z) * 6.28; at.scale.set(r, r * tall, r); at.updateMatrix(); q.setMatrixAt(i, at.matrix); q.setColorAt(i, c.set(tone)); }); q.computeBoundingSphere(); add(q); };
   const { leaves, flowers } = bushes(P.beds); many(crown(70), leaves); many(crown(10), flowers, 0.7); many(crown(170), P.cypress.map(([x, z]) => [x, 1.35, z, 0.42, '#2f5a30']), 3.1);
-  const [mx, mz] = P.path[Math.floor(P.path.length / 2)]; return { group: all, update(x, z) { all.visible = Math.hypot(x - mx, z - mz) < 230; } };
+  const more = new THREE.Group(); { const E = bushes(entry.beds), m = new Model(), up = l => l.map(([x, y, z, ...q]) => [x, y + high(x, z), z, ...q]); for (const [x, z] of entry.bollards) bollard(m, x, high(x, z), z); add(new THREE.Mesh(m.geometry(), mat)); many(crown(70), up(E.leaves)); many(crown(10), up(E.flowers), 0.7); more.add(...all.children.slice(-3)); scene.add(more); }
+  const [mx, mz] = P.path[Math.floor(P.path.length / 2)]; return { group: all, update(x, z) { all.visible = Math.hypot(x - mx, z - mz) < 230; more.visible = Math.hypot(x - entry.path[0][0], z - entry.path[0][1]) < 230; } };
 }

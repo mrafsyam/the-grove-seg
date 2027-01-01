@@ -5,9 +5,17 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] Big map: M or a click on the small map, a number on every house, find and pin a house (moves and expressions are now on B)
+- [ ] In-game view: polish with Impeccable
+- [ ] The car that stood inside a wall in the lane behind #30, and two porch cars that touched a gate wall; a test for every street car
+- [ ] Main park: its side entrance like the small park's
+- [ ] Main park: a straight path from the court to the stairs, the stairs moved, the other path curving into it
+- [ ] The motorbike with the box, rebuilt from Raf's six views
+- [ ] 20 XMAX 250 scooters in porches and along the kerbs, in random colours, all rideable
+- [ ] 20 ADV 160 scooters, the same way
+- [ ] The Son cannot ride a motorbike: a red warning says "You're too young"
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
 - [ ] House #132 and its corner as in Raf's three photos: garden wall, brown end wall, garden roof and plants, young trees, hydrant, signs, road arrows (built and tested, not live yet)
-- [ ] Main page: polish with Impeccable (built and tested, not live yet)
 
 ## Next
 
@@ -25,6 +33,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] Main page: polish with Impeccable
 - [x] Main page: a witty note from Raf in a bar under the picture (in the panel on an upright phone)
 - [x] Main page: the line above the title is now "Gated. Guarded. Slightly haunted."
 - [x] Main page: take out "More options"; everybody begins on the scooter
