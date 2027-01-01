@@ -5,8 +5,8 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] New faces for the grown-ups from the two heads Raf sent: the Father, and the characters players make, with a beard as a choice (built and tested, not live yet)
 - [ ] Light for faces in the menu: sky in skin and hair, a rim light, finer creases and smoother edges (built and tested, not live yet)
+- [ ] More detail on the grown-ups' heads, from Raf's list: smoother head, hair in strands, skin with pores and soft light, eyes with a clear cornea; also for characters players make (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
@@ -29,6 +29,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ### New Year
 - [x] The background recedes behind the characters: fog in the horizon colour, softer far away
+- [x] New faces for the grown-ups from the two heads Raf sent: the Father, and the characters players make, with a beard as a choice
 - [x] Subtle grading: gentle contrast and darker corners, and no milky planters or trees
 - [x] Closer to real life: less fill light, and crisper shadows from one sun
 - [x] Film-like colours: ACES Filmic tone mapping with its own exposure for day, dusk and night
@@ -61,6 +62,7 @@ A task is ticked only after it has been tested and is in the game.
 - [x] Redesign the kid from Raf's pictures: red T-shirt, light grey shorts, sandals, swept hair, and a scooter to match
 - [x] Ten moves on the scooter and ten on foot for the kid
 - [x] Ten expressions for the kid
+- [ ] New face for the kid from Raf's face model, close to Raf's picture: real eyes, lids, lips, teeth and tousled hair, with the ten expressions moving the skin
 - [x] New start screen like Raf's picture: panel on the left with Father and Son, start, timed loop, time and sound; both of them live in 3D in a garden square, Father behind a scoped rifle and Son squatting at his scooter, at 2:24 pm
 - [x] Menu to choose RT5, kid scooter or walking, with zoom and angles
 - [x] Get off, walk, and get back on

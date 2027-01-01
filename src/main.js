@@ -6,6 +6,7 @@ import { buildWorld } from './world.js';
 import { makeScooter, makeWalker } from './scooter.js';
 import { makeCar } from './car.js';
 import { loadMan } from './man.js';
+import { loadKid } from './youngrider.js';
 import { loadNeighbour, makeNeighbour } from './neighbour.js';
 import { PEOPLE, loadWalker, makeWalkerBody } from './walkers.js';
 import { Streets, keepPost, onStreet, postNear } from './passersby.js';
@@ -410,7 +411,7 @@ function frame(ms) {
   fx.render(scene, camera, { reflect: true, air: world.air, back: [14, 80, 0, 0.12], rider: { x: s.x, y: s.y, z: s.z, size: kind === 'car' ? 2.6 : cam === 2 ? 0.4 : small() ? 0.65 : 1 }, dt: paused ? 0 : dt });
 }
 light(); showTime(); homes.lighting(h => lightsOf(h, hour, isIn)); atGrove(); openMenu();
-const manReady = loadMan(); // starts now, awaited below
+const manReady = Promise.all([loadMan(), loadKid()]); // starts now, awaited below
 // the lettering on the scooters is drawn with the web font, so give it a moment to arrive
 await manReady; loadNeighbour().then(() => { her.body = Object.assign(makeNeighbour(), { tall: 1.6 }); her.body.root.visible = false; scene.add(her.body.root); }).catch(() => console.warn('The neighbour could not come today.')).then(async () => { for (const p of passers) try { p.body = makeWalkerBody(await loadWalker(p), p.swing, p.pace || 1, p.long, p.name === 'knit' ? '' : p.swing, ['jeans', 'tracksuit', 'turban'].includes(p.name)); p.body.root.visible = false; scene.add(p.body.root); } catch { console.warn(`${p.name} could not come today.`); } }); // the game does not wait for her
 await Promise.race([Promise.allSettled(['800 90px', 'italic 800 90px', '600 44px'].map(f => document.fonts.load(`${f} "Barlow Condensed"`))), new Promise(r => setTimeout(r, 1800))]);
