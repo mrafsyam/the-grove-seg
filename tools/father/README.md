@@ -2,7 +2,9 @@
 
 Father is built by these scripts, from nothing but measurements and one free base model. They write `src/man/father.js`, `father.webp`, `father-n.jpg` and `father-r.webp`. The game puts him together in `src/father.js`.
 
-The target is the set of sheets Raf sent on 1 January 2027: twelve angles and two close-ups. No picture is kept here or read by any script. Every line and colour was measured on the sheets and written down as a number.
+The target for the body is the set of sheets Raf sent on 1 January 2027: twelve angles and two close-ups. The target for the head is the picture of his head from twelve angles that came after them. No picture is kept here or read by any script. Every line and colour was measured on the pictures and written down as a number.
+
+`likeness.npz` holds the last step of the head: how far each of its points still had to go, in hundredths of a millimetre, so that 478 places on the face and the outline agree with the picture in all twelve views at once, and the soft bumps that do the same for the outline of the hair. `head.py` and `hair.py` read it.
 
 ## To build him again
 

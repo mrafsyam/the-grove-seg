@@ -15,7 +15,13 @@ TR=[1.6,2.6,4.5,5.0,9.,15.5,20.,25.,27.]; TL=[1.6,2.6,4.5,7.0,14.,20.,20.,16.5,1
 def thick(p): # mm of hair
     y=p[:,1]; a=angle(p); d,s,u=topart(p); right=np.interp(y,Y,TR); left=np.interp(y,Y,TL); back=np.interp(y,Y,TB); front=np.interp(y,Y,TF); k=np.where(s>0,1.,0.); k=ease(-.012-.02*u**3,.012+.02*u**3,np.where(s>0,d,-d)); side=right*k+left*(1-k); b=ease(95,140,np.abs(a)); f=ease(62,35,np.abs(a))*ease(-.01,.01,np.where(s>0,d,-d)); t=side*(1-b)+back*b; t=t*(1-f)+front*f
     t=t+np.interp(p[:,2],[-.095,-.075,-.055,-.015,.035,.075,.1],[7.5,9.5,7.,-3.5,-3.5,-5.,0])*ease(1.69,1.72,y)
-    return t+4.5*np.exp(-(d/.032)**2)*np.where(s>0,1.,0)*ease(.0,.016,d)*ease(.95,.35,u)*ease(1.70,1.725,y) # the sweep stands highest next to the parting
+    return more(p)+t+4.5*np.exp(-(d/.032)**2)*np.where(s>0,1.,0)*ease(.0,.016,d)*ease(.95,.35,u)*ease(1.70,1.725,y) # the sweep stands highest next to the parting
+_z=None
+def more(p): # mm on top of that, so that the outline is his in all twelve views: soft bumps over the head, in likeness.npz
+    global _z
+    if _z is None: z=np.load(__file__.rpartition('/')[0]+'/likeness.npz'); _z=(z['hn'],z['hw']) if 'hn' in z else ()
+    if not _z: return 0
+    q=p-[0,1.66,0]; q=q/np.linalg.norm(q,axis=1,keepdims=True); return np.exp(-(2-2*q@_z[0].T)/.42**2)@_z[1]
 def parting(p): d,s,u=topart(p); return 1-.46*np.exp(-(d/.0085)**2)*ease(.92,.55,u) # it lies open
 def setup():
     import head as H

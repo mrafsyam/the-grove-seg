@@ -92,14 +92,15 @@ def warp(v,keep=None): # the rest of the way, smoothly
     # held still: neck and the back of the head
     far=v[(np.arange(len(v))<13380)&(v[:,1]<1.425)&(v[:,1]>1.36)][::20]; X=np.concatenate([X,far]); Y=np.concatenate([Y,far]); ph=lambda r:r; K=ph(cdist(X,X)); n=len(X); A=np.block([[K+np.eye(n)*1e-3,np.ones((n,1)),X],[np.ones((1,n)),np.zeros((1,4))],[X.T,np.zeros((3,4))]]); s=np.linalg.solve(A,np.concatenate([Y-X,np.zeros((4,3))])); d=ph(cdist(v,X))@s[:n]+s[n]+v@s[n+1:]; M=ease(1.405,1.455,v[:,1]+.25*np.clip(-v[:,2],0,.05))[:,None]; M[13380:]=HW[13380:]; return v+d*M
 from clip import subdivide, compact
-EYE=[(np.array([k*.0405,1.6215,-.0785]),.0193,k) for k in (1,-1)]
+EYE=[(LID.C*[k,1,1],LID.R,k) for k in (1,-1)]
 def eyes(v): return EYE
-def seat(v,gap=.0009,t=None,deep=.004): # the lids lie on the ball, never in it; the lining behind them may
+OLD=[(np.array([k*.0405,1.6215,-.0785]),.0193,k) for k in (1,-1)] # where his eyes were before the last step
+def seat(v,gap=.0009,t=None,deep=.004,about=None): # the lids lie on the ball, never in it; the lining behind them may
     v=v.copy(); N=len(v) if t is not None else 13380; n=scene.normals(v,T if t is None else t)[:N]
-    for c,r,_ in EYE:
+    for c,r,_ in about or EYE:
         d=v[:N]-c; l=np.linalg.norm(d,axis=1); m=(l<r+gap)&(l>r-deep)&((n*d).sum(1)>-.25*l); q=np.where(m)[0]; v[q]=c+d[q]/l[q][:,None]*(r+gap)
     return v
-def ball(c,r,iris=.0074,look=(0,0)):
+def ball(c,r,iris=.0065,look=(0,0)):
     u=np.linspace(0,np.pi,49); w=np.linspace(0,2*np.pi,49); U,Wt=np.meshgrid(u,w,indexing='ij'); d=np.stack([np.sin(U)*np.cos(Wt),np.sin(U)*np.sin(Wt),-np.cos(U)],-1).reshape(-1,3); a=np.arccos(-d[:,2])*r
     col=np.where((a<iris*.42)[:,None],[.004,.004,.004],np.where((a<iris)[:,None],[.05,.022,.01],[.56,.50,.46])); i=np.arange(48)[:,None]*49+np.arange(48)[None]; f=np.stack([i,i+1,i+50,i+49],-1).reshape(-1,4); return c+d*r,f,col
 def show(name,v,col='#b97a55',k=2,jaw=lambda p:p):
@@ -110,6 +111,8 @@ def show(name,v,col='#b97a55',k=2,jaw=lambda p:p):
     z=np.load('teeth0.npz')
     for i in (0,1): j=jaw if i else (lambda p:p); parts+=[('teeth',j(z[f'v{i}']),z[f't{i}'],'#e9e2d6'),('gum',j(z[f'g{i}']),z[f'b{i}'],'#a04a45')]
     scene.save(name,parts)
+def likeness(v): # the last step, measured on the twelve views of his head: how far each point still has to go, in hundredths of a millimetre
+    z=np.load(__file__.rpartition('/')[0]+'/likeness.npz'); v=v.copy(); v[z['i']]+=z['d']*1e-5; return v
 if __name__=='__main__':
     v=fit(v0); e=np.concatenate([B[:,[i,(i+1)%4]] for i in range(4)]); e=e[e[:,0]!=e[:,1]]; from scipy.sparse import coo_matrix; A=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(v),)*2).tocsr(); A=A+A.T; A.data[:]=1; g=np.maximum(np.asarray(A.sum(1)).ravel(),1)[:,None]; d=v-v0
     gw=g
@@ -134,5 +137,8 @@ if __name__=='__main__':
     v=v+dv
     dd=(v[:,1]-EY)*1e3; k=ease(-62,-112,dd)*ease(-168,-135,dd)*ease(-.075,-.030,v[:,2])*float(os.environ.get('NECK','.13')); k[13380:]=0; v[:,0]*=1-k
     dd=(v[:,1]-EY)*1e3; k=ease(.030,.080,np.abs(v[:,0]))*np.exp(-((dd+84)/30)**2)*ease(.045,.005,v[:,2])*ease(1.44,1.47,v[:,1]); k[13380:]=0; v[:,0]+=np.sign(v[:,0])*k*float(os.environ.get('JOWL','.0030')) # full cheeks
-    v=seat(v); e=np.abs(P(v)-tgt)*(wt>0)*1e3; print('after warp max mm',e.max(),[L[i][0] for i in np.argsort(-e.max(1))[:4]]); v=LID.apply(v,MIR,adj=ADJ); q_=seat(v,.0012); k_=np.ones(len(v),bool); own=np.concatenate([LID.A,LID.M,LID.P,LID.Q]); k_[own]=False; k_[MIR[own]]=False; v[k_]=q_[k_]; np.save('h1.npy',v)
+    v=seat(v,about=OLD); e=np.abs(P(v)-tgt)*(wt>0)*1e3; print('after warp max mm',e.max(),[L[i][0] for i in np.argsort(-e.max(1))[:4]]); np.save("h0.npy",v); v=likeness(v)
+    part_=lambda n:(lambda d:d/d.max())(np.append(np.linalg.norm((mh.target('l-ear-'+n)+mh.target('r-ear-'+n))[:13380],axis=1),np.zeros(len(v)-13380))) # the ears: closer to the head at the top, all of it a little higher
+    v[:,0]-=np.sign(v[:,0])*ease(.05,.5,part_('wing-incr'))*.0035*ease(1.602,1.622,v[:,1]); k=part_('trans-up'); w_=part_('wing-incr'); v[:,0]-=np.sign(v[:,0])*.0050*ease(.50,.36,w_)*ease(.000,.006,v[:,2])*ease(.050,.030,v[:,2])*ease(1.560,1.580,v[:,1])*ease(1.650,1.632,v[:,1])*ease(.085,.095,np.abs(v[:,0])); v[:,1]+=k*(.0065+.0030*ease(1.560,1.618,v[:,1])); v[:,2]+=.002*k
+    v=LID.apply(v,MIR,adj=ADJ); q_=seat(v,.0012); k_=np.ones(len(v),bool); own=np.concatenate([LID.A,LID.M,LID.P,LID.Q]); k_[own]=False; k_[MIR[own]]=False; v[k_]=q_[k_]; np.save('h1.npy',v)
     print(eyes(v)); show('h2',v)

@@ -38,11 +38,11 @@ def jag(p): # fine points along the front edge, mm
     a=R.angle(p); r=np.random.default_rng(5); k=lambda f,s:np.interp((a+180)*f,np.arange(int(361*f)+2),r.uniform(-1,1,int(361*f)+2))*s; return k(1.9,1.1)+k(.8,.8)+k(4,.5)
 def lock(s,p): # thick locks with a furrow between them: -1 in the furrow, up to +1 on the back of a lock
     if not hasattr(s,'t0'): s.t0=cKDTree(s.fine[0])
-    d,i=s.t0.query(p,k=4); w=1/(d+2e-4); c=(s.c0[i]*w).sum(1)/w.sum(1); return np.clip(np.abs(c)*.75,0,1)-1.25*np.exp(-(c/.30)**2)
+    d,i=s.t0.query(p,k=20); w=np.exp(-(d/.0017)**2)+1e-9; c=(s.c0[i]*w).sum(1)/w.sum(1); return np.clip(np.abs(c)*.75,0,1)-1.25*np.exp(-(c/.30)**2)
 def locks(s,p): a=np.abs(R.angle(p)); y=p[:,1]; return (.25+.75*ease(.004,.022,R.topart(p)[0]))*2.1*ease(1.655,1.70,y)*(1-.45*ease(80,130,a))+.35
 def height(s,p,c1,c2,c3): # metres above the scalp
-    t=s.at(s.thick,p)*R.parting(p); o=edge(p); a=np.abs(R.angle(p)); front=ease(70,45,a); e=np.clip(o/(.011*front+.052*(1-front)),0,1)**(.58*front+.80*(1-front)); k=np.clip(t/13,.10,1); calm=.2+.8*ease(.004,.020,R.topart(p)[0]) # smooth along the parting
-    return (t*e*.93+calm*k*np.minimum(1,e*1.3)*(c1*1.0+c2*.62+locks(s,p)*lock(s,p))+calm*np.clip(t/8,.25,1)*c3*.13+.25)*1e-3
+    t=s.at(s.thick,p)*R.parting(p); o=edge(p); a=np.abs(R.angle(p)); front=ease(70,45,a); e=np.clip((o-.0018*front)/(.011*front+.052*(1-front)),0,1)**(.58*front+.80*(1-front)); k=np.clip(t/13,.10,1); calm=.2+.8*ease(.004,.020,R.topart(p)[0]) # smooth along the parting
+    return (t*e*.93+calm*k*np.minimum(1,e*1.3)*(c1*1.35+c2*.80+1.15*locks(s,p)*lock(s,p))+calm*np.clip(t/8,.25,1)*c3*.13+.25)*1e-3
 def dense(c,h=.0008):
     f=c.Q; p=c.P; k=(R.over(p)[f]>-.008).any(1); p,f=compact(p,f[k]); t=scene.tri(f)
     from trimesh.remesh import subdivide_to_size

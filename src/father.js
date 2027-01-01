@@ -59,15 +59,15 @@ const SURFACE = `
   #endif
   if (isHair) { haired = vPart > 8.5 ? 0.2 : 0.55; vec3 n = normalize(vNormal), t = vAlong - n * dot(n, vAlong); along = normalize(t + 1e-5 * restY); sheen = diffuseColor.rgb + 0.003; }
   if (isEye) { const float cover = 1.0; float under = smoothstep(0.0085, -0.001, vRest.y - uEye.y) * smoothstep(-0.0125, -0.007, vRest.y - uEye.y); about.r = 0.5 + 0.3 * mix(0.35, 1.0, under);
-${EYE}  vec2 at = vec2(abs(vRest.x) - uEye.x, vRest.y - uEye.y) * 1000.0; float above = 3.9 - 0.0165 * at.x * at.x - at.y; // the lids throw a soft shadow, and the corners lie deep
-    diffuseColor.rgb *= mix(vec3(0.34, 0.27, 0.25), vec3(1.0), smoothstep(-0.6, 3.4, above)) * mix(vec3(0.30, 0.17, 0.14), vec3(0.90, 0.79, 0.74), smoothstep(17.5, 6.5, abs(at.x - 0.5))); vShade = 0.72; }
+${EYE}  vec2 at = vec2(abs(vRest.x) - uEye.x, vRest.y - uEye.y) * 1000.0; float above = 3.7 - (at.x < 0.0 ? 0.030 : 0.0155) * at.x * at.x - at.y; // the lids throw a soft shadow, and the corners lie deep
+    diffuseColor.rgb *= mix(vec3(0.34, 0.27, 0.25), vec3(1.0), smoothstep(-0.6, 3.4, above)) * mix(vec3(0.30, 0.17, 0.14), vec3(0.90, 0.79, 0.74), smoothstep(17.0, 9.5, at.x) * smoothstep(-17.5, -10.0, at.x)); vShade = 0.72; }
 `;
 const ROUGH = `
   roughnessFactor = mix(roughnessFactor - touched.w * 0.35, 0.07, eyed); if (isMouth) roughnessFactor = 0.24;
 `;
 function material(mine, full) {
   const { map, normalMap, roughnessMap } = pics, m = townMaterial(THREE.MeshStandardMaterial, { map, normalMap, roughnessMap, roughness: roughnessMap ? 1 : 0.8, metalness: 0, vertexColors: true, alphaTest: 0.45, alphaToCoverage: true }), before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? '';
-  m.defines = { ...m.defines, IRIS: '0.395', BROWN: '0.62', WHITE: '0.62' }; if (full) m.defines.CLOSE = ''; const eye = { value: new THREE.Vector4(...him.eye) };
+  m.defines = { ...m.defines, IRIS: '0.345', BROWN: '0.32', WHITE: '0.60' }; if (full) m.defines.CLOSE = ''; const eye = { value: new THREE.Vector4(...him.eye) };
   m.onBeforeCompile = (s, r) => { before.call(m, s, r); Object.assign(s.uniforms, { uEye: eye, uGaze: mine.gaze, uPores: { value: poreTexture() }, uLoose: mine.loose, uFold: mine.fold });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; attribute vec3 aAlong; uniform vec3 uLoose; varying float vPart; varying vec3 vRest, vAcross, vUp, vAlong;').replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
   #ifdef USE_SKINNING
