@@ -5,10 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] The kid's face, from Raf's six-part list, redone to match the turnaround sheet Raf sent as closely as possible from every side: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions
-- [ ] House 313 as in the photos: open porch to the lawn, side wall, fence, trees, stop sign, electricity cabinet and small things on the verge (built and tested, not live yet)
-- [ ] The same for all 48 corner lots: porch open to the lawn, meter pillar on the lawn side, beige side wall with slit window and glass door, mesh fence with the corner cut off (built and tested, not live yet)
-- [ ] Stop signs where roads end, an electricity cabinet on each road, white posts, concrete boxes, drain covers and more staked trees across The Grove (same)
+- [ ] The way in from the main road to the street behind the main park, from a film of the real drive: a new guardhouse with lifting barriers, sign wall, hoarding, steps to the park, parked cars, motorbikes, bins, rubbish and plastic barriers, awnings, balconies, colours and the home being renovated (`data/drive.json`; built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
@@ -31,10 +28,14 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] The kid's face, from Raf's six-part list, redone to match the turnaround sheet Raf sent as closely as possible from every side: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions
 - [x] Ground that doesn't read as a flat sheet, in the whole game: slabs, roads, bricks and walls with their own tones, stains and shine
 - [x] Light for faces in the menu: sky in skin and hair, a rim light, finer creases and smoother edges
 - [x] More detail on the grown-ups' heads, from Raf's list: smoother head, hair in strands, skin with pores and soft light, eyes with a clear cornea; also for characters players make
 - [x] Map with a fixed number on each of the 471 houses in The Grove, from #1 left of the guardhouse (`docs/house-numbers.png`, numbers in `data/house-numbers.json`)
+- [x] House 313 as in the photos: open porch to the lawn, side wall, fence, trees, stop sign, electricity cabinet and small things on the verge
+- [x] The same for all 48 corner lots: porch open to the lawn, meter pillar on the lawn side, beige side wall with slit window and glass door, mesh fence with the corner cut off
+- [x] Stop signs where roads end, an electricity cabinet on each road, white posts, concrete boxes, drain covers and more staked trees across The Grove
 - [x] The background recedes behind the characters: fog in the horizon colour, softer far away
 - [x] New faces for the grown-ups from the two heads Raf sent: the Father, and the characters players make, with a beard as a choice
 - [x] Subtle grading: gentle contrast and darker corners, and no milky planters or trees

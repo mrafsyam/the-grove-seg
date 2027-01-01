@@ -5,10 +5,10 @@ import { RoadIndex, boxesOverlap, closestOnSegment, forward, headingOf, inPolygo
 const read = f => JSON.parse(readFileSync(f)), W = read('data/world.json'), GROVE = read('data/grove.json'), { homes } = read('data/custom.json'), numbers = read('data/house-numbers.json').homes, r1 = n => Math.round(n * 10) / 10, r2 = n => Math.round(n * 100) / 100, r3 = n => Math.round(n * 1000) / 1000;
 const frame = ([, x, z, h]) => { const [rx, rz] = right(h), [fx, fz] = forward(h); return { at: ([u, v]) => [x + rx * u + fx * v, z + rz * u + fz * v], local: (a, b) => [(a - x) * rx + (b - z) * rz, (a - x) * fx + (b - z) * fz] }; }; // u to the right when you look out of the front door, v towards the street
 const near = (a, b, d) => Math.hypot(a[0] - b[0], a[1] - b[1]) < d, ours = W.houses.filter(h => h[0] === 3);
-W.trees = W.trees.filter(t => !t[5]); W.items = []; // a 1 at the end of a tree: added here
+W.trees = W.trees.filter(t => !t[5]); W.lamps = W.lamps.filter(l => !l[3]); W.items = []; // a 1 at the end of a tree: added here
 
 // ---- corner lots: a porch open to the lawn, and a mesh fence with its outer corner cut off ----
-for (const h of ours) h[6] &= ~384;
+for (const h of ours) h[6] &= ~896;
 for (const g of W.gardens) {
   const own = ours.find(h => { const [u, v] = frame(h).local(g.x, g.z); return Math.abs(v) < 2 && Math.abs(Math.abs(u) - h[4] / 2 - g.w / 2) < 0.6; }), { at, local } = frame(own), [u] = local(g.x, g.z), s = Math.sign(u), v = own[6] |= 128, lawn = s * (v & 1 ? -1 : 1), k = own[4] / 7, pine = v & 16;
   const out = Math.abs(u) + g.w / 2, cut = Math.min(3.7, g.w * 0.45), yard = (pine ? 2.65 : 2.45) * lawn * k; // on the side of the lawn the mesh runs on behind the yard, up to its gate
@@ -24,12 +24,29 @@ for (const [no, c] of Object.entries(homes)) {
   for (const [from, to] of c.lamps ?? []) { const l = W.lamps.find(q => near(q, at(from), 1)); if (l) [l[0], l[1]] = at(to).map(r1); }
   for (const [kind, u, v, turn] of c.items ?? []) W.items.push([kind, ...at([u, v]).map(r2), r3(h + turn * Math.PI / 180)]);
 }
+// ---- the way in, from a film of the real drive: data/drive.json ----
+{
+  const D = read('data/drive.json'), rad = Math.PI / 180, home = no => W.houses[numbers.find(h => h.no === +no).index], spot = (on, a, b) => { // [x, z, heading] of a place on a line, at a home, or on the map
+    if (on === 'xy') return [a, b, 0]; if (on[0] === '#') { const h = home(on.slice(1)); return [...frame(h).at([a, b]), h[3]]; } const [[x0, z0], [x1, z1]] = D.lines[on], l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l; return [x0 + dx * a - dz * b, z0 + dz * a + dx * b, headingOf(dx, dz)];
+  }, near2 = (q, x, z, d = 1) => Math.hypot(q[0] - x, q[1] - z) < d;
+  for (const r of W.roads) { delete r.kerb; if (r.k === 'street' && (r.o || near2(r.p.at(-1), ...D.lines.in[0]))) r.kerb = 1; } // grass up to the kerb, no pavement
+  W.way = D.lines.drive; W.lamps = W.lamps.filter(l => !D.lamps.gone.some(q => near2(l, ...q)));
+  for (const [from, on, a, b] of D.lamps.moved) { const l = W.lamps.find(l => near2(l, ...from)); if (l) { const [x, z, h] = spot(on, a, b); l.splice(0, 3, r1(x), r1(z), r3(h + Math.PI)); } }
+  for (const [on, a, b, turn] of D.lamps.added) { const [x, z, h] = spot(on, a, b); W.lamps.push([r1(x), r1(z), r3(h + turn * rad), 1]); } for (const [x, z, h] of D.lamps.double) W.lamps.push([x, z, h, 2]);
+  for (const [on, a, b, c, d] of D.clear) W.trees = W.trees.filter(t => { if (t[0] !== 3) return true; if (on === 'xy') return !near2([t[1], t[2]], a, b); const [x0, z0, h] = spot(on, 0, 0), [fx, fz] = forward(h), [rx, rz] = right(h), u = (t[1] - x0) * fx + (t[2] - z0) * fz, v = (t[1] - x0) * rx + (t[2] - z0) * rz; return !(u > a && u < a + c && v > 3.3 && v < d); });
+  for (const [on, a, b, s] of D.trees) { const [x, z, h] = spot(on, a, b); W.trees.push([5, r1(x), r1(z), s, r3(h), 1]); }
+  W.props = D.items.map(([kind, on, a, b, turn]) => { const [x, z, h] = spot(on, a, b); return [kind, r2(x), r2(z), r3(h + turn * rad)]; }); W.items.push(...W.props.filter(q => q[0] === 'cabinet')); W.props = W.props.filter(q => q[0] !== 'cabinet');
+  for (let i = 1; i < D.hoarding.length; i++) { const [[ax, az], [bx, bz]] = [D.hoarding[i - 1], D.hoarding[i]], n = Math.round(Math.hypot(bx - ax, bz - az) / 2.44); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; W.props.push(['hoarding', r2(ax + (bx - ax) * t), r2(az + (bz - az) * t), r3(Math.atan2(bz - az, bx - ax))]); } }
+  W.parked = D.parked.map(([kind, on, a, b, turn, tint]) => { const [x, z, h] = spot(on, a, b); return [kind, r2(x), r2(z), r3(h + turn * rad), tint]; }); W.marks = D.marks.map(([kind, on, a, b, turn, side]) => { const [x, z, h] = spot(on, a, b); return [kind, r2(x), r2(z), r3(h + turn * rad), side ?? 1]; });
+  for (const no of D.empty) home(no)[6] |= 512; W.looks = Object.fromEntries(Object.entries(D.looks).map(([no, look]) => [W.houses.indexOf(home(no)), look]));
+  for (const g of W.gardens) delete g.wall; for (const [kind, no, from, to] of D.walls) { const h = home(no), g = W.gardens.reduce((a, b) => near2([a.x, a.z], h[1], h[2], Math.hypot(b.x - h[1], b.z - h[2])) ? a : b); g.wall = [kind, from, to]; } // from which corner of the fence to which
+}
 // ---- the verges: a stop sign where a road ends, one electricity cabinet a road, and smaller things here and there ----
 let seed = 313; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const roads = new RoadIndex(W.roads), streets = GROVE.streets.filter(r => r.k === 'street'), done = W.items.map(q => [q[1], q[2]]), fenced = W.gardens.flatMap(g => g.p.slice(1).map((q, i) => [...g.p[i], ...q]));
 const toSegment = (x, z, [ax, az, bx, bz]) => { const c = closestOnSegment(x, z, ax, az, bx, bz); return Math.hypot(x - c.x, z - c.z); };
 const driveway = (x, z) => ours.some(h => { if (Math.hypot(h[1] - x, h[2] - z) > 24) return false; const [u, v] = frame(h).local(x, z); return Math.abs(u) < h[4] / 2 + 0.3 && v > -11 && v < 19; });
-const free = (x, z, r, edge, trees = true) => inPolygon(x, z, W.outline) && (roads.nearest(x, z, 20)?.edge ?? 9) > edge && !driveway(x, z) && !fenced.some(f => toSegment(x, z, f) < r + 0.3) && !W.gardens.some(g => inPolygon(x, z, g.p)) && !W.fence.some(f => near([x, z], f, r + 1.3)) && !W.lamps.some(l => near([x, z], l, r + 0.5)) && !W.items.some(q => near([x, z], [q[1], q[2]], r + 1)) && !W.substations.some(b => near([x, z], [b.x, b.z], 7))
+const free = (x, z, r, edge, trees = true) => inPolygon(x, z, W.outline) && (roads.nearest(x, z, 20)?.edge ?? 9) > edge && !driveway(x, z) && !fenced.some(f => toSegment(x, z, f) < r + 0.3) && !W.gardens.some(g => inPolygon(x, z, g.p)) && !W.fence.some(f => near([x, z], f, r + 1.3)) && !W.lamps.some(l => near([x, z], l, r + 0.5)) && !W.items.some(q => near([x, z], [q[1], q[2]], r + 1)) && !W.props.some(q => near([x, z], [q[1], q[2]], r + 1.3)) && !W.substations.some(b => near([x, z], [b.x, b.z], 7))
   && !(trees && W.trees.some(t => near([x, z], [t[1], t[2]], r + 0.9))) && !W.areas.water.some(p => inPolygon(x, z, p)) && !boxesOverlap({ x, z, h: 0, w: 1, d: 1 }, W.court) && Math.hypot(x - W.grove.x, z - W.grove.z) > 14 && !done.some(q => near([x, z], q, 9));
 const along = s => { const out = []; let run = 0; for (let i = 1; i < s.p.length; i++) { const [ax, az] = s.p[i - 1], [bx, bz] = s.p[i], l = Math.hypot(bx - ax, bz - az); out.push({ ax, az, dx: (bx - ax) / l, dz: (bz - az) / l, l, run }); run += l; } return (d, off) => { const q = out.findLast(q => q.run <= d) ?? out[0], t = Math.min(d - q.run, q.l); return { x: q.ax + q.dx * t - q.dz * off, z: q.az + q.dz * t + q.dx * off, h: headingOf(q.dx, q.dz), long: run }; }; }; // off: to the right of the way
 const put = (kind, x, z, h) => W.items.push([kind, r2(x), r2(z), r3(h)]), count = {}, missed = [], ends = [];
@@ -55,7 +72,7 @@ for (const s of streets) { const { long } = along(s)(0, 0); if (long < 40) conti
   const has = W.items.some(q => q[0] === 'cabinet' && s.p.slice(1).some((e, i) => toSegment(q[1], q[2], [...s.p[i], ...e]) < 8)); if (!has && !scatter(s, 'cabinet', 400, 2.9, 0.6, 2, w => w * Math.PI / 2 + Math.PI)) missed.push('cabinet ' + streets.indexOf(s));
   if (rnd() < 0.75) scatter(s, 'planter', 150, 2.9, 0.5, 2);
   const walk = along(s); for (let d = 14 + rnd() * 20; d < long - 8; d += 32 + rnd() * 30) { const w = rnd() < 0.5 ? 1 : -1, p = walk(d, w * (s.w / 2 + 0.55)); if (inPolygon(p.x, p.z, W.outline) && (roads.nearest(p.x, p.z, 20)?.edge ?? 9) > 0.4 && !done.some(q => near([p.x, p.z], q, 9))) put('cover', p.x, p.z, p.h); }
-  for (let i = 0; i < long * 2; i++) { const w = rnd() < 0.5 ? 1 : -1, p = walk(rnd() * long, w * (s.w / 2 + 2.3 + rnd() * 0.9)); if (free(p.x, p.z, 0.5, 2) && !W.trees.some(t => near([p.x, p.z], [t[1], t[2]], 5.2)) && !W.garden.posts.some(q => near([p.x, p.z], q, 1.5))) W.trees.push([3, r1(p.x), r1(p.z), r3(0.86 + rnd() * 0.28), r3(p.h), 1]); } // more young trees, each tied to its wooden frame
+  for (let i = 0; i < long * 2; i++) { const w = rnd() < 0.5 ? 1 : -1, p = walk(rnd() * long, w * (s.w / 2 + 2.3 + rnd() * 0.9)); if (free(p.x, p.z, 0.5, 2) && !W.way.slice(1).some((q, i) => toSegment(p.x, p.z, [...W.way[i], ...q]) < 9) && !W.trees.some(t => near([p.x, p.z], [t[1], t[2]], 5.2)) && !W.garden.posts.some(q => near([p.x, p.z], q, 1.5))) W.trees.push([3, r1(p.x), r1(p.z), r3(0.86 + rnd() * 0.28), r3(p.h), 1]); } // more young trees, each tied to its wooden frame
 }
 for (const [kind] of W.items) count[kind] = (count[kind] ?? 0) + 1;
 writeFileSync('data/world.json', JSON.stringify(W)); console.log({ cornerLots: W.gardens.length, changed: Object.keys(homes).length, ...count, trees: W.trees.filter(t => t[5]).length, missed });
