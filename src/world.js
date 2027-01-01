@@ -176,18 +176,18 @@ export function buildWorld(scene, W, roadIndex, opts) {
     fragmentShader: `varying vec3 d; ${SKY} void main(){ gl_FragColor = vec4(skyAt(normalize(d)), 1.0); }` }));
   sky.renderOrder = 2000; sky.frustumCulled = false; scene.add(sky);
   const sun = new THREE.DirectionalLight('#fff', 2); scene.add(sun, sun.target);
-  sun.castShadow = opts.shadows; sun.shadow.mapSize.set(opts.shadowMap, opts.shadowMap); Object.assign(sun.shadow.camera, { left: -opts.shade, right: opts.shade, top: opts.shade, bottom: -opts.shade, near: 10, far: 320 }); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.06; sunSize(sun.shadow, 0.05);
-  scene.fog = new THREE.Fog('#fff', 60, opts.far);
+  sun.castShadow = opts.shadows; sun.shadow.mapSize.set(opts.shadowMap, opts.shadowMap); Object.assign(sun.shadow.camera, { left: -opts.shade, right: opts.shade, top: opts.shade, bottom: -opts.shade, near: 10, far: 320 }); sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.06; sunSize(sun.shadow, 0.022);
+  scene.fog = new THREE.Fog('#fff', 90, opts.far);
   const TIMES = {
-    day: { top: '#2f7fc8', sunC: '#fff3d0', light: 2.7, shade: 1.6, bounce: [0.12, 0.13, 0.08], night: 0, sign: 1, water: '#2f7d8c' },
-    dusk: { top: '#40558f', sunC: '#ffb469', light: 2.5, shade: 1.2, bounce: [0.12, 0.1, 0.07], night: 0.65, sign: 0.95, water: '#6d7a86' },
-    night: { top: '#040918', sunC: '#8fa6d8', light: 0.45, shade: 0.42, bounce: [0.06, 0.07, 0.1], night: 1, sign: 0.85, water: '#38567a' } };
+    day: { top: '#2f7fc8', sunC: '#fff3d0', light: 3.3, shade: 1.1, bounce: [0.12, 0.13, 0.08], night: 0, sign: 1, water: '#2f7d8c' },
+    dusk: { top: '#40558f', sunC: '#ffb469', light: 2.9, shade: 0.9, bounce: [0.12, 0.1, 0.07], night: 0.65, sign: 0.95, water: '#6d7a86' },
+    night: { top: '#040918', sunC: '#8fa6d8', light: 0.5, shade: 0.36, bounce: [0.06, 0.07, 0.1], night: 1, sign: 0.85, water: '#38567a' } };
   // For the finishing passes. air: how strongly the sun and the lamps light up the haze; grade: the colours of the film
-  const AIR = { day: { sun: 0.28, lamps: 0 }, dusk: { sun: 0.36, lamps: 0.4 }, night: { sun: 0.35, lamps: 0.8 } };
+  const AIR = { day: { sun: 0.18, lamps: 0 }, dusk: { sun: 0.36, lamps: 0.4 }, night: { sun: 0.35, lamps: 0.8 } };
   const GRADE = {
-    day: { shadow: [0.95, 1.0, 1.04], light: [1.01, 1.0, 0.99], sat: 1.18, contrast: 0.88, rim: 0.16, exposure: 0.95 },
-    dusk: { shadow: [0.95, 0.95, 1.1], light: [1.08, 0.985, 0.89], sat: 1.14, contrast: 0.87, rim: 0.24, exposure: 1 },
-    night: { shadow: [0.86, 0.98, 1.16], light: [1.06, 1.0, 0.9], sat: 0.92, contrast: 0.84, rim: 0.3, exposure: 1.25 } };
+    day: { shadow: [0.95, 1.0, 1.04], light: [1.01, 1.0, 0.99], sat: 1.18, contrast: 0.94, rim: 0.26, curve: 0.12, exposure: 0.95 },
+    dusk: { shadow: [0.95, 0.95, 1.1], light: [1.08, 0.985, 0.89], sat: 1.14, contrast: 0.87, rim: 0.28, curve: 0.06, exposure: 1 },
+    night: { shadow: [0.86, 0.98, 1.16], light: [1.06, 1.0, 0.9], sat: 0.92, contrast: 0.84, rim: 0.3, curve: 0, exposure: 1.25 } };
   const heads = W.lamps.map(([x, z, h]) => { const [rx, rz] = right(h); return [x + rx * 2.1, 7.2, z + rz * 2.1]; }), air = { sun, dir: new THREE.Vector3(), color: new THREE.Color(), lamps: Array.from({ length: 6 }, () => new THREE.Vector3(0, -999, 0)), glow: 0, grade: GRADE.day };
   const dir = new THREE.Vector3(); let snap = 0, env = null, painted = '', mirrored = 9;
   const blend = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 'string' ? new THREE.Color(a).lerp(new THREE.Color(b), k) : Array.isArray(a) ? a.map((v, i) => blend(v, b[i], k)) : Object.fromEntries(Object.keys(a).map(n => [n, blend(a[n], b[n], k)]));
