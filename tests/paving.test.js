@@ -1,0 +1,8 @@
+// The ground must not read as one flat sheet: every slab, brick and stretch of road has a tone and a shine of its own.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import * as THREE from 'three';
+import { SURFACES, groundNoise } from '../src/noise.js';
+const read = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+const made = kind => { const m = groundNoise(new THREE.MeshStandardMaterial(), kind), s = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; m.onBeforeCompile(s); return s; };
+test('pavements have slabs of their own tone with joints between them, laid along the houses', () => { assert.ok(SURFACES.includes('paved')); const s = made('paved'); assert.ok(s.uniforms.uPaved); assert.match(s.fragmentShader, /floor\(q\)/); assert.match(s.fragmentShader, /nHash\(at/); const w = read('world.js'); assert.equal(w.split("'paved')").length, 4); assert.match(w, /paved\.value = /); });
+test('roads, pavements, soil and lawn are not equally rough everywhere', () => { for (const k of SURFACES) if (k !== 'water') assert.match(made(k).fragmentShader, /ro = a\.z \* \(0\.8 \+ 0\.4 \* nFbm/, k); });
+test('the slabs and bricks of the start screen vary in tone, shine and lean', () => { const p = read('plaza.js'); assert.match(p, /laid\(\{ map: tile,.*'slabs'\)/); assert.match(p, /laid\(\{ map: picture\(1024.*'bricks'\)/); for (const k of ['slabs', 'bricks']) { const part = p.slice(p.indexOf(`  ${k}: {`)).split('` }')[0]; assert.match(part, /sRough = /); assert.match(part, /sLean = /); assert.match(part, /nFbm\(/); } });
