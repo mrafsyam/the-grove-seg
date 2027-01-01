@@ -1,13 +1,15 @@
-// The Grove's game server: passes on where everybody in a room is. It keeps nothing on disk, and forgets a room when the last player leaves.
+// The Grove's game server: passes on where everybody in a room is, and forgets a room when the last player leaves. Only the cats' names are kept, see cats.mjs.
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { WebSocketServer } from 'ws';
+import { makeCats } from './cats.mjs';
 import { makePlay } from './play.mjs';
 
 export const VERSION = 1, ROOM = /^[a-z0-9]{8}$/, LONGEST = 14, LOOK = /^\d{1,2}(\.\d{1,2}){12,23}$/; // a character somebody made: only numbers, see src/look.js
 const WORD = /^[a-z0-9]{1,12}$/, KINDS = new Set(['rt5', 'kid', 'walk', 'adult', 'car']), RATES = new Set(['stop', 'normal', 'fast']);
 // A name as others see it: one line, no control or direction-changing characters, no more than 14 characters
-export const tidyName = t => [...String(t ?? '').normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, LONGEST).join('').trim() || 'Player';
+const tidy = t => [...String(t ?? '').normalize('NFC').replace(/\p{C}/gu, '').replace(/\s+/g, ' ').trim()].slice(0, LONGEST).join('').trim();
+export const tidyName = t => tidy(t) || 'Player';
 // What a player says about themselves, checked: [ms, x, y, z, heading, speed, steer, lean, climb, tilt, throttle, braking, kind, paint, car, move, seconds into it, face, waving]
 const LIMITS = [1e13, 5000, 500, 5000, 1e4, 80, 2, 2, 2, 2, 1, 1], words = [[14, 1], [15, 1], [17, 1]];
 export function checked(s) {
@@ -20,14 +22,15 @@ export function checked(s) {
 const looks = t => typeof t === 'string' && LOOK.test(t) ? t : '';
 const time = m => typeof m.hour === 'number' && m.hour >= 0 && m.hour < 24 && Number.isInteger(m.day) && m.day >= 0 && m.day < 1e6 && RATES.has(m.rate) ? { hour: m.hour, day: m.day, rate: m.rate } : null;
 
-export function startServer({ port = 8080, host, origins = ['https://the-grove-seg.vercel.app'], most = 12, rooms: mostRooms = 200, perAddress = 12, behindProxy = false, beat = 100, quiet = 20000, log = () => {} } = {}) {
+export async function startServer({ port = 8080, host, origins = ['https://the-grove-seg.vercel.app'], most = 12, rooms: mostRooms = 200, perAddress = 12, behindProxy = false, beat = 100, quiet = 20000, folder, often, log = () => {} } = {}) {
   const rooms = new Map(), from = new Map(); let nextId = 1;
-  const http = createServer((q, r) => { if (q.url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, rooms: rooms.size, players: [...rooms.values()].reduce((n, x) => n + x.players.size, 0) })); } else { r.writeHead(404); r.end(); } });
+  const allowed = o => origins.includes('*') || origins.includes(o), cats = await makeCats({ folder, tidy, allowed, often, log });
+  const http = createServer(async (q, r) => { if (q.url === '/health') { r.writeHead(200, { 'content-type': 'application/json' }); r.end(JSON.stringify({ ok: true, rooms: rooms.size, players: [...rooms.values()].reduce((n, x) => n + x.players.size, 0) })); } else if (!await cats.answer(q, r, addressOf(q))) { r.writeHead(404); r.end(); } });
   const addressOf = q => behindProxy && String(q.headers['x-forwarded-for'] ?? '').split(',').pop().trim() || q.socket.remoteAddress; // the last one is the one the proxy itself saw
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024, perMessageDeflate: false });
   http.on('upgrade', (q, socket, head) => {
     const no = (code, why) => { socket.end(`HTTP/1.1 ${code} ${why}\r\nConnection: close\r\n\r\n`); }, a = addressOf(q); socket.on('error', () => {});
-    if (!origins.includes('*') && !origins.includes(q.headers.origin)) return no(403, 'Forbidden'); if ((from.get(a) ?? 0) >= perAddress) return no(429, 'Too Many Requests');
+    if (!allowed(q.headers.origin)) return no(403, 'Forbidden'); if ((from.get(a) ?? 0) >= perAddress) return no(429, 'Too Many Requests');
     from.set(a, (from.get(a) ?? 0) + 1); socket.once('close', () => { const n = from.get(a) - 1; n > 0 ? from.set(a, n) : from.delete(a); });
     wss.handleUpgrade(q, socket, head, ws => wss.emit('connection', ws));
   });
@@ -61,6 +64,6 @@ export function startServer({ port = 8080, host, origins = ['https://the-grove-s
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const e = process.env, list = t => t.split(',').map(s => s.trim().replace(/\/$/, '')).filter(Boolean);
-  const { port, stop } = await startServer({ port: Number(e.PORT ?? 8080), ...(e.ORIGINS && { origins: list(e.ORIGINS) }), ...(e.MOST && { most: Number(e.MOST) }), behindProxy: e.BEHIND_PROXY === '1', log: t => console.log(new Date().toISOString(), t) });
+  const { port, stop } = await startServer({ port: Number(e.PORT ?? 8080), ...(e.ORIGINS && { origins: list(e.ORIGINS) }), ...(e.MOST && { most: Number(e.MOST) }), behindProxy: e.BEHIND_PROXY === '1', folder: e.DATA, log: t => console.log(new Date().toISOString(), t) });
   console.log(`The Grove server is listening on port ${port}`); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { stop().then(() => process.exit(0)); });
 }

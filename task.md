@@ -5,6 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] Cat names kept on the game server, the same for all players (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
 - [ ] House #132 and its corner as in Raf's three photos: garden wall, brown end wall, garden roof and plants, young trees, hydrant, signs, road arrows (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
@@ -20,7 +21,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Needs something from you
 
 - [ ] A woman's head as a GLB, if the women's faces should have a shape of their own (they now share the new face, made narrower and softer)
-- [ ] The subdomain for the game server, and starting it with Docker: steps in server/README.md
+- [ ] The address of the game server as VITE_GAME_SERVER in Vercel; the server itself is running
 - [ ] Try the game on a real phone and say if it runs smoothly (only simulated phones were tested)
 - [ ] Say if the edges of the main park and the height of the hills look right
 - [ ] Photos of the guardhouse and Mercanto, to make them more accurate
@@ -29,6 +30,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] Ground that doesn't read as a flat sheet, in the whole game: slabs, roads, bricks and walls with their own tones, stains and shine
 - [x] Father made anew to match the three sheets Raf sent, as closely as possible from all twelve angles and close up: heavier, round face, charcoal T-shirt, blue jeans, black backpack, black trainers with pink and blue, side-parted hair; same moves, twelve faces, riding and rifle (`tools/father/`)
 - [x] Father's face redone to match Raf's picture of his head from twelve angles; the body stays as it is
 - [x] The rest of the main park as in Raf's 19 photos and the short film, without the people: playground and its coloured floor, paths, second shelter, second exercise corner, pines, hedges, benches, bins, lights, and the grey power building

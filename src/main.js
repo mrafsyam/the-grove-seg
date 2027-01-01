@@ -28,7 +28,7 @@ import { FLAT, makeFx, softShadows } from './fx.js';
 import { Sound } from './sound.js';
 import { Flock, makeCrows } from './crows.js';
 import { CATS, letOut, loadCat, wander } from './cats.js';
-import { catNames } from './catnames.js';
+import { catNames, catsAt } from './catnames.js';
 import { carry, cradle, inReach, makeNaming, putAt } from './catcare.js';
 import { makeNameTags } from './nametags.js';
 import { Extras } from './extras.js';
@@ -95,8 +95,10 @@ const town = new Neighbourhood(everybody, { streets, ground, homes, meet: () => 
 const flock = new Flock(world.perches, W.mound.p, (x, z) => world.hill.at(x, z)), cats = []; let crows = null;
 const animals = [() => { crows = makeCrows(scene, flock); }, () => letOut(CATS.length, s, camH, ground).forEach((n, i) => cats.push({ n, body: null, pitch: [0.9, 1, 0.82, 1.18][i] })), ...CATS.map((o, i) => () => loadCat(o).then(body => { body.root.visible = false; scene.add(body.root); cats[i].body = body; body.collar.write(names.of(o.coat)); }).catch(() => console.warn(`The ${o.coat} cat could not come today.`)))];
 const nextAnimal = () => { animals.shift()?.(); if (animals.length) setTimeout(nextAnimal, 350); };
+// The address of the game server (see server/README.md) is given when the game is built; without one, everybody plays alone.
+const SERVER = import.meta.env.VITE_GAME_SERVER || '';
 // the names on their tags, the same for everybody who plays, and the one in your arms
-const names = catNames({ claude: window.claude, box: { get: () => saved.cats, set: cats => save({ cats }) } }, () => cats.forEach((c, i) => c.body?.collar.write(names.of(CATS[i].coat)))), nameTags = makeNameTags($('#hud')); let held = null, close = null;
+const names = catNames({ at: catsAt(SERVER), claude: window.claude, box: { get: () => saved.cats, set: cats => save({ cats }) } }, () => cats.forEach((c, i) => c.body?.collar.write(names.of(CATS[i].coat)))), nameTags = makeNameTags($('#hud')); let held = null, close = null;
 const coatOf = c => CATS[cats.indexOf(c)].coat, holder = () => small() ? 'kid' : 'adult', nameless = c => names.of(coatOf(c)) || 'the cat';
 function putDown() { const { n } = held; Object.assign(n, putAt(s, ground), { h: s.h, act: 'stand', rest: 3, met: 0, v: 0 }); held = null; }
 function creatures(dt) {
@@ -197,8 +199,7 @@ const moves = (() => { // one list for whoever you are: in the lobby, and beside
 })();
 
 // ---- playing together ----
-// The address of the game server (see server/README.md) is given when the game is built; without one, everybody plays alone.
-const SERVER = import.meta.env.VITE_GAME_SERVER || '', online = SERVER && makeOnline(SERVER, {
+const online = SERVER && makeOnline(SERVER, {
   state(v) { if (v === 'on' && !online.people.size) shareTime(); together?.show(); }, come(name) { toast(`${name} is here`); together?.show(); }, go(name) { toast(`${name} has left`); together?.show(); },
   time(m) { told = true; today = m.day; setRate(m.rate); setTime(wrap(m.hour + (m.ago ?? 0) * (RATES[m.rate] ?? 0))); told = false; }, // the clock is the same for everybody in the room
   ...Object.fromEntries(['say', 'said', 'shot', 'hit', 'five', 'tag', 'tagend'].map(k => [k, (...a) => mates?.on[k](...a)])),

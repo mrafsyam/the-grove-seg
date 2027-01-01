@@ -1,6 +1,6 @@
 # The Grove's game server
 
-A small Node program that lets players in the same private room see each other, chat, shoot, and play tag. It keeps nothing on disk: names, chat and positions are passed on and forgotten. The game itself stays on Vercel.
+A small Node program that lets players in the same private room see each other, chat, shoot, and play tag. Players' names, chat and positions are passed on and forgotten. The only thing it keeps is the names of the four cats, which are the same for everybody who plays, also alone. They are in the Docker volume `names` (`cats.json`) and stay there when you update or restart. The game itself stays on Vercel.
 
 ## What you need
 
@@ -50,4 +50,5 @@ Put these in `.env` or in `compose.yaml` under `environment`.
 | `ORIGINS` | Which websites may connect, with commas in between | `https://the-grove-seg.vercel.app` |
 | `MOST` | Players in one room | 12 |
 | `PORT` | The port inside the container | 8080 |
+| `DATA` | The folder where the cats' names are kept | `/data` in Docker; without it they last until the server stops |
 | `BEHIND_PROXY` | `1` when a web server sits in front, so that it counts players by their real address | off; on in `compose.yaml` |
