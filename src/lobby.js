@@ -1,4 +1,4 @@
-// The start screen: father and son in the garden square. Drag to look round them, scroll or pinch to zoom, or pick a view.
+// The start screen in 3D: your own character, and the character maker, in the garden square. (Father and son are on the front picture, #front.) Drag to look round them, scroll or pinch to zoom, or pick a view.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { night } from './build.js';
@@ -75,8 +75,9 @@ export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
       for (const [who, c] of list) { mine = who === 'me'; if (mine && !me) continue; animate(0); scene.updateMatrixWorld(true); const man = who !== 'son', head = (mine ? me : man ? dad : son.kid).bones.head.getWorldPosition(V(0, 0, 0)), far = (man ? 1.95 : 1.25) * Math.max(1, innerHeight / innerWidth); eye.position.copy(head).add(mine ? V(0.3, 0.12, far * 0.92) : man ? V(0.35, 0.08, far) : V(0.3, 0.05, far)); if (mine) eye.lookAt(head.x, head.y + 0.05, head.z); else eye.lookAt(head.x + (man ? 0.13 : 0.03), head.y + (man ? -0.06 : -0.03), head.z); eye.updateProjectionMatrix(); lightUp(); fx.render(scene, eye, { reach: 0.18, air: plaza.air }); shade.uRim.value.set(0); const g = c.getContext('2d'); g.filter = dark > 0.8 ? 'brightness(1.5)' : 'none'; g.drawImage(canvas, (w - q) / 2, (h - q) / 2, q, q, 0, 0, c.width, c.height); }
       mine = was; cast(); },
     portrait(c, look) { own().dress(look, () => { if (!frames.some(f => f[0] === 'me')) frames.push(['me', c]); again = true; }); }, // of the player's own character, once it is dressed
+    still() { if (kind && again) { again = false; api.portraits(); } }, // behind the front picture nothing moves; only the small pictures are kept up to date
     render(dt) {
-      if (!kind) return; if (again) { again = false; api.portraits(); } plaza.follow(world.air, fog, night.value); animate(dt);
+      if (!kind) return; api.still(); plaza.follow(world.air, fog, night.value); animate(dt);
       if (move) { // glide round them, not through them
         move.k = Math.min(1, move.k + dt / 0.8); const k = move.k * move.k * (3 - 2 * move.k), a = new THREE.Spherical().setFromVector3(move.e0), b = new THREE.Spherical().setFromVector3(move.e1); let dth = b.theta - a.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
         controls.target.lerpVectors(move.t0, move.t1, k); camera.position.setFromSpherical(new THREE.Spherical(a.radius + (b.radius - a.radius) * k, a.phi + (b.phi - a.phi) * k, a.theta + dth * k)).add(controls.target); if (move.k === 1) move = null; waiting = 0;

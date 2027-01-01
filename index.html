@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ride Setia Eco Garden</title>
-<meta name="claude:search" content="A 3D scooter riding game that runs in the browser. You pick father or son, posed live in 3D in a garden square, then ride a maxi scooter or a kid scooter from The Grove in Setia Eco Garden, Gelang Patah, down the main road to Mercanto, together with everybody else who plays, by day and night. Also: motorcycle game, open world driving game.">
+<meta name="claude:search" content="A 3D scooter riding game that runs in the browser. You pick father or son, or make a character of your own, then ride a maxi scooter or a kid scooter from The Grove in Setia Eco Garden, Gelang Patah, down the main road to Mercanto, together with everybody else who plays, by day and night. Also: motorcycle game, open world driving game.">
 <meta name="theme-color" content="#143a3a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23143a3a'/%3E%3Cpath d='M16 5 26 27 16 21 6 27z' fill='%23ffd23f'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&display=swap">
@@ -13,6 +13,7 @@
 </head>
 <body class="menu">
 <canvas id="view" aria-label="Game view"></canvas>
+<img id="front" src="./src/pictures/entrance.webp" width="1800" height="1080" alt="A man kneels and looks through a rifle scope, a small boy crouches behind his scooter, both on the road in front of The Grove's guardhouse" draggable="false">
 <div id="hud">
   <div id="top"><div id="street" class="plate"></div><div id="clock" title="The time in The Grove, the same for everybody"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/></svg><span>9:00 am</span></div><button id="here" title="Who is in The Grove" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 19a6.500 6.500 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18.500 13.500a6.500 6.500 0 0 1 3 5.500"/></svg><span>Only you</span></button><div id="tagchip" role="status" hidden></div></div>
   <canvas id="map" width="320" height="320" role="img" aria-label="Map of the area around you"></canvas>
@@ -60,9 +61,8 @@
   <p id="changenote" role="status" hidden></p>
   <div id="play"><button id="resume" class="main" hidden>Keep riding</button><button class="main" id="free"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500z"/></svg><span>Start</span></button><button id="change" hidden>Change Character <small></small></button><p id="as" hidden>Playing as <b id="asname"></b> <button type="button" id="switch">Not you?</button></p></div>
   <div class="opts"><fieldset id="sound"><legend>Sound</legend><button id="mute" role="switch" aria-checked="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3.500l5 4V6l-5 4z"/><path class="waves" d="M16 9.500a4 4 0 0 1 0 5M18.500 7a8 8 0 0 1 0 10"/></svg><span>Sound: ON</span><i></i></button></fieldset></div>
-  <details id="extra"><summary>More options<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></summary><div><fieldset id="begin"><legend>Begin</legend><div><button data-foot="0">On the scooter</button><button data-foot="1">On foot</button></div></fieldset><fieldset id="colour"><legend>Scooter colour</legend><div id="paints"></div></fieldset><div id="stage" class="moves" hidden></div></div></details>
   <dl id="keys"><div><dt><kbd>W A S D</kbd></dt><dd>ride or walk</dd></div><div><dt><kbd>Space</kbd></dt><dd>brake</dd></div><div><dt><kbd>Drag</kbd></dt><dd>look around</dd></div><div><dt><kbd>E</kbd></dt><dd>open, close, lights</dd></div><div><dt><kbd>F</kbd></dt><dd>get off or on</dd></div><div><dt><kbd>X</kbd> or click</dt><dd>stun blaster</dd></div><div><dt><kbd>Hold X</kbd> or right mouse</dt><dd>aim and zoom, wheel for more</dd></div><div><dt><kbd>G</kbd></dt><dd>pick up a cat</dd></div><div><dt><kbd>T</kbd></dt><dd>name the cat you hold</dd></div><div><dt><kbd>R</kbd></dt><dd>back to the road</dd></div><div><dt><kbd>C</kbd></dt><dd>camera</dd></div><div id="talkkey" hidden><dt><kbd>Enter</kbd></dt><dd>chat with players nearby</dd></div><div><dt><kbd>H</kbd></dt><dd>horn, or say hi</dd></div><div><dt><kbd>Q</kbd></dt><dd>walk, jog, run</dd></div><div><dt><kbd>J</kbd></dt><dd>jump, the kid</dd></div><div><dt><kbd>Z</kbd></dt><dd>crouch, the kid</dd></div><div><dt><kbd>M</kbd></dt><dd>moves and expressions</dd></div><div><dt><kbd>1</kbd> to <kbd>0</kbd></dt><dd>expressions</dd></div><div><dt><kbd>Shift</kbd></dt><dd>hold to run</dd></div><div><dt><kbd>Esc</kbd></dt><dd>pause</dd></div></dl>
-  <p id="credit">Roads and places © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Houses are generated, not the real ones.</p>
+  <p id="credit">Roads and places © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
 </main>
 <form id="maker" aria-labelledby="makertitle" autocomplete="off" novalidate hidden>
   <header><button type="button" id="makerback" aria-label="Back to the menu without saving" title="Back without saving"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2 id="makertitle" tabindex="-1">Create your character</h2></header>
