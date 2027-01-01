@@ -5,7 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] The kid's face, round two, from Raf's six-part list: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions
+- [ ] The kid's face, round two, from Raf's six-part list: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions (built and tested, not live yet)
 - [ ] New faces for the grown-ups from the two heads Raf sent: the Father, and the characters players make, with a beard as a choice (built and tested, not live yet)
 - [ ] Light for faces in the menu: sky in skin and hair, a rim light, finer creases and smoother edges (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
