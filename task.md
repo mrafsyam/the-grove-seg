@@ -5,6 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] The kid's face, from Raf's six-part list, redone to match the turnaround sheet Raf sent as closely as possible from every side: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions
 - [ ] House 313 as in the photos: open porch to the lawn, side wall, fence, trees, stop sign, electricity cabinet and small things on the verge (built and tested, not live yet)
 - [ ] The same for all 48 corner lots: porch open to the lawn, meter pillar on the lawn side, beige side wall with slit window and glass door, mesh fence with the corner cut off (built and tested, not live yet)
 - [ ] Stop signs where roads end, an electricity cabinet on each road, white posts, concrete boxes, drain covers and more staked trees across The Grove (same)
@@ -68,7 +69,7 @@ A task is ticked only after it has been tested and is in the game.
 - [x] Redesign the kid from Raf's pictures: red T-shirt, light grey shorts, sandals, swept hair, and a scooter to match
 - [x] Ten moves on the scooter and ten on foot for the kid
 - [x] Ten expressions for the kid
-- [ ] New face for the kid from Raf's face model, close to Raf's picture: real eyes, lids, lips, teeth and tousled hair, with the ten expressions moving the skin
+- [x] New face for the kid from Raf's face model, close to Raf's picture: real eyes, lids, lips, teeth and tousled hair, with the ten expressions moving the skin
 - [x] New start screen like Raf's picture: panel on the left with Father and Son, start, timed loop, time and sound; both of them live in 3D in a garden square, Father behind a scoped rifle and Son squatting at his scooter, at 2:24 pm
 - [x] Menu to choose RT5, kid scooter or walking, with zoom and angles
 - [x] Get off, walk, and get back on
