@@ -1,6 +1,6 @@
 /* The start screen (body.lobby): a panel on the left, or below on a phone, and the garden square beside it. The pause menu shares the buttons. */
 :root{--panel:clamp(300px,24.2vw,400px);--glass:#262b27e0;--line:#ffffff1f}
-#eyebrow,#picker,#views,#badge,#axes,body:not(.lobby) #extra{display:none}
+#eyebrow,#picker,#views,#badge,#axes{display:none}
 #play button{display:block;transition:background .15s}#play .main{display:flex;align-items:center;gap:10px}#play .main svg{width:20px;height:20px;fill:currentColor;stroke-width:1.500;flex:none}
 
 /* time: the hour, which opens the slider. In the pause menu the slider is always there */
@@ -18,9 +18,6 @@
 .lobby #play{gap:11px;margin-bottom:24px}.lobby #play button{min-height:46px;padding:8px 14px;border-radius:9px;font:700 19px/1.15 var(--head);text-align:center}.lobby #play .main{justify-content:center;background:#fbb91f;color:#1d2210}.lobby #play .main:hover{background:#ffc63d;filter:none}
 .lobby #play small{margin-top:3px;font:500 13.500px/1.2 Barlow,Arial,sans-serif;color:#ccd3c0;font-variant-numeric:tabular-nums}
 .lobby .opts{display:grid;gap:18px;margin:0}.lobby .lobby #mute{width:100%}
-.lobby #extra button{min-height:44px;padding:0 10px;border-radius:9px;background:#f6f3ea17;font-size:15px}.lobby #extra button[aria-pressed=true]{background:var(--paper);color:var(--teal)}
-#extra{margin-top:12px}#extra summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px;color:#d5ddd5;cursor:pointer;list-style:none;border-radius:8px}#extra summary::-webkit-details-marker{display:none}#extra summary:hover{color:#fff}#extra summary:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}#extra summary svg{width:22px;height:22px;opacity:.7;transition:transform .2s}#extra[open] summary svg{transform:rotate(180deg)}#extra>div{display:grid;gap:16px;padding:4px 0 8px}#begin>div{display:grid;grid-template-columns:1fr 1fr}.kid #colour{display:none}
-.lobby #extra #paints button{width:44px;border-radius:50%;padding:0;background:var(--c)}.lobby #extra #paints button[aria-pressed=true]{background:var(--c);border-color:var(--yellow)}
 .lobby #credit{margin:14px 0 0;font-size:12.500px;line-height:1.35;color:#a9bab0}
 
 /* father and son at the entrance: a still picture, while one of the two is chosen. Your own character stands in the live 3D square instead */

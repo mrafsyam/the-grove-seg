@@ -65,7 +65,7 @@ let lobby, others; const bikes = {}, world = buildWorld(scene, W, roads, opts), 
 
 // ---- which scooter ----
 let own = read(saved.look), mine = saved.who === 'me' && saved.kind === 'rt5' && !!own; // the player's own character, and whether they play as it: it rides the RT5 and walks like the father
-let chosen = SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
+let chosen = saved.kind === 'walk' ? 'kid' : SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
   paint = PAINTS[saved.paint] ? saved.paint : 0, bike;
 const build = k => bikes[k] ??= (m => { scene.add(m.root); m.root.visible = false; m.setSky(...shine); m.setLight(lamps); m.setPaint(paint); m.dress?.(mine ? own : null); return m; })(k === 'car' ? makeCar(world.carpark) : k === 'adult' || k === 'walk' ? makeWalker(k === 'walk' ? 'kid' : k) : makeScooter(k, paint, renderer));
 const body = () => kind !== 'walk' ? kind : who === 'adult' ? 'adult' : 'walk', small = () => body() === 'walk' || kind === 'kid'; // which model is moving, and whether it is child-sized
@@ -158,8 +158,8 @@ function toRoad() {
 }
 function ride() {
   if (kind === 'car') { stand(); leaveCar(); }
-  kind = chosen; who = PERSON[kind] ?? 'kid'; parked = null; if (kind !== 'walk') build(who === 'adult' ? who : 'walk'); mode = 'free'; paused = false; atGrove(); if (!(chosen === 'walk' ? hintWalk() : hint('ride', touch ? 'Hold Go. Slide your left thumb to steer.' : 'W to go, A and D to steer. Drag to look around.'))) toast('Welcome to The Grove', 3000); if (chosen === 'walk') { stand(); const [rx, rz] = right(s.h), p = newRide(s.x - rx * 1.1, s.z - rz * 1.1, s.h), me = s; s = p; stand(); s = me; leave('kid', p); }
-  useBike(); if (chosen === 'rt5' && saved.foot) hop(); if (!shared?.on) settleIn();
+  kind = chosen; who = PERSON[kind] ?? 'kid'; parked = null; build(who === 'adult' ? who : 'walk'); mode = 'free'; paused = false; atGrove(); if (!hint('ride', touch ? 'Hold Go. Slide your left thumb to steer.' : 'W to go, A and D to steer. Drag to look around.')) toast('Welcome to The Grove', 3000);
+  useBike(); if (!shared?.on) settleIn();
   sound.start(); resume(); rules.show();
 }
 function settleIn() { // everybody takes their place: the guard at the gate, the sweeper along your way, the others about the streets
@@ -177,16 +177,15 @@ function openMenu(title = 'Paused', lead) {
 
 // ---- moves and expressions ----
 let mood; const feel = id => { mood = mood === id ? undefined : id; moves.show(); }; // the expression you chose; none: it follows what you do
-const moves = (() => { // one list for whoever you are: in the lobby, and beside the game
-  const box = $('#moves'), knob = $('#movesbtn'), stage = $('#stage'), name = q => q.label ?? q.name; let drawn = {}, on = false;
+const moves = (() => { // the moves and expressions of whoever you are, beside the game
+  const box = $('#moves'), knob = $('#movesbtn'), name = q => q.label ?? q.name; let drawn = {}, on = false;
   const group = (title, list, attr, click) => { const f = document.createElement('fieldset'), l = document.createElement('legend'), d = document.createElement('div'); l.textContent = title; f.append(l, d); for (const q of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset[attr] = q.id; b.textContent = name(q); b.addEventListener('click', () => { click(q.id); b.blur(); }); d.append(b); } return f; };
   const fill = (where, kit, ride, key, play, face) => { if (drawn[key] === (kit && kit.MOVES) && drawn[key + 'r'] === ride) return; drawn[key] = kit && kit.MOVES; drawn[key + 'r'] = ride; where.replaceChildren(); if (!kit) return; const list = kit.MOVES.filter(m => onFoot(m) !== ride); if (list.length) where.append(group('Moves', list, 'move', play)); if (kit.FACES?.length) where.append(group('Expressions', kit.FACES, 'face', face)); };
   const mark = (where, m, f) => { for (const b of where.querySelectorAll('button')) { const v = String(b.dataset.move ? b.dataset.move === m : b.dataset.face === f); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); } };
   const turn = v => { if (kind !== 'car' && cam !== 2 && Math.abs(s.v) < 0.3) { view.yaw = v; view.pitch = 0; view.rest = 0; } }; // to see your own face
   return { get on() { return on; },
     open(v = !on) { if (v && !bike.kit) return; if (v === on) return; on = v; box.hidden = !on; document.body.classList.toggle('choosing', on); if (!on) camera.clearViewOffset(); knob.setAttribute('aria-expanded', on); turn(on ? 2.65 : 0); this.show(); },
-    show() { if (mode === 'menu') { fill(stage, lobby.kit, lobby.riding, 'lobby', id => { lobby.play(id); this.show(); }, id => { lobby.feel(id); this.show(); }); stage.hidden = !lobby.kit || pictured(); return mark(stage, lobby.act, lobby.mood); }
-      stage.hidden = true; if (knob.hidden !== !bike.kit) knob.hidden = !bike.kit; if (on && !bike.kit) this.open(false); if (!on) return; view.rest = Math.min(view.rest, 0); fill(box, bike.kit, kind !== 'walk', 'game', id => { if (s.move?.still || held || sights.on) return; if (s.move?.id === id && !s.move.auto) end(s); else begin(s, bike.kit, id); }, feel); mark(box, s.move?.id, mood); } };
+    show() { if (mode === 'menu') return; if (knob.hidden !== !bike.kit) knob.hidden = !bike.kit; if (on && !bike.kit) this.open(false); if (!on) return; view.rest = Math.min(view.rest, 0); fill(box, bike.kit, kind !== 'walk', 'game', id => { if (s.move?.still || held || sights.on) return; if (s.move?.id === id && !s.move.auto) end(s); else begin(s, bike.kit, id); }, feel); mark(box, s.move?.id, mood); } };
 })();
 
 // ---- playing together ----
@@ -234,7 +233,7 @@ const registry = online && accountsAt(SERVER); let account = saved.account?.key 
 const ME = () => mine ? 'me:' + write(own) : chosen === 'rt5' ? 'dad' : 'son', CALLED = { dad: 'Father', son: 'Son' }, changing = () => !!(account?.who && account.who !== ME());
 const setAccount = a => { account = a; save({ account: a ?? undefined }); showChanges(); };
 function wearKept() { // the character that goes with the username, also on a new device
-  const w = account?.who; if (!w || w === ME()) return; if (w.startsWith('me:')) { const look = read(w.slice(3)); if (!look) return; own = look; save({ look: w.slice(3) }); pick('rt5', true); showMine(); } else pick(w === 'dad' ? 'rt5' : saved.foot ? 'walk' : 'kid');
+  const w = account?.who; if (!w || w === ME()) return; if (w.startsWith('me:')) { const look = read(w.slice(3)); if (!look) return; own = look; save({ look: w.slice(3) }); pick('rt5', true); showMine(); } else pick(w === 'dad' ? 'rt5' : 'kid');
 }
 function showChanges() {
   const left = account?.left ?? 3, inLobby = mode === 'menu', spent = !!account?.who && !left, b = $('#change'), note = $('#changenote'); b.querySelector('small').textContent = online ? `(${left}x left)` : ''; b.disabled = !!online && spent;
@@ -300,11 +299,11 @@ for (const b of document.querySelectorAll('[data-do]')) { let done = 0; b.addEve
 $('#free').addEventListener('click', start);
 $('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', openLobby);
 function pictured() { const b = document.body.classList; return b.contains('pictured') && !b.contains('making'); } // the menu shows the front picture, not the 3D square
-const pick = (k, my = false) => { // `kid` and `walk` are both the son: on the scooter, or on foot beside it. my: the player's own character
-  mine = my && !!own; chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad', foot = k === 'walk' || !son && !!saved.foot; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now); for (const b of document.querySelectorAll('[data-foot]')) b.setAttribute('aria-pressed', (b.dataset.foot === '1') === foot);
+const pick = (k, my = false) => { // `kid` is the son, `rt5` the father; everybody begins on the scooter. my: the player's own character
+  mine = my && !!own; chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad'; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now);
   for (const m of [bikes.rt5, bikes.adult]) m?.dress(mine ? own : null); $('#angles [data-view=top]').textContent = mine ? 'Back' : 'Top';
   document.body.classList.toggle('kid', son); document.body.classList.toggle('pictured', !mine); showChanges(); lobby.show(k, paint, mine); moves.show();
-}, pickWho = (now, foot) => { save({ foot }); pick(now !== 'son' ? 'rt5' : foot ? 'walk' : 'kid', now === 'me'); };
+};
 const mineButton = $('[data-who=me]'), showMine = () => { // the third card: an invitation, or the character with its name
   mineButton.querySelector('b').textContent = own ? 'Your character' : 'Create your own'; mineButton.querySelector('small').textContent = own ? 'The one you made' : 'Male or female, hair, clothes'; mineButton.querySelector('svg').toggleAttribute('hidden', !!own); mineButton.querySelector('canvas').hidden = $('#edit').hidden = !own; $('#edit').setAttribute('aria-label', `Edit ${'your character'}`); if (own) lobby.portrait(mineButton.querySelector('canvas'), own);
 }, maker = makeMaker($, lobby, { saved: () => ({ look: own }), done(made) {
@@ -312,14 +311,11 @@ const mineButton = $('[data-who=me]'), showMine = () => { // the third card: an 
   else { if (own) lobby.dress(own); pick(kind, mine); (own ? $('#edit') : mineButton).focus({ preventScroll: true }); }
 } });
 $('#edit').addEventListener('click', () => maker.open());
-for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { const now = b.dataset.who; now === 'me' && !own ? maker.open() : pickWho(now, chosen === 'walk' || chosen === 'rt5' && !!saved.foot); });
-for (const b of document.querySelectorAll('[data-foot]')) b.addEventListener('click', () => pickWho(mine ? 'me' : chosen !== 'rt5' ? 'son' : 'dad', b.dataset.foot === '1'));
+for (const b of document.querySelectorAll('[data-who]')) b.addEventListener('click', () => { const now = b.dataset.who; now === 'me' && !own ? maker.open() : pick(now !== 'son' ? 'rt5' : 'kid', now === 'me'); });
 for (const v in VIEWS) { const b = document.createElement('button'); b.dataset.view = v; b.textContent = { orbit: 'Orbit', front: 'Front', side: 'Side', top: 'Top' }[v]; b.addEventListener('click', () => lobby.view(v)); $('#angles').append(b); }
 lobby.onView = v => { for (const b of $('#angles').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.view === v); }; $('#closer').addEventListener('click', () => lobby.zoom(0.76)); $('#further').addEventListener('click', () => lobby.zoom(1.3));
 const mute = $('#mute'), showMute = () => { mute.querySelector('span').textContent = `Sound: ${sound.on ? 'ON' : 'OFF'}`; mute.setAttribute('aria-checked', sound.on); }; mute.addEventListener('click', () => { sound.set(!sound.on); save({ sound: sound.on }); showMute(); }); showMute();
 let rated = 0, counted = 0; const badge = $('#badge span'); function overlay(ms) { counted++; if (ms - rated > 700) { if (rated) badge.textContent = `WebGL • ${Math.round(counted * 1000 / (ms - rated))} FPS`; rated = ms; counted = 0; } drawAxes($('#axes'), lobby.where); } // the frame rate is the real one
-PAINTS.forEach(([name, hex], i) => { const b = document.createElement('button'); b.style.setProperty('--c', hex); b.setAttribute('aria-label', name); b.title = name; b.addEventListener('click', () => { paint = i; lobby.paint(i); for (const b of Object.values(bikes)) b.setPaint(i); save({ paint: i }); showPaint(i); }); $('#paints').append(b); });
-const showPaint = i => [...$('#paints').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); showPaint(paint);
 
 // ---- map: drawn once, then turned under you ----
 const mapScale = 0.6, ox = -1650, oz = -1950, sheet = document.createElement('canvas'); sheet.width = 3100 * mapScale; sheet.height = 3400 * mapScale;
