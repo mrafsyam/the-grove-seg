@@ -81,7 +81,8 @@ npm run map:build && npm run map:review
 | `tools/rig.py` | Shared by the newer packing scripts: reads a model, gives it bones, and draws eyes and other parts of a face on its picture |
 | `src/youngrider.js` | The kid, on the scooter or on foot: the body, its bones, and how a pose finds them |
 | `src/kidmoves.js` | The kid's ten moves on the scooter and ten on foot, each a few points through time. Checked by `tests/kid.test.js` |
-| `src/kidface.js` | The kid's ten expressions: mouths, eyelids, brows and tears |
+| `src/kidface.js` | The kid's face: ten expressions that move its skin, eyeballs, teeth, tongue and tears. Checked by `tests/kid.test.js` |
+| `src/kid/` | The kid's head and its painted skin, made by `tools/sculpt-kid-head.py` from a CC0 face model that is not in the repository |
 | `src/moves.js` | Moves for everybody you can be: easing from one pose into the next, and which move starts by itself |
 | `src/input.js` | Thumb stick, looking around, gamepad feel |
 | `src/parked.js` | Getting off a scooter or out of a car, the scooter you leave behind, getting back on |
@@ -134,6 +135,8 @@ Not affiliated with Cyclone, SP Setia or any school or business.
 The grown-up's body is [A-Pose Male Character](https://mint.gg/free-3d-models/a-pose-male-character) by Mint, released as CC0 and cut into shirt, skin and trousers by `tools/pack-man-body.py`. His head, shoes and backpack are made for this game. Standing, walking, running, jumping and a dozen of the moves are recordings by Mesh2Motion that came with that model and with Anime Gamer Girl (both CC0), turned for his bones by `tools/pack-moves.mjs`. The neighbour is [Malay Woman in Baju Kurung](https://mint.gg/free-3d-models/malay-woman-in-baju-kurung) from the same library, also CC0.
 
 The other neighbours are from that library too, all CC0, given bones by `tools/pack-walkers.py` and `tools/pack-crowd.py`; the file names are listed at the top of those scripts. The newest four are Anime Woman Character, Teenage Girl Character, Woman in Maxi Dress and Girl in Dress; the eyes of the last two are drawn anew with `tools/rig.py`.
+
+The kid's face starts from a generic adult face model (realistic-human-face.glb, CC0), reshaped to a made-up child's by `tools/sculpt-kid-head.py`; the rest of his head, his hair and his expressions are made for this game.
 
 The basketball players are Kid Basketball Player and Basketball Player Character, the werewolf is Werewolf Creature, the ghost is Ghost Woman in White Dress and the delivery rider is Delivery Rider on Scooter, all CC0 from [the same library](https://mint.gg/free-3d-models).
 
