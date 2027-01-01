@@ -3,6 +3,7 @@
 // Metres, facing -z, feet at y = 0.056 (the height of the scooter's deck). The head comes from src/kid/, see kidface.js.
 import * as THREE from 'three';
 import { townMaterial } from './build.js';
+import { earColour, earGeometry } from './kidear.js';
 import { FACE_BONES, FACES, buildInside, corneaMaterial, faceJoints, headGeometry, makeFace } from './kidface.js';
 import { hairCards, hairEdge, hairMaterial, loadHair } from './kidhair.js';
 import { MOVES, REST, mixPose, onTheSpot, poseOf, pushing } from './kidmoves.js';
@@ -10,7 +11,7 @@ import { ball, blend, carve, clamp, column, ease, egg, limb, sculpt, settle, slo
 
 export const DECK = 0.056;
 const rgb = hex => new THREE.Color(hex).toArray(), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-const TONE = rgb('#cd9169'), ROSE = rgb('#cd866c'), HAIR = rgb('#33231a'), SHIRT = rgb('#cb2a2b'), PRINT = rgb('#efd2ae'), GREY = rgb('#c3c4c8'), KHAKI = rgb('#958c76'), STRAP = rgb('#aaa294'), YELLOW = rgb('#d8ae34'), ASH = rgb('#b4b3ad'), SOLE = rgb('#6d6757');
+const TONE = rgb('#c98d66'), ROSE = rgb('#cd866c'), HAIR = rgb('#33231a'), SHIRT = rgb('#cb2a2b'), PRINT = rgb('#efd2ae'), GREY = rgb('#c3c4c8'), KHAKI = rgb('#958c76'), STRAP = rgb('#aaa294'), YELLOW = rgb('#d8ae34'), ASH = rgb('#b4b3ad'), SOLE = rgb('#6d6757');
 export const BONES = ['body', 'head', 'armL', 'foreL', 'armR', 'foreR', 'thighL', 'shinL', 'thighR', 'shinR', 'footL', 'footR', 'handL', 'handR', 'otherL', 'otherR', ...FACE_BONES]; // other: the hand in its second shape, a fist or open, which takes the place of the first // L is x < 0
 const B = Object.fromEntries(BONES.map((n, i) => [n, i])), MATS = ['skin', 'cloth', 'hair', 'eye', 'lock', 'clear'];
 const HIP = [0.046, 0.4, 0.045], KNEE = [0.043, 0.25, 0.037], ANKLE = [0.038, 0.1, 0.045];
@@ -19,13 +20,8 @@ export const JOINTS = pose => { const a = ARMS[pose], f = p => [-p[0], p[1], p[2
 const PARENT = [-1, 0, 0, 2, 0, 4, 0, 6, 0, 8, 7, 9, 3, 5, 3, 5, ...FACE_BONES.map(() => 1)], DROP = 0.018;
 
 // ---- shapes ----
-const skull = egg(0, 0.8885, 0.0345, 0.0706, 0.0722, 0.0848); // as in tools/sculpt-kid-head.py, and a little over the skin
-const neckShape = blend(0.02, limb([0, 0.722, 0.045], [0, 0.845, 0.026], 0.0355, 0.03), egg(0, 0.7, 0.038, 0.066, 0.04, 0.046));
-const earShape = (() => { // seen from the side: the rim runs from the front over the top down to the lobe
-  const rim = [[0.0655, 0.8445, 0.0325], [0.0672, 0.8535, 0.0275], [0.0705, 0.8605, 0.0325], [0.0735, 0.8625, 0.0405], [0.0762, 0.8585, 0.0485], [0.0766, 0.849, 0.0515], [0.0728, 0.8385, 0.0485], [0.0675, 0.8300, 0.041]], fold = [[0.0712, 0.8565, 0.0395], [0.0728, 0.8515, 0.0445], [0.0722, 0.842, 0.0455], [0.0698, 0.8345, 0.0405]], run = (pts, r) => { const q = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))).getPoints(pts.length * 2).map(v => v.toArray()); return blend(0.0002, ...q.slice(1).map((p, i) => limb(q[i], p, r))); };
-  const plate = blend(0.008, egg(0.0680, 0.8480, 0.0400, 0.0050, 0.0165, 0.0115), ball(0.0650, 0.8290, 0.0350, 0.0056), egg(0.0708, 0.8515, 0.0435, 0.0036, 0.0095, 0.0085), limb([0.062, 0.846, 0.036], [0.066, 0.843, 0.037], 0.011)); return blend(0.0042, carve(plate, egg(0.0735, 0.8425, 0.0375, 0.0062, 0.0085, 0.0062), 0.003), run(rim, 0.0021), run(fold, 0.0016), ball(0.0682, 0.841, 0.0285, 0.0034));
-})();
-const earColour = (x, y, z) => mix(TONE, ROSE, 0.3 + 0.35 * Math.exp(-((y - 0.8255) ** 2 + (z - 0.0365) ** 2) / 6e-5) + 0.3 * ease(0.071, 0.077, x)).map(v => v * (1 - 0.5 * Math.exp(-(((x - 0.0675) / 0.0035) ** 2 + ((y - 0.8425) / 0.008) ** 2 + ((z - 0.0375) / 0.006) ** 2))));
+const skull = blend(0.012, egg(0, 0.89, 0.0325, 0.0670, 0.0700, 0.0750), egg(0, 0.893, 0.0045, 0.0620, 0.0640, 0.0535), egg(0, 0.848, 0.022, 0.0596, 0.0560, 0.0490)); // as in tools/sculpt-kid-head.py, and a little over the skin
+const neckShape = blend(0.02, limb([0, 0.722, 0.043], [0, 0.850, 0.034], 0.0345, 0.0325), egg(0, 0.7, 0.038, 0.066, 0.04, 0.046));
 
 const folds = (x, y, z) => { const low = ease(0.62, 0.45, y), a = Math.atan2(x, z - 0.035); return 0.0021 * low * Math.sin(a * 7 + y * 9 + 1.3 * Math.sin(y * 21)) + 0.0012 * Math.sin(y * 62 + x * 34 + 2.2 * Math.sin(x * 23 + z * 17)) * ease(0.42, 0.5, y) * ease(0.72, 0.66, y); };
 const shirtBody = column([[0.413, 0.1085, -0.0545, 0.1235], [0.45, 0.1045, -0.0515, 0.1185], [0.53, 0.0985, -0.048, 0.111], [0.61, 0.0945, -0.0405, 0.106], [0.67, 0.0905, -0.029, 0.1], [0.708, 0.078, -0.0135, 0.0925], [0.732, 0.0605, -0.004, 0.084], [0.75, 0.045, 0.004, 0.078], [0.762, 0.034, 0.012, 0.07]]);
@@ -105,14 +101,15 @@ class Figure { // gathers parts by material, each vertex tied to one or two bone
     g.setAttribute('position', new THREE.Float32BufferAttribute(all('p'), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(all('n'), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(all('c'), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(all('u'), 2)); g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(base), 1)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(all('b'), 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(all('w'), 4)); g.setIndex(idx); return g;
   }
 }
-const scalp = (x, y, z) => Math.max(skull(x, y, z) - 0.001 - 0.0036 * ease(0, 0.03, y - hairEdge(x, z)) - 0.0015 * ease(0.9, 0.945, y), (hairEdge(x, z) + 0.009 - y) * 0.7); // the dark layer under the locks
-function hair(fig, detail) { fig.put('hair', sculpt(scalp, [[-0.09, 0.8, -0.07], [0.09, 0.98, 0.135]], 0.0042 / Math.sqrt(Math.max(detail, 0.5))), HAIR.map(v => v * 0.9), [B.head]); for (const g of hairCards(skull, detail)) fig.put('lock', g, null, [B.head]); }
+const scalp = (x, y, z) => Math.max(skull(x, y, z) - 0.0008 - 0.0022 * ease(0, 0.03, y - hairEdge(x, z)), (hairEdge(x, z) + 0.009 - y) * 0.7); // the dark layer under the locks
+const nape = blend(0.012, skull, neckShape); // the lowest locks lie on the neck
+function hair(fig, detail) { fig.put('hair', sculpt(scalp, [[-0.09, 0.8, -0.07], [0.09, 0.98, 0.135]], 0.0042 / Math.sqrt(Math.max(detail, 0.5))), (x, y, z) => mix(HAIR.map(v => v * 1.35), TONE, 0.07 * ease(0.007, 0.002, Math.hypot(x - 0.003, y - 0.9385, z - 0.093))), [B.head]); for (const g of hairCards(nape, detail)) fig.put('lock', g, null, [B.head]); }
 
 const cache = {};
 export function kidGeometry(pose = 'ride', detail = 1) { // detail 1 for the lobby, less for the copy that is ridden
   const key = pose + detail; if (cache[key]) return cache[key]; const fig = new Figure(), h = 0.0047 / Math.sqrt(detail), A = ARMS[pose], shirt = shirtShape(A, detail >= 0.5), arm = armShape(A), hand = handShape(pose);
   const sided = (x, l, r) => x < 0 ? l : r, thigh = (x, y) => [B.body, sided(x, B.thighL, B.thighR), ease(0.43, 0.352, y) * ease(0, 0.02, Math.abs(x))], knee = (x, y) => y > 0.315 ? thigh(x, y) : [sided(x, B.thighL, B.thighR), sided(x, B.shinL, B.shinR), ease(0.315, 0.195, y)], v = A.wrist.map((q, i) => q - A.elbow[i]), len = Math.hypot(...v), u = (() => { const a = A.elbow.map((q, i) => q - A.shoulder[i]), l = Math.hypot(...a), d = a.map((q, i) => q / l + v[i] / len), m = Math.hypot(...d); return d.map(q => q / m); })(), /* across the crook of the elbow */ elbow = (x, y, z) => { const t = ((Math.abs(x) - A.elbow[0]) * v[0] + (y - A.elbow[1]) * v[1] + (z - A.elbow[2]) * v[2]) / len; const w = (pose === 'stand' ? t : ((Math.abs(x) - A.elbow[0]) * u[0] + (y - A.elbow[1]) * u[1] + (z - A.elbow[2]) * u[2])); return t > len * 0.55 ? [sided(x, B.foreL, B.foreR), sided(x, B.handL, B.handR), ease(len - 0.022, len + 0.006, t)] : [sided(x, B.armL, B.armR), sided(x, B.foreL, B.foreR), ease(-0.022, 0.022, w)]; };
-  fig.drop = DROP; fig.put('skin', sculpt(neckShape, [[-0.07, 0.7, -0.01], [0.07, 0.86, 0.09]], h * 0.8), (x, y, z) => mix(TONE, [0.22, 0.1, 0.06], 0.35 * ease(0.775, 0.8, y)), (x, y) => [B.body, B.head, ease(0.735, 0.785, y)]); const lobe = sculpt(earShape, [[0.05, 0.815, 0.018], [0.082, 0.87, 0.062]], h * (detail < 0.5 ? 0.3 : 0.2)).translate(0, -0.003, 0); for (const s of [false, true]) fig.put('skin', lobe, earColour, [B.head], s); buildInside(fig, n => B[n], detail >= 0.5); hair(fig, detail); fig.drop = 0; // the head sits a little lower than it was sculpted
+  fig.drop = DROP; fig.put('skin', sculpt(neckShape, [[-0.07, 0.7, -0.01], [0.07, 0.86, 0.09]], h * 0.8), (x, y, z) => mix(TONE, [0.22, 0.1, 0.06], 0.2 * ease(0.775, 0.8, y)), (x, y) => [B.body, B.head, ease(0.735, 0.785, y)]); const lobe = earGeometry(detail); for (const s of [false, true]) fig.put('skin', lobe, earColour(TONE, ROSE), [B.head], s); buildInside(fig, n => B[n], detail >= 0.5); hair(fig, detail); fig.drop = 0; // the head sits a little lower than it was sculpted
   fig.put('cloth', sculpt(shirt.shape, [[-0.2, 0.4, -0.07], [0.2, 0.765, 0.135]], h), SHIRT, (x, y, z) => [B.body, sided(x, B.armL, B.armR), shirt.share(x, y, z)]);
   collar(fig, detail < 0.5 ? 40 : 240, detail < 0.5 ? 5 : 10);
   fig.put('cloth', sculpt(shortsShape, [[-0.118, 0.216, -0.05], [0.118, 0.445, 0.125]], h * 0.85), shortsColour, knee); marks(fig, shirt.shape, detail < 0.5 ? 0.0016 : 0.0008);
@@ -130,7 +127,7 @@ export const loadKid = () => { faceSkin(); return Promise.all([loaded, loadHair(
 const shaded = ([, , , , , depth, group], on) => { if (['eye', 'clear'].includes(MATS[group?.materialIndex])) depth.depthWrite = depth.colorWrite = on; }; // eyes throw no shadow: on the lids and behind the cornea it only leaves dark patches
 // The figure with its bones. Turn `bones[name].rotation` to move it.
 export function makeKid(pose = 'ride', detail = 1) {
-  const S = THREE.MeshStandardMaterial, mats = [skinOf({ roughness: 0.6 }), townMaterial(S, { roughness: 0.9 }), townMaterial(THREE.MeshPhysicalMaterial, { roughness: 0.9, specularIntensity: 0.1 }), townMaterial(THREE.MeshPhysicalMaterial, { roughness: 0.2, specularIntensity: 0.35 }), hairMaterial('#8b6450'), corneaMaterial()], mesh = new THREE.SkinnedMesh(kidGeometry(pose, detail), mats), J = JOINTS(pose), bones = {};
+  const S = THREE.MeshStandardMaterial, mats = [skinOf({ roughness: 0.6 }), townMaterial(S, { roughness: 0.9 }), townMaterial(THREE.MeshPhysicalMaterial, { roughness: 0.9, specularIntensity: 0.1 }), townMaterial(THREE.MeshPhysicalMaterial, { roughness: 0.2, specularIntensity: 0.35 }), hairMaterial('#8f7061'), corneaMaterial()], mesh = new THREE.SkinnedMesh(kidGeometry(pose, detail), mats), J = JOINTS(pose), bones = {};
   const list = BONES.map((n, i) => { const b = new THREE.Bone(), p = PARENT[i]; b.name = n; b.position.set(...J[i].map((v, k) => v - (p < 0 ? 0 : J[p][k]))); bones[n] = b; if (p >= 0) bones[BONES[p]].add(b); return b; });
   mesh.add(list[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(list)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'person'; Object.assign(mesh, { onBeforeShadow: (...a) => shaded(a, false), onAfterShadow: (...a) => shaded(a, true) }); const root = new THREE.Group(); root.add(mesh); root.name = 'rider'; if (pose === 'stand') mesh.position.y = -DECK; const at = Object.fromEntries(BONES.map((n, i) => [n, new THREE.Vector3(...J[i])])), rig = { bones, J: at, hips: 'body', head: 'head', level: { o: mesh, y: -DECK }, ankle: s => new THREE.Vector3(s === 'R' ? ANKLE[0] : -ANKLE[0], ANKLE[1], ANKLE[2]), ground: ANKLE[1] - DECK, foot: 'foot', toe: -0.105, heel: 0.025, leg: 0.3 }; const head = new THREE.Mesh(headGeometry(), faceSkin()); head.receiveShadow = true; /* it throws no shadow: on a face this small that only leaves dark patches beside the nose */ head.frustumCulled = false; head.name = 'face'; head.position.set(-J[1][0], -J[1][1] - DROP, -J[1][2]); bones.head.add(head); const kid = { root, mesh, bones, mats, rig, pose, bike: [0, 0, 0, 0, 0], face: makeFace(head, bones, at) }; hands(kid, pose === 'stand' ? [1, 1] : [0, 0]); return kid;
 }

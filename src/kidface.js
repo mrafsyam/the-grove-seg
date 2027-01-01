@@ -9,19 +9,19 @@ export const FACES = [['neutral', 'Neutral'], ['joy', 'Joyful'], ['angry', 'Pout
 // gaze: where the eyes turn with it, left and up, in radians. cheek: up. wrinkle: the nose. inner, outer: the two ends of the brows, up or down. knit: brows together. open: the upper lid, 1 as usual and 0 shut. under: the lower lid, 0 as usual and 1 up to the upper one.
 const LOOK = {
   neutral: {}, blink: { open: 0 },
-  joy: { jaw: 0.0060, wide: 0.0080, up: 0.0068, lift: 0.0026, cheek: 0.0068, open: 0.84, under: 0.62, inner: 0.003, outer: 0.0026, gaze: [0, -0.05] },
-  angry: { wide: -0.0022, up: -0.0032, pout: 0.0042, press: 0.1, inner: -0.0056, outer: 0.0004, knit: 0.0034, open: 0.8, under: 0.1, cheek: 0.001, gaze: [0, -0.07] },
-  wow: { jaw: 0.0135, round: 0.0024, lift: 0.0022, drop: 0.0022, inner: 0.0058, outer: 0.006, open: 1.26, under: -0.1, gaze: [0, 0.03] },
-  sad: { wide: 0.0012, up: -0.0052, pout: 0.003, lift: 0.0006, inner: 0.005, outer: -0.0024, knit: 0.0026, open: 0.74, under: 0.16, cheek: 0.002, tears: 1, gaze: [0, -0.12] },
-  silly: { jaw: 0.0092, wide: 0.0066, up: 0.0046, lift: 0.0012, cheek: 0.0056, open: 0.84, under: 0.4, inner: 0.0032, outer: 0.0032, tongue: 1, gaze: [0.1, 0.03] },
-  firm: { wide: 0.0014, up: 0.0002, press: 0.5, inner: -0.005, outer: 0.0008, knit: 0.003, open: 0.8, under: 0.16, gaze: [0, -0.02] },
-  yuck: { jaw: 0.0038, wide: 0.0012, up: -0.0034, lift: 0.0042, drop: 0.0014, wrinkle: 1, cheek: 0.0044, inner: -0.0056, outer: -0.0006, knit: 0.0034, open: 0.62, under: 0.34, gaze: [0.08, -0.06] },
+  joy: { jaw: 0.0060, wide: 0.0080, up: 0.0068, lift: 0.0026, cheek: 0.0068, open: 0.98, under: 0.44, inner: 0.003, outer: 0.0026, gaze: [0, -0.05] },
+  angry: { wide: -0.0022, up: -0.0032, pout: 0.0042, press: 0.1, inner: -0.0056, outer: 0.0004, knit: 0.0034, open: 0.92, under: 0.06, cheek: 0.001, gaze: [0, -0.07] },
+  wow: { jaw: 0.0135, round: 0.0024, lift: 0.0022, drop: 0.0022, inner: 0.0058, outer: 0.006, open: 1.42, under: -0.12, gaze: [0, 0.03] },
+  sad: { wide: 0.0012, up: -0.0052, pout: 0.003, lift: 0.0006, inner: 0.005, outer: -0.0024, knit: 0.0026, open: 0.9, under: 0.08, cheek: 0.002, tears: 1, gaze: [0, -0.12] },
+  silly: { jaw: 0.0092, wide: 0.0066, up: 0.0046, lift: 0.0012, cheek: 0.0056, open: 1, under: 0.26, inner: 0.0032, outer: 0.0032, tongue: 1, gaze: [0.1, 0.03] },
+  firm: { wide: 0.0014, up: 0.0002, press: 0.5, inner: -0.005, outer: 0.0008, knit: 0.003, open: 0.92, under: 0.1, gaze: [0, -0.02] },
+  yuck: { jaw: 0.0038, wide: 0.0012, up: -0.0034, lift: 0.0042, drop: 0.0014, wrinkle: 1, cheek: 0.0044, inner: -0.0056, outer: -0.0006, knit: 0.0034, open: 0.78, under: 0.24, gaze: [0.08, -0.06] },
   sleepy: { jaw: 0.0142, round: 0.0026, lift: 0.0026, drop: 0.0024, open: 0, inner: 0.0016, outer: 0.0034, cheek: 0.0016, gaze: [0, -0.28] },
-  scared: { jaw: 0.0034, wide: 0.0022, up: -0.0024, lift: 0.0006, drop: 0.0012, inner: 0.0066, outer: -0.0006, knit: 0.0024, open: 1.1, under: 0.04, gaze: [-0.1, 0.05] },
+  scared: { jaw: 0.0034, wide: 0.0022, up: -0.0024, lift: 0.0006, drop: 0.0012, inner: 0.0066, outer: -0.0006, knit: 0.0024, open: 1.24, under: 0.02, gaze: [-0.1, 0.05] },
 };
 const SHAPES = Object.keys(LOOK).filter(n => n !== 'neutral'), [EX, EY, EZ, ER] = HEAD.eye, MW = HEAD.mouth, [EW, HI, LO] = HEAD.eyelid, LINE = 0.8024;
 export const EYE = { x: -EX, y: EY, z: EZ, r: ER }, FACE_BONES = ['eyeL', 'eyeR', 'jaw', 'tongue', 'tears'];
-const JAW = [0, 0.838, 0.03], TONGUE = [0, 0.7945, -0.028];
+const JAW = [0, 0.838, 0.03], TONGUE = [0, 0.7945, -0.0214];
 export const faceJoints = drop => [[-EYE.x, EY, EZ], [EYE.x, EY, EZ], JAW, TONGUE, [0, EY, EZ]].map(([x, y, z]) => [x, y - drop, z]);
 
 // ---- the skin ----
@@ -68,20 +68,20 @@ export const corneaMaterial = () => new THREE.MeshPhysicalMaterial({ color: 0x00
 const col = hex => new THREE.Color(hex).toArray(), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), TAU = Math.PI * 2;
 export function buildInside(fig, bone, fine = true) {
   const M = fine ? 80 : 32, L = fine ? 52 : 25;
-  const WHITE = col('#c2b6ad'), EDGE = col('#d9b3a4'), IRIS = col('#2a160d'), LIGHT = col('#5e3620'), BLACK = col('#050303'), iris = 0.515, pupil = 0.25;
+  const WHITE = col('#c2b6ad'), EDGE = col('#d9b3a4'), IRIS = col('#2e180d'), LIGHT = col('#6b3c22'), BLACK = col('#050303'), iris = 0.48, pupil = 0.205;
   for (const s of [false, true]) { const tie = [bone(s ? 'eyeL' : 'eyeR')]; // two shells: the white with a sunken iris, and the clear cornea that bulges in front of it
     const shell = (at, paint) => { const q = new THREE.SphereGeometry(ER, M, L, 0, TAU, 0, 1.75), p = q.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const A = i % (M + 1) / M * TAU, j = Math.floor(i / (M + 1)) / L, a = j < 0.68 ? j / 0.68 * 0.5 : 0.5 + (j - 0.68) / 0.32 * 1.25, R = ER * at(a); p.setXYZ(i, Math.sin(a) * Math.cos(A) * R, Math.sin(a) * Math.sin(A) * R, -Math.cos(a) * R); C.push(...paint(a, A, Math.sin(a) * Math.sin(A) * R)); } // denser rings near the iris
       const I = q.index.array; for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); q.computeVertexNormals(); const N = q.attributes.normal; for (let j = 0; j <= L; j++) for (const [k, l] of [[0, M], [M, 0]]) if (k < l) { const a = j * (M + 1), v = [0, 1, 2].map(c => N.getComponent(a, c) + N.getComponent(a + M, c)), m = Math.hypot(...v) || 1; for (const e of [a, a + M]) N.setXYZ(e, v[0] / m, v[1] / m, v[2] / m); } if (N.getZ((M + 1) * (L >> 1)) > 0) for (let i = 0; i < N.array.length; i++) N.array[i] *= -1; for (let i = 0; i <= M; i++) N.setXYZ(i, 0, 0, -1); return q.translate(EYE.x, EY, EZ); };
     fig.put('eye', shell(a => 1 - 0.075 * ease(iris + 0.01, iris - 0.07, a), (a, A, y) => { const t = clamp((a - pupil) / (iris - pupil)), ray = 0.5 + 0.5 * Math.sin(A * 23 + 3 * Math.sin(A * 7)) * Math.sin(A * 41 + 1), below = 0.5 - 0.5 * Math.sin(A); let c = mix(IRIS, LIGHT, ease(0, 0.5, t) * ease(1, 0.55, t) * (0.25 + 0.75 * below) * (0.55 + 0.45 * ray)); c = mix(c, BLACK, Math.max(ease(pupil + 0.02, pupil - 0.02, a), 0.85 * ease(iris - 0.1, iris, a))); c = mix(c, mix(WHITE, EDGE, 0.75 * ease(0.62, 1.0, a)), ease(iris - 0.02, iris + 0.045, a));
       const shade = (1 - 0.68 * ease(-0.001, HI - 0.0004, y) - 0.15 * ease(-0.003, -0.0055, y)) * (1 - 0.45 * ease(0.55, 0.95, a)); return c.map(v => v * shade); }), null, tie, s); // the lids and lashes throw a shadow on it
     fig.put('clear', shell(a => 1.006 + 0.022 * ease(iris * 1.15, iris * 0.45, a), () => [1, 1, 1]), null, tie, s);
-    fig.put('eye', new THREE.SphereGeometry(0.00085, 10, 8).scale(1, 1.15, 0.25).translate(EYE.x + (s ? 0.0021 : -0.0021), EY + 0.0026, EZ - ER * 1.0), [1.3, 1.3, 1.3], tie, s); // the sky, mirrored in the eye, also where there is no sky to mirror
+    fig.put('eye', new THREE.SphereGeometry(0.00105, 12, 9).scale(1, 1.15, 0.25).translate(EYE.x + (s ? 0.0021 : -0.0021), EY + 0.0026, EZ - ER * 1.0), [1.3, 1.3, 1.3], tie, s); // the sky, mirrored in the eye, also where there is no sky to mirror
   }
-  const TEETH = col('#efe8da'), GUM = col('#b5605c'), arch = a => [Math.sin(a) * 0.0174, -0.0238 - Math.cos(a) * 0.0195 + 0.001]; // the two rows
+  const TEETH = col('#efe8da'), GUM = col('#b5605c'), arch = a => [Math.sin(a) * 0.0174, -0.0172 - Math.cos(a) * 0.0195 + 0.001]; // the two rows
   for (const top of [true, false]) { const P = [], C = [], I = [], nu = fine ? 72 : 60, nv = fine ? 7 : 4, Y = top ? 0.801 : 0.8003, h = top ? 0.0072 : -0.0046;
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = (i / nu * 2 - 1) * 1.35, w = i / nu * (top ? 10 : 12), q = (w % 1 + 1) % 1 - 0.5, v = j / nv, round = Math.sqrt(Math.max(0, 1 - (2 * q) ** 2)), [x, z] = arch(a), out = 0.0009 * round * ease(0, 0.25, v) * ease(1.3, 0.5, v) + (top ? 0.0007 : 0); P.push(x + Math.sin(a) * out, Y + h * (v - 0.10 * (1 - round) * -1 * (1 - v)) + (top ? 0.0007 : -0.0005) * (1 - round) * (1 - v), z - Math.cos(a) * out); const c = mix(mix(TEETH, col('#7a4238'), 0.55 * ease(0.43, 0.5, Math.abs(q))), GUM, ease(0.72, 0.9, v + 0.12 * (1 - round))); C.push(...c.map(k => k * (1 - 0.5 * ease(0.5, 1.2, Math.abs(a))))); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; top ? I.push(a, c, b, b, c, d) : I.push(a, b, c, b, d, c); } const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); t.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); t.setIndex(I); t.computeVertexNormals(); fig.put('eye', t, null, [bone(top ? 'head' : 'jaw')]); }
-  const T = new THREE.SphereGeometry(1, 28, 20), Q = T.attributes.position, K = [], A = col('#c9696a'), D = col('#8d3a3c'); for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), y = Q.getY(i), z = Q.getZ(i), groove = 0.0013 * g(x, 0.22) * (y > 0 ? 1 : 0) * ease(1, 0.6, -z); Q.setXYZ(i, x * 0.0112 * (1 - 0.1 * z * z), 0.7965 + y * 0.0030 - groove, -0.0268 + z * 0.0145); K.push(...mix(A, D, 0.55 * ease(-0.2, 0.8, z) + groove * 260)); } T.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); T.computeVertexNormals(); fig.put('eye', T, null, [bone('tongue')]);
+  const T = new THREE.SphereGeometry(1, 28, 20), Q = T.attributes.position, K = [], A = col('#c9696a'), D = col('#8d3a3c'); for (let i = 0; i < Q.count; i++) { const x = Q.getX(i), y = Q.getY(i), z = Q.getZ(i), groove = 0.0013 * g(x, 0.22) * (y > 0 ? 1 : 0) * ease(1, 0.6, -z); Q.setXYZ(i, x * 0.0112 * (1 - 0.1 * z * z), 0.7965 + y * 0.0030 - groove, -0.0202 + z * 0.0145); K.push(...mix(A, D, 0.55 * ease(-0.2, 0.8, z) + groove * 260)); } T.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); T.computeVertexNormals(); fig.put('eye', T, null, [bone('tongue')]);
   const sad = moved(LOOK.sad), on = (x, y) => { let best = 9, z = 0; for (let i = 0; i < HEAD.own * 3; i += 3) { const d = Math.hypot(sad[i] - x, sad[i + 1] - y); if (sad[i + 2] < 0 && d < best) { best = d; z = sad[i + 2]; } } return z; };
   for (const [x, y, r] of [[0.0325, 0.8445, 0.0011], [0.0352, 0.8335, 0.0014], [0.0345, 0.8235, 0.0017]]) for (const s of [-1, 1]) { const z = on(x, y); fig.put('eye', new THREE.SphereGeometry(r, 12, 9).scale(0.8, 1.5, 0.45).translate(s * x, y, z), [0.52, 0.36, 0.28], [bone('tears')]); }
 }
