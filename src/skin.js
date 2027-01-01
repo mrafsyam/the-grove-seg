@@ -71,7 +71,7 @@ const DIRECT = `
 const END = `
   { vec3 dim = pow(vec3(clamp(mix(1.0, vShade, 0.35 + 0.35 * max(skinned, eyed)), 0.05, 1.0)), mix(vec3(1.0), vec3(0.75, 1.1, 1.2), skinned)); reflectedLight.indirectDiffuse *= dim; reflectedLight.indirectSpecular *= vShade; reflectedLight.directDiffuse *= mix(vec3(1.0), dim, 0.2);
     if (haired > 0.0) reflectedLight.indirectSpecular += haired * sheen * irradiance * 0.1 * pow(max(1.0 - abs(dot(along, geometryViewDir)), 0.0), 2.0);
-    if (eyed > 0.0) { reflectedLight.directSpecular *= mix(1.0, lid * lid, eyed); reflectedLight.indirectSpecular *= mix(1.0, 0.45 * lid, eyed); vec3 back = reflect(-geometryViewDir, geometryNormal); float glint = smoothstep(0.955, 0.985, dot(back, normalize(vec3(-0.42, 0.62, 0.72)))) + 0.25 * smoothstep(0.93, 0.98, dot(back, normalize(vec3(0.55, -0.35, 0.75)))); reflectedLight.indirectSpecular += eyed * window * glint * irradiance * 0.5; } } // the sky in the eyes, also where nothing else is mirrored
+    if (eyed > 0.0) { reflectedLight.directSpecular *= mix(1.0, lid * lid, eyed); reflectedLight.indirectSpecular *= mix(1.0, 0.45 * lid, eyed); vec3 back = reflect(-geometryViewDir, geometryNormal); float glint = smoothstep(0.955, 0.985, dot(back, normalize(vec3(-0.42, 0.62, 0.72)))); reflectedLight.indirectSpecular += eyed * window * glint * irradiance * 0.5; } } // the sky in the eyes, also where nothing else is mirrored
 `;
 // eye: where the eyes are and how large, { value: Vector4 }; gaze: where they look, { value: Vector2 }
 export function alive(m, { eye, gaze }, full) {
