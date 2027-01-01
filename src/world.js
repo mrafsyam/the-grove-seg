@@ -185,9 +185,9 @@ export function buildWorld(scene, W, roadIndex, opts) {
   // For the finishing passes. air: how strongly the sun and the lamps light up the haze; grade: the colours of the film
   const AIR = { day: { sun: 0.28, lamps: 0 }, dusk: { sun: 0.36, lamps: 0.4 }, night: { sun: 0.35, lamps: 0.8 } };
   const GRADE = {
-    day: { shadow: [0.95, 1.0, 1.04], light: [1.035, 1.0, 0.955], sat: 1.07, contrast: 1.07, rim: 0.16 },
-    dusk: { shadow: [0.95, 0.95, 1.1], light: [1.08, 0.985, 0.89], sat: 1.12, contrast: 1.08, rim: 0.24 },
-    night: { shadow: [0.86, 0.98, 1.16], light: [1.06, 1.0, 0.9], sat: 0.92, contrast: 1.05, rim: 0.3 } };
+    day: { shadow: [0.95, 1.0, 1.04], light: [1.01, 1.0, 0.99], sat: 1.18, contrast: 0.88, rim: 0.16, exposure: 0.95 },
+    dusk: { shadow: [0.95, 0.95, 1.1], light: [1.08, 0.985, 0.89], sat: 1.14, contrast: 0.87, rim: 0.24, exposure: 1 },
+    night: { shadow: [0.86, 0.98, 1.16], light: [1.06, 1.0, 0.9], sat: 0.92, contrast: 0.84, rim: 0.3, exposure: 1.25 } };
   const heads = W.lamps.map(([x, z, h]) => { const [rx, rz] = right(h); return [x + rx * 2.1, 7.2, z + rz * 2.1]; }), air = { sun, dir: new THREE.Vector3(), color: new THREE.Color(), lamps: Array.from({ length: 6 }, () => new THREE.Vector3(0, -999, 0)), glow: 0, grade: GRADE.day };
   const dir = new THREE.Vector3(); let snap = 0, env = null, painted = '', mirrored = 9;
   const blend = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 'string' ? new THREE.Color(a).lerp(new THREE.Color(b), k) : Array.isArray(a) ? a.map((v, i) => blend(v, b[i], k)) : Object.fromEntries(Object.keys(a).map(n => [n, blend(a[n], b[n], k)]));

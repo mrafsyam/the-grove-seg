@@ -92,8 +92,8 @@ export function makeFx(renderer, { samples = 4, taps = 12, mirrorScale = 0.5, ai
       if (uFilm.w > 0.5) { // colour grade: tint darks and lights apart, then saturation, contrast and slightly darker corners
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c *= mix(uShadowTint, uLightTint, smoothstep(0.02, 0.55, l)); l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(mix(vec3(l), c, uFilm.x), 0.0); c *= pow(max(l, 1e-4) / 0.18, uFilm.y - 1.0); vec2 q = vUv - 0.5; c *= 1.0 - uFilm.z * smoothstep(0.1, 0.55, dot(q, q)); }
       float low = min(c.r, min(c.g, c.b)); c -= uStudio * (low < 0.08 ? low - 6.25 * low * low : 0.04);
-      float peak = max(c.r, max(c.g, c.b)); if (peak > 0.76) { float d = 0.24, now = 1.0 - d * d / (peak + d - 0.76); c *= now / peak; c = mix(vec3(now), c, 1.0 / (0.15 * (peak - now) + 1.0)); } // brighter than the screen can show: roll off softly
       gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment> // ACES Filmic, set in main.js; exposure comes with the grade
       #include <colorspace_fragment>
       gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // hides bands in smooth skies
     }`);
@@ -117,7 +117,7 @@ export function makeFx(renderer, { samples = 4, taps = 12, mirrorScale = 0.5, ai
       world.uWorld.value.copy(camera.matrixWorld); const shadow = air?.sun.shadow, map = shadow?.map?.depthTexture; u.uHazeOn.value = air && fx.haze ? 1 : 0;
       if (air && fx.haze) { const b = beams.uniforms; b.uShadow.value = map ?? depth; b.uOn.value = map ? 1 : 0; b.uToShadow.value.copy(shadow.matrix); b.uSun.value.copy(air.dir); b.uLamps.value = air.lamps; b.uGlow.value = air.glow; u.uSunAir.value.copy(air.color); }
       now.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); here.setFromMatrixPosition(camera.matrixWorld); const moved = here.distanceTo(old); u.uStreak.value = fx.streak && rider && dt > 0 && !fresh && moved < 8 ? Math.min(1.4, 0.013 / dt) : 0; if (rider) u.uRider.value.set(rider.x, rider.y, rider.z, rider.size);
-      u.uFilm.value.w = air ? 1 : 0; if (air) { const G = air.grade; u.uShadowTint.value.set(...G.shadow); u.uLightTint.value.set(...G.light); u.uFilm.value.set(G.sat, G.contrast, G.rim, 1); }
+      u.uFilm.value.w = air ? 1 : 0; if (air) { const G = air.grade; u.uShadowTint.value.set(...G.shadow); u.uLightTint.value.set(...G.light); u.uFilm.value.set(G.sat, G.contrast, G.rim, 1); renderer.toneMappingExposure = G.exposure; }
       const smooth = (from, by, to) => { blur.uniforms.uAo.value = from.texture; blur.uniforms.uTexel.value = by.value; draw(blur, to); };
       if (fx.ao) { draw(occlude, rough); smooth(rough, texel, soft); } if (air && fx.haze) { draw(beams, haze); smooth(haze, hazeTexel, clear); } draw(finish, null);
       if (rider) { u.uBefore.value.copy(now); old.copy(here); fresh = false; } else fresh = true;

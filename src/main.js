@@ -54,7 +54,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' }); } catch (e) { $('#fail').hidden = false; throw e; }
 const opts = touch ? { far: 380, shadows: true, shadowMap: 2048, shade: 38, trees: 18, crowns: 36, scatter: 0.45 } : { far: 620, shadows: true, shadowMap: 3072, shade: 55, trees: 28 };
 let ratio = Math.min(devicePixelRatio, touch ? 1.6 : 2);
-renderer.shadowMap.enabled = opts.shadows; softShadows(renderer, touch); renderer.toneMapping = THREE.NoToneMapping;
+renderer.shadowMap.enabled = opts.shadows; softShadows(renderer, touch); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; // both used once, by the last pass in fx.js
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1700), fx = makeFx(renderer, touch ? { samples: 2, taps: 8, mirrorScale: 0.35, airSteps: 8, airScale: 0.34, streak: 5 } : {}), roads = new RoadIndex(W.roads);
 camera.layers.enable(FLAT); let shine = []; Object.assign(opts, { renderer, onSky: (...a) => { shine = a; for (const b of Object.values(bikes)) b.setSky(...a); for (const m of others?.all ?? []) m.setSky(...a); lobby?.setSky(...a); } });
 let lobby, others; const bikes = {}, world = buildWorld(scene, W, roads, opts), sound = new Sound(saved.sound ?? true);
