@@ -78,8 +78,13 @@ export function makeFx(renderer, { samples = 4, taps = 12, mirrorScale = 0.5, ai
     vec3 placeAt(vec2 uv) { return (uWorld * vec4(pointAt(uv), 1.0)).xyz; }
     bool onRider(vec3 p) { vec3 v = p - uRider.xyz; return v.y > 0.05 && v.y < uRider.w * 1.9 && dot(v.xz, v.xz) < uRider.w * uRider.w * 1.7; }
     float backAt(float eye) { return eye > uNearFar.y * 0.9 ? 0.0 : smoothstep(uBack.x, uBack.y, eye); } // the sky is left alone
+    vec3 seenAs(vec2 at) { vec3 v = textureLod(uImage, at, 0.0).rgb; return v / (1.0 + max(v.r, max(v.g, v.b))); } // weighed as the eye will see it, so that bright specks do not win
+    vec3 smoothed() { // for the menu, where things stand still: along a hard edge, the two halves of it are mixed; anything else is left as sharp as it is
+      vec2 px = 1.0 / vec2(textureSize(uImage, 0)); const vec3 W = vec3(0.299, 0.587, 0.114); vec3 m = seenAs(vUv); float a = dot(seenAs(vUv + px * vec2(-1, -1)), W), b = dot(seenAs(vUv + px * vec2(1, -1)), W), e = dot(seenAs(vUv + px * vec2(-1, 1)), W), f = dot(seenAs(vUv + px), W), g = dot(m, W), low = min(g, min(min(a, b), min(e, f))), top = max(g, max(max(a, b), max(e, f)));
+      if (top - low > max(0.05, top * 0.22)) { vec2 d = vec2(e + f - a - b, a + e - b - f); d = clamp(d / (min(abs(d.x), abs(d.y)) + max((a + b + e + f) * 0.03, 0.008)), -4.0, 4.0) * px; vec3 n = 0.5 * (seenAs(vUv - d / 6.0) + seenAs(vUv + d / 6.0)), w = n * 0.5 + 0.25 * (seenAs(vUv - d * 0.5) + seenAs(vUv + d * 0.5)); float l = dot(w, W); m = l < low || l > top ? n : w; }
+      return m / max(1.0 - max(m.r, max(m.g, m.b)), 1e-3); }
     void main() {
-      vec3 c = textureLod(uImage, vUv, 0.0).rgb; float back = uBack.y > 0.0 ? backAt(eyeAt(vUv)) : 0.0;
+      vec3 c = uBack.z > 0.0 ? smoothed() : textureLod(uImage, vUv, 0.0).rgb; float back = uBack.y > 0.0 ? backAt(eyeAt(vUv)) : 0.0;
       if (uBack.z * back > 0.0) { // a little out of focus, without smearing anyone in front over the trees
         float n = 1.0; vec2 wide = vec2(uLens.x / uLens.y, 1.0) * uBack.z * back;
         for (int i = 0; i < 10; i++) { float a = float(i) * 2.3999632; vec2 at = vUv + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 10.0) * wide; if (eyeAt(at) < uBack.x) continue; c += min(textureLod(uImage, at, 0.0).rgb, 4.0); n += 1.0; } c /= n; }

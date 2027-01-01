@@ -4,6 +4,7 @@ import { townMaterial } from './build.js';
 import { FLAT, sunSize } from './fx.js';
 import { leafGlow } from './glow.js';
 import { crown } from './hills.js';
+import { NOISE } from './noise.js';
 import { SKY, skyShade, skyUniforms } from './sky.js';
 import { makeStreetTrees } from './streettree.js';
 
@@ -17,6 +18,24 @@ const paving = high => (g, w, h) => { const rnd = dice(77), n = 4, q = w / n; g.
   g.strokeStyle = high ? '#000' : '#4c4842'; g.lineWidth = high ? 9 : 6; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * q, 0); g.lineTo(i * q, h); g.moveTo(0, i * q); g.lineTo(w, i * q); g.stroke(); } };
 const bricks = high => (g, w, h) => { const rnd = dice(31), rows = 8, long = w / 4, tall = h / rows; g.fillStyle = high ? '#000' : '#a3968a'; g.fillRect(0, 0, w, h);
   for (let y = 0; y < rows; y++) for (let x = -1; x < 5; x++) { g.fillStyle = high ? '#fff' : ['#8a4736', '#7c3d2f', '#96523e', '#6f382d', '#8f4c3c'][Math.floor(rnd() * 5)]; g.fillRect((x + (y % 2) / 2) * long + 3, y * tall + 3, long - 6, tall - 6); } if (!high) speckle(g, w, h, 14000, ['#4e2a22', '#b77b66', '#3f241e'], 3, rnd); };
+// The pictures repeat every few metres, so each slab and each brick also gets a tone, a shine and a slight lean of its own, worked out from where it lies,
+// with slow stains across many of them and dirt that gathers along the joints. sAt: which one; sIn: metres to its nearest edge.
+const LAID = {
+  slabs: { find: 'vec2 q = vMapUv * 4.0, f = fract(q); sAt = floor(q); sIn = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * 1.4;', change: `
+    float one = nHash(sAt + 3.0), two = nHash(sAt.yx + 71.0), big = nFbm(vPlace.xz * 0.11 + 4.0), mid = nFbm(vPlace.xz * 0.75 + 20.0), edge = 1.0 - smoothstep(0.0, 0.05 + 0.2 * mid, sIn);
+    c *= 0.8 + 0.38 * one; c *= mix(vec3(1.05, 1.0, 0.92), vec3(0.93, 0.99, 1.07), two); c *= 0.64 + 0.7 * big; c *= 0.86 + 0.28 * mid;
+    c *= 1.0 - 0.34 * edge; c = mix(c, c * vec3(0.7, 0.72, 0.66), 0.7 * smoothstep(0.56, 0.72, big * 0.5 + mid * 0.5)); // weathered patches
+    sRough = 0.9 - 0.2 * smoothstep(0.4, 0.75, mid) * (1.0 - edge) - 0.14 * step(0.7, two) + 0.12 * edge; sLean = (vec2(one, two) - 0.5) * 0.045;` },
+  bricks: { find: 'vec2 q = vMapUv * vec2(4.0, 8.0); q.x -= 0.5 * mod(floor(-q.y), 2.0); vec2 f = fract(q); sAt = floor(q); sIn = min(min(f.x, 1.0 - f.x) * 0.25, min(f.y, 1.0 - f.y) * 0.125);', change: `
+    vec2 on = vec2(vPlace.x + vPlace.z, vPlace.y); float one = nHash(sAt + 11.0), two = nHash(sAt.yx + 37.0), big = nFbm(on * vec2(0.5, 1.1) + 8.0), mid = nFbm(on * 4.0 + 2.0);
+    c *= 0.72 + 0.5 * one; c = mix(c, c * vec3(0.82, 0.86, 1.0), 0.6 * step(0.78, two)); c *= 0.74 + 0.5 * big; c *= 0.88 + 0.24 * mid;
+    c *= 1.0 - 0.38 * smoothstep(0.16, 0.0, vPlace.y + 0.1 * (mid - 0.5)); // earth splashed up by rain
+    sRough = 0.95 - 0.22 * step(0.6, two) * mid; sLean = (vec2(one, two) - 0.5) * 0.05;` } };
+const laid = (params, kind) => { const m = new THREE.MeshStandardMaterial(params), put = (s, at, text) => { if (!s.fragmentShader.includes(at)) throw Error(`shader has no ${at}`); s.fragmentShader = s.fragmentShader.replace(at, `${at}\n${text}`); };
+  m.onBeforeCompile = s => { skyShade(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPlace;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    put(s, '#include <common>', `varying vec3 vPlace; vec2 sAt, sLean; float sIn, sRough;\n${NOISE}`); put(s, '#include <map_fragment>', `{ vec3 c = diffuseColor.rgb; ${LAID[kind].find} ${LAID[kind].change} diffuseColor.rgb = c; }`);
+    put(s, '#include <roughnessmap_fragment>', 'roughnessFactor = clamp(sRough, 0.4, 1.0);'); put(s, '#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(sLean.x, 0.0, sLean.y, 0.0)).xyz);'); };
+  m.customProgramCacheKey = () => 'plaza-' + kind; return m; };
 const lit = params => { const m = new THREE.MeshStandardMaterial(params); m.onBeforeCompile = skyShade; m.customProgramCacheKey = () => 'plaza'; return m; };
 // A box whose picture keeps its size: `size` metres of wall to one picture
 function wall(w, h, d, size) { const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const side = Math.abs(n.getX(i)) > 0.5, top = Math.abs(n.getY(i)) > 0.5; uv.setXY(i, (side ? p.getZ(i) : p.getX(i)) / size, (top ? p.getZ(i) : p.getY(i) + h / 2) / size); } return g; }
@@ -33,8 +52,8 @@ const GROWN = [{ seed: 23, tall: 5.6, wide: 2.1, low: 0, foot: 1.75, round: true
 export function makePlaza(scene, few) {
   const rnd = dice(9), at = new THREE.Object3D(), tone = new THREE.Color(), solid = o => { o.castShadow = o.receiveShadow = true; scene.add(o); return o; };
   const slabs = few ? 1024 : 2048, tile = picture(slabs, slabs, paving(false)), joint = picture(slabs / 2, slabs / 2, paving(true), false); for (const t of [tile, joint]) { t.repeat.set(16, 16); t.rotation = 0.44; }
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), lit({ map: tile, bumpMap: joint, bumpScale: 1.2, roughness: 0.88 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const brick = lit({ map: picture(1024, 1024, bricks(false)), bumpMap: picture(512, 512, bricks(true), false), bumpScale: 1.5, roughness: 0.92 }), cap = lit({ color: '#8b5a49', roughness: 0.85 }), soil = lit({ color: '#33271d', roughness: 1 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), laid({ map: tile, bumpMap: joint, bumpScale: 1.2 }, 'slabs')); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const brick = laid({ map: picture(1024, 1024, bricks(false)), bumpMap: picture(512, 512, bricks(true), false), bumpScale: 1.5 }, 'bricks'), cap = lit({ color: '#8b5a49', roughness: 0.85 }), soil = lit({ color: '#33271d', roughness: 1 });
   const leaf = townMaterial(THREE.MeshStandardMaterial, { roughness: 0.75, side: THREE.DoubleSide }), base = leaf.onBeforeCompile; leaf.onBeforeCompile = s => { base(s); leafGlow(s, 0.8); }; leaf.customProgramCacheKey = () => 'plaza-leaf';
   const shrubs = [], tufts = [], blooms = [], H = 0.4, greens = ['#3f6b2c', '#4c7a33', '#355e28', '#587f35'], golds = ['#f2b823', '#f6cf4a', '#e89c1c'];
   for (const [x, z, w, d, kind] of BEDS) {

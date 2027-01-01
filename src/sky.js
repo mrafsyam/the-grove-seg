@@ -15,15 +15,29 @@ export const SKY = /* glsl */`
     return mix(uLow, min(uSkyKnee * c / (1.004 - c), 60.0) * uSkyPower, smoothstep(0.0, 0.05, y)); // haze on the horizon, the colour of the fog
   }`;
 // Light in the shade: the photograph's own light from every side, for materials that do not mirror it already.
-export const shade = { uShade: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) } };
+export const shade = { uShade: { value: Array.from({ length: 9 }, () => new THREE.Vector3()) }, uRim: { value: new THREE.Color(0) } };
+// For a person seen up close: the sky is mirrored in skin, hair and eyes, and a cool rim light from behind, on nobody else, parts dark hair from the trees.
+// Their light in the shade stays the one everything around them has.
+export function portrait(root, map, strength) {
+  root?.traverse(o => { for (const m of [o.material ?? []].flat()) if (m.isMeshStandardMaterial && (m.envMap !== map || m.envMapIntensity !== strength || !('PORTRAIT' in m.defines))) { if (!('PORTRAIT' in m.defines) || !m.envMap !== !map) { m.defines.PORTRAIT = ''; m.needsUpdate = true; } m.envMap = map ?? null; m.envMapIntensity = strength ?? 1; } });
+}
 export function skyShade(s) {
   Object.assign(s.uniforms, shade); const swap = (at, text) => { if (!s.fragmentShader.includes(at)) throw Error(`shader has no ${at}`); s.fragmentShader = s.fragmentShader.replace(at, text); };
   swap('#include <common>', `#include <common>
-  uniform vec3 uShade[9];
+  uniform vec3 uShade[9]; uniform vec3 uRim;
   vec3 shadeAt(vec3 n) { return max(uShade[0] * 0.886227 + (uShade[1] * n.y + uShade[2] * n.z + uShade[3] * n.x) * 1.023328 + (uShade[4] * n.x * n.y + uShade[5] * n.y * n.z + uShade[7] * n.x * n.z) * 0.858086 + uShade[6] * (0.743125 * n.z * n.z - 0.247708) + uShade[8] * 0.429043 * (n.x * n.x - n.y * n.y), 0.0); }`);
   swap('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
-  #ifndef USE_ENVMAP
+  #if !defined(USE_ENVMAP) || defined(PORTRAIT)
     irradiance += shadeAt(inverseTransformDirection(geometryNormal, viewMatrix));
+  #endif
+  #ifdef PORTRAIT
+    vec3 shaded = irradiance; { float behind = max(dot(geometryNormal, vec3(-0.56, 0.42, -0.71)), 0.0), edge = 1.0 - max(dot(geometryNormal, geometryViewDir), 0.0); edge *= 1.0 - 0.8 * smoothstep(0.25, 0.9, length(fwidth(geometryNormal))); // not on strands finer than a pixel, which would sparkle
+    float pale = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)); // a thin edge; what is dark, such as hair, gets most of it, and bright cloth keeps its colour
+    reflectedLight.directDiffuse += uRim * behind * smoothstep(0.35, 0.85, edge) * (diffuseColor.rgb * 0.24 + 0.05 * edge * (1.0 - smoothstep(0.1, 0.5, pale))); }
+  #endif`);
+  if (s.fragmentShader.includes('#include <lights_fragment_maps>')) swap('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+  #ifdef PORTRAIT
+    irradiance = shaded;
   #endif`);
 }
 export const shineOf = (name, strength) => { const [r, g, b] = SKIES[name].ground; return Math.min(1.6, strength / ((r * 0.2126 + g * 0.7152 + b * 0.0722) * Math.PI * POWER[name])); }; // makes mirrored light as bright as the shade
