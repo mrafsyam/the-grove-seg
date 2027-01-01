@@ -5,7 +5,6 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] The way in from the main road to the street behind the main park, from a film of the real drive: a new guardhouse with lifting barriers, sign wall, hoarding, steps to the park, parked cars, motorbikes, bins, rubbish and plastic barriers, awnings, balconies, colours and the home being renovated (`data/drive.json`; built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
 - [ ] Shoot and get shot: stunned 10 seconds, then protected for 10 seconds (same)
@@ -28,6 +27,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] The way in from the main road to the street behind the main park, from a film of the real drive: a new guardhouse with lifting barriers, sign wall, hoarding, steps to the park, parked cars, motorbikes, bins, rubbish and plastic barriers, awnings, balconies, colours and the home being renovated (`data/drive.json`)
 - [x] The kid's face, from Raf's six-part list, redone to match the turnaround sheet Raf sent as closely as possible from every side: rounder skull, softer chin and nose, deeper eyes, soft hair, real skin and eyes, livelier expressions
 - [x] Ground that doesn't read as a flat sheet, in the whole game: slabs, roads, bricks and walls with their own tones, stains and shine
 - [x] Light for faces in the menu: sky in skin and hair, a rim light, finer creases and smoother edges
