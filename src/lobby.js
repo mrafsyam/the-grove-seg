@@ -35,7 +35,7 @@ export function makeLobby(renderer, fx, canvas, stage, world, fog, few) {
     const ride = son = shine(kidScooter()); place(ride.root, SON); son.kid = makeKid('ride', few ? 0.6 : 1); son.root.add(son.kid.root); son.blend = new Blend([...Object.values(son.kid.bones).slice(0, 14), son.tip]);
     gun = makeRifle(); dad.root.add(gun); const l = []; gun.traverse(o => o.material && l.push(o.material)); mats.push(...l); for (const m of l) [m.envMap, m.envMapIntensity] = [sky[0] ?? null, sky[1] ?? 1];
   }
-  const own = () => { if (me) return me; me = makeMan(undefined, true); place(me.root, ME); me.root.traverse(o => { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }); me.blend = new Blend(Object.values(me.bones)); me.dress(FIRST); return me; }; // the player's own character
+  const own = () => { if (me) return me; me = makeMan(undefined, true, true); place(me.root, ME); me.root.traverse(o => { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }); me.blend = new Blend(Object.values(me.bones)); me.dress(FIRST); return me; }; // the player's own character
   const cast = () => { dad.root.visible = !mine; son.root.visible = !mine; if (afoot) afoot.kid.root.visible = !mine && kind === 'walk'; if (me) me.root.visible = mine; };
   function standing() { if (afoot) return afoot; const kid = makeKid('stand', few ? 0.6 : 1); afoot = { kid, blend: new Blend([...Object.values(kid.bones).slice(0, 14), kid.mesh]) }; place(kid.root, { at: [SON.at[0] - 0.3, 0, SON.at[2] + 0.2], turn: SON.turn + 0.35, size: SON.size }); return afoot; }
   function scooter() { if (bike) return; setDetail(0.6); try { bike = shine(rt5()); } finally { setDetail(1); } bike.setPaint(paint); place(bike.root, RT5); }

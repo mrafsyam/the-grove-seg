@@ -5,7 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] New faces for the grown-ups from the two heads Raf sent: the Father, and the characters players make, with a beard as a choice (built and tested, not live yet)
+- [ ] More detail on the grown-ups' heads, from Raf's list: smoother head, hair in strands, skin with pores and soft light, eyes with a clear cornea; also for characters players make (built and tested, not live yet)
 - [ ] The background recedes behind the characters: fog in the horizon colour, softer far away (built and tested, not live yet)
 - [ ] Playing together on our own server: see each other walk, run and ride, with names (built and tested, waits for the server and its address)
 - [ ] Chat with players nearby (same)
@@ -28,6 +28,7 @@ A task is ticked only after it has been tested and is in the game.
 ## Done
 
 ### New Year
+- [x] New faces for the grown-ups from the two heads Raf sent: the Father, and the characters players make, with a beard as a choice
 - [x] Subtle grading: gentle contrast and darker corners, and no milky planters or trees
 - [x] Closer to real life: less fill light, and crisper shadows from one sun
 - [x] Film-like colours: ACES Filmic tone mapping with its own exposure for day, dusk and night

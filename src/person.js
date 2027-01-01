@@ -1,6 +1,8 @@
 // A person made from a packed CC0 model (tools/sculpt-man.mjs, tools/pack-neighbour.py): shape, pictures and bones.
 import * as THREE from 'three';
 import { TILE } from './faces.js';
+import { grow } from './locks.js';
+import { partOf } from './skin.js';
 import { townMaterial } from './build.js';
 
 const raw = (s, T) => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); return new T(a.buffer); }, V = p => new THREE.Vector3(...p);
@@ -46,9 +48,12 @@ export function clothes(pics, mouth, eyes) { // eyes: from faces.js too, for clo
   }; m.customProgramCacheKey = () => key + 'smile'; return m;
 }
 export function geometryOf(shape) {
-  const g = new THREE.BufferGeometry(), p = Float32Array.from(raw(shape.position, Int16Array), v => v * 2 / 32767), n = p.length / 3;
-  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(raw(shape.normal, Int8Array), v => v / 127), 3)); g.setAttribute('uv', new THREE.BufferAttribute(shape.uv ? raw(shape.uv, Uint16Array) : new Uint16Array(n * 2), 2, true));
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(raw(shape.skinIndex, Uint8Array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(raw(shape.skinWeight, Uint8Array), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(shape.color ? Float32Array.from(raw(shape.color, Uint8Array), v => (v / 255) ** 2) : new Float32Array(n * 3).fill(1), 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n), 1)); g.setIndex(new THREE.BufferAttribute(raw(shape.index, Uint16Array), 1)); return g;
+  const g = new THREE.BufferGeometry(), p = Float32Array.from(raw(shape.position, Int16Array), v => v * 2 / 32767), n = p.length / 3, set = (name, a, size, whole) => g.setAttribute(name, new THREE.BufferAttribute(a, size, whole));
+  let a = { position: p, normal: shape.fine ? Float32Array.from(raw(shape.normal, Int16Array), v => v / 32767) : Float32Array.from(raw(shape.normal, Int8Array), v => v / 127), uv: shape.uv ? raw(shape.uv, Uint16Array) : new Uint16Array(n * 2), color: shape.color ? Float32Array.from(raw(shape.color, Uint8Array), v => (v / 255) ** 2) : new Float32Array(n * 3).fill(1), skinIndex: raw(shape.skinIndex, Uint8Array), skinWeight: raw(shape.skinWeight, Uint8Array), index: raw(shape.index, Uint16Array), shade: shape.fine ? raw(shape.shade, Uint8Array) : null, parts: shape.parts, pack: shape.pack };
+  if (shape.locks) a = grow(shape, a); const all = a.position.length / 3;
+  set('position', a.position, 3); set('normal', a.normal, 3); set('uv', a.uv, 2, true); set('skinIndex', a.skinIndex, 4); set('skinWeight', a.skinWeight, 4, true); set('color', a.color, 3); set('aGlow', new Float32Array(all), 1);
+  if (shape.fine) { const part = new Uint8Array(all); a.parts.forEach(([name, from], i) => part.fill(partOf(name), from, a.parts[i + 1]?.[1] ?? all)); set('aPart', part, 1); set('aShade', a.shade, 1, true); Object.assign(g.userData, { parts: a.parts, pack: a.pack }); }
+  g.setIndex(new THREE.BufferAttribute(a.index, 1)); return g;
 }
 export function assemble(shape, geometry, mat) {
   const bones = {}, J = Object.fromEntries(shape.bones.map(b => [b, V(shape.joints[b])])), list = shape.bones.map(b => { const o = bones[b] = new THREE.Bone(); o.name = b; const up = shape.parents[b]; o.position.copy(J[b]); if (up) { o.position.sub(J[up]); bones[up].add(o); } return o; });
