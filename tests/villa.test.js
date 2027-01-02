@@ -33,3 +33,7 @@ test('the porch is free from the door to the gate on the side of the garden, and
   const k = home.k, at = (x, z) => home.rects.some(r => !r.shut && !r.ridden && r.y0 < 1 && r.y1 > 0.5 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
   for (let z = -7.3; z < -3; z += 0.2) assert.ok(!at(-3.3 * k, z), 'free at ' + z); assert.ok(at(-3.31 * k, EAVES.near)); assert.ok(at(3.3 * k, EAVES.far));
 });
+test('the pool runs to the back wall, and its waterfall is solid and ends over the water', () => {
+  assert.ok(9.83 - V.POOL.z1 < 0.8); const c = V.curve(); assert.ok(c.every(([z, y]) => z < 9.52 && y > V.RIM.h)); assert.ok(V.FALL.lands < V.POOL.z1 - 0.5 && V.FALL.lip[0] < V.POOL.z1);
+  there(walk([[-12.2, 5], [V.FALL.u, 8.6]], { y: -1.1 }), [V.FALL.u, 8.6], -1.1); const w = walk([[V.FALL.u - 1.5, 9.4], [V.FALL.u, 9.35]]); assert.ok(w.u < V.FALL.u - 0.5, JSON.stringify(w)); assert.ok(Math.abs(w.y - V.RIM.h) < 0.01);
+});

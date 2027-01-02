@@ -193,7 +193,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
   const single = (g, b) => { const m = new THREE.Mesh(g, mat); m.position.set(b.x, hill.at(b.x, b.z), b.z); m.rotation.y = -b.h; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   for (const b of W.cafes) single(M.cafe(b.w, b.d), b); single(M.pylon(), W.mercanto);
   { const [x, z] = courtPlace(W.court)(...PLAY), m = new THREE.Mesh(meshFirs(), new THREE.MeshStandardMaterial({ color: '#2a6667', transparent: true, opacity: 0.8, side: THREE.DoubleSide, roughness: 0.7 })); m.position.set(x, hill.at(x, z), z); m.rotation.y = -W.court.h; m.castShadow = true; scene.add(m); } // the see-through fir trees of the playground
-  if (villa) { const [walls, rest] = V.parts(villa.fence); single(walls, villa); const m = new THREE.Mesh(rest, V.timber()); m.position.set(villa.x, hill.at(villa.x, villa.z), villa.z); m.rotation.y = -villa.h; m.castShadow = m.receiveShadow = true; scene.add(m); } // the garden of #313
+  if (villa) { const [walls, rest] = V.parts(villa.fence); single(walls, villa); const m = new THREE.Mesh(rest, V.timber()); m.position.set(villa.x, hill.at(villa.x, villa.z), villa.z); m.rotation.y = -villa.h; m.castShadow = m.receiveShadow = true; scene.add(m); const fall = V.falling(); fall.position.copy(m.position); fall.rotation.copy(m.rotation); scene.add(fall); villa.spring = villa.at(V.FALL.u, V.FALL.lands); } // the garden of #313
   const [tb] = W.landmarks; single(M.school(tb.w, tb.d, '#9b3b32'), tb); single(M.gate(), W.grove);
   const box = M.substation(); for (const b of W.substations) single(box, b); { const C = W.court, [fx, fz] = forward(C.h); single(M.hoop(), { x: C.x + fx * HOOP, z: C.z + fz * HOOP, h: C.h }); }
 
