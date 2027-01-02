@@ -1,6 +1,7 @@
 // The kid: a small child about 90 cm tall, sculpted in one of two poses, on the kick scooter or standing on their own.
 // Short dark hair, a red T-shirt with pale spots, light grey shorts and sandals with two straps; the body follows Raf's full-body sheet.
 // Metres, facing -z, feet at y = 0.056 (the height of the scooter's deck). The head comes from src/kid/, see kidface.js.
+import { stanceOf, standAs } from './stance.js';
 import * as THREE from 'three';
 import { townMaterial } from './build.js';
 import { earColour, earGeometry } from './kidear.js';
@@ -89,6 +90,7 @@ export function walk(kid, far, much, pose = 'stand', run = 0) {
   const { bones: b, mesh, rig } = kid; hands(kid, [1 - run, 1 - run]); for (const n of LIMBS) b[n].rotation.set(0, 0, 0, 'XYZ');
   const s = Math.sin(far), c = Math.cos(far), swing = (0.72 + 0.26 * run) * much, side = (n, k, q) => { b['thigh' + n].rotation.x = k * swing + (0.1 + 0.18 * run) * much; b['shin' + n].rotation.x = -much * (0.12 + 0.12 * run + (1.05 + 0.6 * run) * Math.max(0, q) ** 1.5); b['foot' + n].rotation.x = -(b['thigh' + n].rotation.x * 0.75 + b['shin' + n].rotation.x * 0.55); b['arm' + n].rotation.set(-k * (0.75 + 0.2 * run) * much, 0, 0); b['fore' + n].rotation.set(much * (0.75 + 0.7 * run - k * 0.25), 0, 0); };
   b.body.position.copy(rig.J.body); b.body.rotation.z = b.head.rotation.z = 0; side('L', s, c); side('R', -s, -c); mesh.position.y = (pose === 'stand' ? -DECK : 0) - 0.012 * much + 0.016 * much * Math.abs(c) * (1 - run) + 0.035 * run * s * s; b.body.rotation.x = -(0.1 + 0.12 * run) * much; b.body.rotation.y = -0.07 * much * s; b.head.rotation.x = (0.07 + 0.1 * run) * much; b.head.rotation.y = 0.07 * much * s;
+  if (pose === 'stand' && much < 1) standAs(kid.stance ??= stanceOf(rig.J, { hips: 'body', chest: '' }), b, 1 - much); // he stands as his father does
 }
 
 // ---- poses: see src/kidmoves.js ----

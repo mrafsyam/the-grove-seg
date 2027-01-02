@@ -4,7 +4,7 @@ import stand, { AT } from './man/stand.js';
 
 let set, D; export async function loadMotion() { if (D) return; set = (await import('./man/motion.js')).default; const b = atob(set.data), a = new Uint8Array(b.length); for (let i = 0; i < a.length; i++) a[i] = b.charCodeAt(i); D = new Int16Array(a.buffer); own(); }
 const A = new THREE.Quaternion(), B = new THREE.Quaternion(), P = new THREE.Vector3(), mod = x => x - Math.floor(x), mix = (a, b, t) => a + (b - a) * t;
-// Father's own way of standing, 'stand': he sways as recorded in 'idle', around the pose in src/man/stand.js
+// The way Father and the other men stand, 'stand': he sways as recorded in 'idle', around the pose in src/man/stand.js
 function own() {
   const [at, n, long] = set.clips.idle, W = set.bones.length * 4 + 3, out = new Int16Array(D.length + n * W), end = D.length / W; out.set(D);
   for (let f = 0; f < n; f++) { const from = (at + f) * W, to = D.length + f * W; set.bones.forEach((name, j) => { A.fromArray(D, at * W + j * 4).normalize().invert().multiply(B.fromArray(D, from + j * 4).normalize()).premultiply(B.fromArray(stand[name])).normalize(); A.toArray().forEach((v, k) => { out[to + j * 4 + k] = Math.round(v * 32767); }); }); for (let k = 0; k < 3; k++) { const h = W - 3 + k; out[to + h] = D[from + h] - D[at * W + h] + Math.round(AT[k] * 8000); } }
@@ -19,7 +19,7 @@ export function sample(id, u, out, k = 1) {
   const h = W - 3; P.set(mix(D[a + h], D[b + h], t), mix(D[a + h + 1], D[b + h + 1], t), mix(D[a + h + 2], D[b + h + 2], t)).divideScalar(8000); out.hips.lerp(P, k); return out;
 }
 // Standing, walking, jogging and running run into each other. far: how far through two steps, in radians, with the right leg ahead at a quarter; much: 0 standing, 1 going; run: 0, 0.5 and 1.
-export function going(far, much, run, t, out, her = false, him = false) { // her: the women's walk and jog; him: Father's own way of standing
+export function going(far, much, run, t, out, her = false, him = false) { // her: the women's walk and jog; him: the way Father and the other men stand
   const u = mod(far / (Math.PI * 2) + 0.25); sample(her ? 'walkHer' : 'walk', u, out); if (run > 0) sample(her ? 'jogHer' : 'jog', u, out, Math.min(1, run * 2)); if (run > 0.5) sample('run', u, out, run * 2 - 1);
   if (much < 1) sample(him ? 'stand' : 'idle', mod(t / secondsOf('idle')), out, 1 - much); return out;
 }

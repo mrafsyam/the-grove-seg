@@ -5,7 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] Father stands as on Raf's six-angle picture: straighter, arms hanging down, hands relaxed (built and tested, not live yet)
+- [ ] Every man and boy stands as Father does: the Son, men that players make, the men of the neighbourhood and the boys at the court (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
 - [ ] House #132 and its corner as in Raf's three photos: garden wall, brown end wall, garden roof and plants, young trees, hydrant, signs, road arrows (built and tested, not live yet)
@@ -35,6 +35,7 @@ A task is ticked only after it has been tested and is in the game.
 - [x] 20 ADV 160 scooters, the same way
 - [x] The Son cannot ride a motorbike: a red warning says "You're too young"
 ### New Year
+- [x] Father stands as on Raf's six-angle picture: straighter, arms hanging down, hands relaxed
 - [x] Basketball: a real jump shot as on Raf's six-angle sheet (dip, set, jump and release, follow-through, landing), both hands on the ball, backspin
 - [x] After a browser refresh, a player who is logged in is back where they were, not at the guardhouse
 - [x] House #313: plants beside the pool out, tiles in, and a wooden Malaysian gazebo (wakaf) there, like the picture

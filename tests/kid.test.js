@@ -14,7 +14,7 @@ for (const pose of ['ride', 'stand']) test(`the kid (${pose}) is whole, about 90
 });
 test('every bone moves something, and walking bends the knees one way only', () => {
   const g = kidGeometry('stand', 0.35), used = new Set(), I = g.attributes.skinIndex, w = g.attributes.skinWeight; for (let i = 0; i < I.count; i++) { if (w.getX(i) > 0.5) used.add(I.getX(i)); if (w.getY(i) > 0.5) used.add(I.getY(i)); } assert.equal(used.size, BONES.length);
-  const kid = makeKid('stand', 0.35); for (let a = 0; a < 6.3; a += 0.3) { walk(kid, a, 1); assert.ok(kid.bones.shinL.rotation.x <= 0 && kid.bones.shinR.rotation.x <= 0); } walk(kid, 1, 0); assert.ok(Math.abs(kid.bones.thighL.rotation.x) < 1e-9);
+  const kid = makeKid('stand', 0.35); for (let a = 0; a < 6.3; a += 0.3) { walk(kid, a, 1); assert.ok(kid.bones.shinL.rotation.x <= 0 && kid.bones.shinR.rotation.x <= 0); } const still = a => { walk(kid, a, 0); return kid.bones.thighL.quaternion.clone(); }; assert.ok(still(1).angleTo(still(4)) < 1e-6); // standing, it does not matter where in the stride he was
 });
 const parts = { ride: makeKid('ride', 0.35), stand: makeKid('stand', 0.35) }, at = (kid, n) => { kid.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(kid.bones[n].matrixWorld); };
 test('ten moves on the scooter and ten on foot, and ten expressions', () => { assert.equal(kidKit.MOVES.filter(m => m.on === 'ride').length, 10); assert.equal(kidKit.MOVES.filter(m => m.on === 'foot').length, 10); assert.equal(kidKit.FACES.length, 10); for (const m of kidKit.MOVES) assert.ok(m.hold || m.len > 0, m.id); });
