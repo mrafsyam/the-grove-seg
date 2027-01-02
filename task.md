@@ -8,6 +8,7 @@ A task is ticked only after it has been tested and is in the game.
 - [ ] After a browser refresh, a player who is logged in is back where they were, not at the guardhouse
 - [ ] House #313: plants beside the pool out, tiles in, and a wooden Malaysian gazebo (wakaf) there, like the picture
 - [ ] House #313: front tiles only inside the red line in the picture, plain square tiles instead of the pattern
+- [ ] House #313: a basketball on the court to pick up and shoot; Raf never misses
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
 - [ ] House #132 and its corner as in Raf's three photos: garden wall, brown end wall, garden roof and plants, young trees, hydrant, signs, road arrows (built and tested, not live yet)
 
