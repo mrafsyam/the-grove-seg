@@ -163,7 +163,7 @@ const fit = e => { homes.camera(head.set(s.x, s.y + tall() * 0.93, s.z), fitted.
 function aiming(dt) {
   if (press && !ball?.held && !sights.on && dt && (press.t += dt) > 0.17 && !aimOn()) press = null; if (sights.on && (kind !== 'walk' || held || mode === 'menu')) { press = null; aimOff(); }
   const now = sights.step(dt, s, { tall: tall(), thin: innerHeight > innerWidth, first: cam === 2, fit: homes.room >= 0 ? fit : undefined }, sights.on ? targets() : [], sights.on ? open() : null, range()); if (now && awake(now.n)) sound.tone([1250], 0.02, 'sine', 0.045); if (sights.on) { camH = s.h = sights.h; view.yaw = 0; blaster.out = Math.max(blaster.out, 0.6); const e = sights.end, y = s.y + tall() * 0.82; blaster.pitch = Math.atan2(e.y - y, Math.hypot(e.x - s.x, e.z - s.z) || 1); }
-  s.stance = sights.on ? sights.zoom >= 3 ? 'snipe' : 'shoot' : undefined; // the grown-up stands braced, and kneels when zoomed in close
+  s.stance = sights.on ? sights.zoom >= 3 ? 'snipe' : 'shoot' : kind === 'walk' && !held && blaster.out > 0 ? 'shoot' : undefined; // everybody stands braced (src/gunhold.js), and the grown-up kneels when zoomed in close
   if (document.body.classList.contains('aiming') !== sights.on) { document.body.classList.toggle('aiming', sights.on); $('#fire span').textContent = sights.on && touch ? 'Let go to shoot' : 'Laser'; }
 }
 function shoot(from = null, dir = null, only = false) { // from, dir: the line of sight through the place you clicked. only: not unless somebody stands there

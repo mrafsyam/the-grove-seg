@@ -7,6 +7,7 @@ import { makeMan } from './man.js';
 import { strideOf } from './motion.js';
 const LEAN = 1.1, OPEN = new THREE.Quaternion(); // LEAN: how far the grown-up bends forward when running, against the others: 13 degrees
 import { glance, runPose, strideLength, trail } from './run.js';
+import { brace } from './gunhold.js';
 import { Blend, has } from './moves.js';
 import { manKit, seatedKit } from './manmoves.js';
 import { kick, kidKit, makeKid, walk } from './youngrider.js';
@@ -19,14 +20,15 @@ const SEAT = { hips: new THREE.Vector3(0, 0.895, 0.07), lean: 0.24, feet: [-1, 1
 const KID = 0.35; // how finely the kid is sculpted here; the lobby uses 1
 const PLACE = { side: { kid: -1, man: 1 } };
 function onLegs(who, body, step, kid, kit) { // you, off the scooter: standing, walking, jogging or running
-  const root = new THREE.Group(), feet = footShadows(kid ? 0.6 : 1), { bones, rig } = body; body.root.add(feet.root); root.add(body.root); let far = 0, much = 0, run = 0, t = 0, look = 0; const blend = kit && new Blend([...Object.values(bones).slice(0, kid ? 14 : undefined), body.mesh]); const cloth = [0, 1, 2].map(() => ({ x: 0, v: 0 })), was = [], at = new THREE.Vector3();
+  const root = new THREE.Group(), feet = footShadows(kid ? 0.6 : 1), { bones, rig } = body; body.root.add(feet.root); root.add(body.root); let far = 0, much = 0, run = 0, t = 0, look = 0, firm = 0; const blend = kit && new Blend([...Object.values(bones).slice(0, kid ? 14 : undefined), body.mesh]); const cloth = [0, 1, 2].map(() => ({ x: 0, v: 0 })), was = [], at = new THREE.Vector3();
   return { root, person: body.root, bones, rig, kit, kind: 'walk', dress: body.dress, setPaint() {}, setSky() {}, setLight() {},
     pose(s, dt) {
       const v = Math.abs(s.v), ease = q => 1 - Math.exp(-dt * q); root.position.set(s.x, s.y, s.z); root.rotation.set(0, -s.h, -s.lean, 'YXZ'); t += dt; run += (runniness(v, WALK_SPEED) - run) * ease(7); much += (Math.min(1, v / (kid ? 2.2 : 2)) - much) * ease(10); look += ((s.steer ?? 0) * 0.3 + (run > 0.4 ? glance(t) : 0) - look) * ease(6);
       const k = Math.min(1, run * 2.2), r = Math.max(0, run * 2 - 1), pace = kid ? 0.45 + v * 0.36 : 0.75 + v * 0.36, long = Math.max(kid ? 0.87 : 1.37, pace + (strideLength(v, rig.leg) - pace) * k), tall = body.tall ?? 1, own = { ...rig, leg: rig.leg / tall }, two = kid ? long : strideOf(much, Math.min(run, 0.5), body.look?.sex === 1) * tall * (1 - r) + strideLength(v / tall, own.leg) * tall * r; far = (far + s.v * dt * TAU / two) % TAU;
       step(far, much, kid ? 0 : Math.min(run, 0.5), t); // the grown-up walks and jogs as recorded, and runs upright with his arms swinging, as the kid does (src/run.js)
       if (!kid && r > 0.001) { runPose(own, far, two / tall, 1, r * much, { side: PLACE.side[who], lean: LEAN }); for (const h of ['handL', 'handR']) bones[h].quaternion.slerp(OPEN, r * much); }
-      if (kid && k > 0.001) runPose(rig, far, long, r, k * much, { side: PLACE.side[who], look }); else if (kid) bones.head.rotation.y -= look; else bones.head.quaternion.premultiply(GLANCE.setFromAxisAngle(UP, -look)); if (kit) { const aim = !s.move && v < 0.1 && has(kit, s.stance) ? s.stance : undefined; if (s.move) kit.pose(body, s.move.id, s.move.t, 1); else if (aim) kit.pose(body, aim, t, 1); blend.step(s.move?.id ?? aim, dt); kit.wear?.(body, moodOf(s), dt); } feet.update(body, root); if (rig.loose && dt > 0) ['shinL', 'shinR', 'hips'].forEach((n, i) => { body.root.worldToLocal(bones[n].localToWorld(at.set(0, i < 2 ? -0.3 : 0, 0))); const z = i < 2 ? at.z : at.y; rig.loose.value.setComponent(i, trail(cloth[i], was[i] === undefined ? 0 : (was[i] - z) / dt, dt)); was[i] = z; });
+      if (kid && k > 0.001) runPose(rig, far, long, r, k * much, { side: PLACE.side[who], look }); else if (kid) bones.head.rotation.y -= look; else bones.head.quaternion.premultiply(GLANCE.setFromAxisAngle(UP, -look)); if (kit) { const shoots = s.move ? s.move.id === 'shoot' : !!(s.stance || s.gun), kneels = shoots && !s.move && v < 0.1 && s.stance === 'snipe' && has(kit, 'snipe'), move = s.move?.id === 'shoot' ? undefined : s.move?.id ?? (kneels ? 'snipe' : undefined); // shooting: see src/gunhold.js
+        if (move) kit.pose(body, move, s.move?.t ?? t, 1); blend.step(move, dt); firm += ((shoots && !kneels && v < 0.1 ? 1 : 0) - firm) * ease(12); if (firm > 0.004) brace(body, firm, t); kit.wear?.(body, moodOf(s), dt); } feet.update(body, root); if (rig.loose && dt > 0) ['shinL', 'shinR', 'hips'].forEach((n, i) => { body.root.worldToLocal(bones[n].localToWorld(at.set(0, i < 2 ? -0.3 : 0, 0))); const z = i < 2 ? at.z : at.y; rig.loose.value.setComponent(i, trail(cloth[i], was[i] === undefined ? 0 : (was[i] - z) / dt, dt)); was[i] = z; });
       const g = strength(s.act); if (g > 0 && s.act.wave) wave(bones, 'R', g, t, s.act.high);
     } };
 }
