@@ -5,7 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] Main page: Father holds the new laser gun, with lightning on it, instead of the sniper rifle, in the big picture and on his card (built and tested, not live yet)
+- [ ] Main page: Raf's new picture, Father with the small laser gun in one hand, shooting, and new pictures on the cards (built and tested, not live yet)
 - [ ] Character maker, hair: men see cuts for men and the mixed ones, women see cuts for women and the mixed ones; all 26 cuts and hats of Raf's picture, with new small pictures (built and tested, not live yet)
 - [ ] The women stand as on Raf's pictures: hands clasped, arms down or arms crossed, one at random after every walk (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)
