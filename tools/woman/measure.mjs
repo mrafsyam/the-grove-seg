@@ -1,0 +1,9 @@
+// What the clothes of the game are made for: where the joints of the average woman are, and the trousers her shirt has to hide. node measure.mjs <work folder>
+import {reshape} from '../../src/wardrobe.js'; import s from '../../src/man/shape.js'; import * as THREE from 'three'; import {writeFileSync} from 'fs'; import {join} from 'path';
+const J=Object.fromEntries(s.bones.map(b=>[b,new THREE.Vector3(...s.joints[b])]));
+const A={ chest: 0.86, waist: 0.76, hips: 0.98, arm: 0.76, leg: 0.91, neck: 0.8, head: 0.97, jaw: 0.16, cheek: 0.1, bust: 0.026, out: 0.01, tall: 0.95, belly:0, legs:1 };
+const m=reshape(A,J),o={}; for(const k in J){const p=J[k];o[k]=m(p.x,p.y,p.z,/^(arm|fore|hand|grip)/.test(k)?1:0,[0,0,0])} writeFileSync(join(process.argv[2],'J.json'),JSON.stringify({base:s.joints,avg:o,eye:m(...s.eye.slice(0,3),0,[0,0,0])})); 
+import {geometryOf} from '../../src/person.js'; const g=geometryOf(s),P=g.attributes.position,out={};
+const arms=new Set(s.bones.map((n,i)=>/^(arm|fore|hand|grip)/.test(n)?i:-1));
+for(const [name,part] of [['shirt',3],['skin',4],['jeans',5],['nape',1],['head',0]]){const pts=[],base=[],lo=[9,9,9],hi=[-9,-9,-9],tri=[],id=new Map();for(let t=0;t<g.index.count;t+=3){const q=[0,1,2].map(k=>g.index.array[t+k]);if(g.attributes.aPart.array[q[0]]!==part)continue;tri.push(q.map(v=>{if(!id.has(v)){id.set(v,pts.length);const p=[P.getX(v),P.getY(v),P.getZ(v)];let a=0;for(let k=0;k<4;k++)if(arms.has(g.attributes.skinIndex.array[v*4+k]))a+=g.attributes.skinWeight.array[v*4+k]/255;if(part<3||part>4||Math.abs(p[0])<.13)a=0;base.push(p);pts.push(m(...p,a,[0,0,0]));p.forEach((c,k)=>{lo[k]=Math.min(lo[k],c);hi[k]=Math.max(hi[k],c)})}return id.get(v)}))}out[name]={v:pts,b:base,f:tri};console.log(name,pts.length,tri.length,lo,hi)}
+writeFileSync(join(process.argv[2],'old.json'),JSON.stringify(out));
