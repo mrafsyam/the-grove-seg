@@ -10,7 +10,9 @@ import { SHIRT, GREY, clothMaterial, collar, shirtShape, shortsBand, shortsMask,
 import { hairCards, hairEdge, hairMaterial, loadHair } from './kidhair.js';
 import { DECK, LEGS, ROSE, TONE, ankleShape, armShape, footColour, grippingHand, hangingHand, legColour, legShape, soleColour, soleShape, strapColour, strapSeam, strapShape } from './kidlimbs.js';
 import { dressed } from './kidlook.js';
-import { MOVES, REST, mixPose, onTheSpot, poseOf, pushing } from './kidmoves.js';
+import { fists, knows, strikeLike } from './kidlike.js';
+import { FACES as LOOKS_OF_ALL } from './manmoves.js';
+import { LOOKS, MOVES, REST, mixPose, onTheSpot, poseOf, pushing } from './kidmoves.js';
 import { blend, clamp, ease, egg, limb, sculpt, soft } from './sculpt.js';
 
 export { DECK };
@@ -127,4 +129,6 @@ export function strike(kid, p) {
 export function hands({ bones: b, pose }, open) { ['L', 'R'].forEach((s, i) => { const first = open[i] > 0.5 === (pose === 'stand'); b['hand' + s].scale.setScalar(first ? 1 : 1e-3); b['other' + s].scale.setScalar(first ? 1e-3 : 1); }); }
 // Riding: both feet on the deck (much 0) or pushing (1); far: where in the push
 export const kick = (kid, far, much) => strike(kid, much < 0.001 ? REST.ride : mixPose(REST.ride, pushing(far), much));
-export const kidKit = { MOVES, FACES, pose(kid, id, t) { const on = kid.pose === 'stand' ? 'foot' : 'ride', p = poseOf(on, id, t); if (p) strike(kid, p); else onTheSpot(kid, id, t, walk); }, wear: (kid, id, dt) => kid.face.wear(id, dt) };
+// The expressions have the names of the grown-ups', and so has the menu
+export const kidKit = { MOVES, FACES: LOOKS_OF_ALL, pose(kid, id, t) { const on = kid.pose === 'stand' ? 'foot' : 'ride', p = poseOf(on, id, t); if (p) strike(kid, p); else if (on === 'foot' && knows(id)) { kid.mesh.position.y = -DECK; strikeLike(kid, id, t, DECK); hands(kid, fists(id) ? [0, 0] : [1, 1]); } else onTheSpot(kid, id, t, walk); }, wear: (kid, id, dt) => kid.face.wear(LOOKS[id] ?? id, dt) };
+export const footKit = { ...kidKit, MOVES: MOVES.filter(m => m.on === 'foot') }, rideKit = { ...kidKit, MOVES: MOVES.filter(m => m.on === 'ride') }; // on foot; on the scooter
