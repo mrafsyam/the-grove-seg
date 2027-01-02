@@ -5,6 +5,7 @@ import { asDrawn, bind, bodyOf, headOf, jointsOf, loadFather, skinOf } from './f
 import { alive } from './skin.js';
 import { dye, loadWardrobe, makeLikeness, makeShape, wardrobeReady } from './wardrobe.js';
 import { likeFather } from './likeness.js';
+import { another, buildOf, herStance } from './herstance.js';
 import { FIST } from './man/stand.js';
 import { LEGS, write } from './look.js';
 import { going, loadMotion, newPose } from './motion.js';
@@ -53,7 +54,8 @@ function hang(m, mine, bare = false, full = true) { const { loose, mood, mouth }
   { float y = position.y, cuff = smoothstep(0.1, 0.14, y) * (1.0 - smoothstep(0.14, 0.44, y)), hem = smoothstep(0.76, 0.82, y) * (1.0 - smoothstep(0.84, 1.0, y)) * step(abs(position.x), 0.21); transformed.z += uCuff * cuff * (position.x < 0.0 ? uLoose.x : uLoose.y) + hem * uLoose.z; }`); }; m.customProgramCacheKey = () => key + 'loose'; return m; }
 const twin = g => { const t = new THREE.BufferGeometry(); for (const n in g.attributes) t.setAttribute(n, g.attributes[n]); t.setIndex(g.index); t.boundingSphere = g.boundingSphere; t.boundingBox = g.boundingBox; return t; }; // the same points, with its own say in how many are drawn
 // full: with all that shows up close
-export function makeMan(mat, apart = false, full = !apart) {
+// choose: which way a woman stands
+export function makeMan(mat, apart = false, full = !apart, choose = another) {
   const mine = apart ? own() : shared ??= own(), { loose } = mine; mat ??= skinOf(mine, full, apart); const whole = bodyOf(full), g = apart ? twin(whole) : whole, load = whole.userData.pack;
   const { root, mesh, bones, J } = assemble(him, g, mat); bind(mesh.skeleton); let look = null, asked = '', worn = '', bag = load, tall = 1, more = null;
   const head = new THREE.SkinnedMesh(headOf(full), mat); head.name = 'head'; head.frustumCulled = false; head.castShadow = head.receiveShadow = true; head.bind(mesh.skeleton, mesh.bindMatrix); root.add(head); mine.heads.push(head); show(head, mine.face ??= 'smile'); mine.fold.value = FOLD[mine.face] ?? 0;
@@ -71,7 +73,14 @@ export function makeMan(mat, apart = false, full = !apart) {
   }
   // Standing, walking, jogging and running, from recorded movements (src/motion.js). far: how far through two steps, much: 0 standing to 1 going, run: 0 walking, 0.5 jogging, 1 running, t: seconds
   const pose = newPose(), low = V(0, 0, 0);
-  function walk(far, much, run = 0, t = 0) { mesh.geometry.setDrawRange(0, Infinity); going(far, much, run, t, pose, look?.sex === 1, look?.sex !== 1); take(pose, 1, look?.sex === 1 ? 0.22 + 0.7 * Math.min(1, run * 2) * much : FIST + (0.22 - FIST + 0.7 * Math.min(1, run * 2)) * much); const y = sole(); bones.hips.position.y -= y < 0 ? y : y * (1 - Math.min(1, run * 2.5) * much); } // walking, one foot is always on the ground
+  function walk(far, much, run = 0, t = 0) {
+    mesh.geometry.setDrawRange(0, Infinity); const her = woman(), jog = Math.min(1, run * 2); going(far, much, run, t, pose, her, !her); take(pose, 1, her ? 0.22 + 0.7 * jog * much : FIST + (0.22 - FIST + 0.7 * jog) * much);
+    if (much > 0.9 !== gone) { gone = !gone; if (gone) way = choose(); } if (her && much < 1) hers(t, 1 - much); const y = sole(); bones.hips.position.y -= y < 0 ? y : y * (1 - Math.min(1, run * 2.5) * much); // walking, one foot is always on the ground
+  }
+  // A woman stands in one of three ways (src/herstance.js), another after every walk, and breathes. k: how much of it
+  const woman = () => !!look && !likeFather(look); // a girl stands and walks as the Father does, whose bones she has
+  let way = choose(), gone = false, build = null, ways = {};
+  function hers(t, k) { const s = ways[way] ??= herStance(J, build ??= buildOf(mesh.geometry, him.bones, J, bag), way), air = 0.008 * Math.sin(t * 1.8) * k; take({ q: s.q, hips: s.at.clone().sub(J.hips) }, k, { down: 0.22, clasped: 0.45, crossed: 0.75 }[way]); bones.chest.rotateX(air); bones.head.rotateX(-air); }
   // k: how much of a pose he takes; fist: how far his fingers close
   function take({ q, hips }, k, fist) { for (const b in q) bones[b].quaternion.slerp(q[b], k); bones.hips.position.lerp(low.copy(J.hips).add(hips), k); for (const [s, d] of [['L', -1], ['R', 1]]) bones['grip' + s].quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -d * fist)), k); }
   function sole() { let y = 9; settle('hips'); for (const s of 'LR') { settle('thigh' + s); settle('shin' + s); settle('foot' + s); for (const z of [rig.toe, rig.heel]) y = Math.min(y, low.set(0, -rig.ground, z).applyQuaternion(Q['foot' + s]).add(at['foot' + s]).y); } return y; } // the lowest point under his feet
@@ -82,7 +91,7 @@ export function makeMan(mat, apart = false, full = !apart) {
     for (const b in bones) { const up = him.parents[b]; J[b].copy(joints[b]); if (b !== 'hips') bones[b].position.copy(joints[b]).sub(joints[up]); } bones.hips.position.copy(J.hips); head.visible = !other || !!own; rig.cradle = other && !own ? null : CRADLE; if (other) him.bones.forEach((b, i) => mesh.skeleton.boneInverses[i].makeTranslation(-J[b].x, -J[b].y, -J[b].z)); else bind(mesh.skeleton);
     if (look) { mesh.geometry.dispose(); mesh.material.dispose(); if (head.material !== mat) head.geometry.dispose(); } head.geometry = own ? own.head : headOf(full); head.material = own ? material : mat;
     if (more) { root.remove(more); more.geometry.dispose(); more.material.dispose(); more = null; } if (own?.more) { more = new THREE.SkinnedMesh(own.more, hang(clothes(pics), mine, true, full)); more.name = 'worn'; more.frustumCulled = false; more.castShadow = more.receiveShadow = true; more.bind(mesh.skeleton, mesh.bindMatrix); root.add(more); }
-    mesh.geometry = geometry; mesh.material = material; bag = pack; tall = size; root.scale.setScalar(size); rig.leg = (J.thighL.distanceTo(J.shinL) + J.shinL.distanceTo(J.footL)) * size; rig.ground = J.footL.y;
+    mesh.geometry = geometry; mesh.material = material; bag = pack; build = null; ways = {}; tall = size; root.scale.setScalar(size); rig.leg = (J.thighL.distanceTo(J.shinL) + J.shinL.distanceTo(J.footL)) * size; rig.ground = J.footL.y;
   }
   function dress(to, then, failed) {
     const key = to ? write(to) : ''; if (key === asked && key === worn) return then?.(); asked = key;
@@ -90,5 +99,5 @@ export function makeMan(mat, apart = false, full = !apart) {
     const on = () => { if (asked !== key) return; if (worn === key) return then?.(); if (likeFather(to)) { const m = makeLikeness(to, full, mine); fit(m.joints, m.body, m.skin, m.pack, m.tall, true, m); look = to; worn = key; return then?.(); } const m = makeShape(to, full); mine.eye.value.set(...m.eye); fit(m.joints, m.geometry, dye(hang(clothes(pics), mine, to.legs === BARE, full), to), m.pack, m.tall, true); look = to; worn = key; then?.(); };
     if (shape && wardrobeReady()) on(); else loadParts().then(on, () => { if (asked === key) asked = worn; if (asked === worn) failed?.(); }); // no connection: he stays as he is, and the next call tries again
   }
-  walk(0, 0); return { asDrawn: () => asDrawn(bones), dress, get look() { return look; }, get tall() { return tall; }, wear: face => wear(face, mine), pack(on) { mesh.geometry.setDrawRange(0, on ? Infinity : bag); }, root, mesh, head, bones, rig, sit, walk, take, sole, joint: b => at[b] };
+  walk(0, 0); return { asDrawn: () => asDrawn(bones), dress, get look() { return look; }, get tall() { return tall; }, get woman() { return woman(); }, wear: face => wear(face, mine), pack(on) { mesh.geometry.setDrawRange(0, on ? Infinity : bag); }, root, mesh, head, bones, rig, sit, walk, hers, take, sole, joint: b => at[b] };
 }
