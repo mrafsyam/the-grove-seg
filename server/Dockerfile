@@ -6,7 +6,8 @@ COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev
 COPY src/*.js src/skies.json ./src/
 COPY src/crowd/index.js ./src/crowd/
-COPY data/world.json data/spots.json ./data/
+COPY data/world.json data/spots.json data/house-numbers.json ./data/
+COPY data/stories/*.json ./data/stories/
 COPY server/*.mjs ./server/
 RUN mkdir /data && chown node:node /data
 ENV DATA=/data

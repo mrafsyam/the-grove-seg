@@ -10,7 +10,7 @@ export function rowsOf(homes) {
 export const houseNo = (text, homes) => { const m = /^\s*#?\s*(\d{1,4})\s*$/.exec(text); return m ? homes.find(h => h.no === +m[1]) : undefined; };
 export function homeAt(x, z, homes, W) { return homes.find(({ index }) => { const [, hx, hz, h, w, d] = W.houses[index], c = Math.cos(h), q = Math.sin(h), a = x - hx, b = z - hz; return Math.abs(a * c + b * q) <= w / 2 && Math.abs(b * c - a * q) <= d / 2; }); }
 
-export function makeBigMap($, W, { letGo, look }) { // look(): { you: {x, z, h}, scooter, others: [{x, z, name}] }
+export function makeBigMap($, W, { letGo, look }) { // look(): { you: {x, z, h}, scooter, others: [{x, z, name}], marks: [{x, z, tone, small, name}] of a story }
   const box = $('#bigmap'), cv = $('#bigmapview'), g = cv.getContext('2d'), note = $('#mapnote'), find = $('#findhouse'), card = $('#housecard'), whole = $('#mapwhole');
   let homes = [], rows = [], tilt = 0, pin = null, v = { x: 0, z: 0, k: 1 }, cw = 1, ch = 1, paper = null, drawnAt = 0, asked = null, glide = null;
   const xs = W.outline.map(p => p[0]), zs = W.outline.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,11 +42,12 @@ export function makeBigMap($, W, { letGo, look }) { // look(): { you: {x, z, h},
   function draw() {
     const d = cv.width / cw; if (!paper || paper.key !== `${v.x},${v.z},${v.k}`) { paper ??= { cv: Object.assign(document.createElement('canvas'), { width: cv.width, height: cv.height }) }; paper.key = `${v.x},${v.z},${v.k}`; ground(paper.cv.getContext('2d'), d); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(paper.cv, 0, 0); g.setTransform(d, 0, 0, d, 0, 0); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-    const { you, scooter, others } = look(), dot = (o, tone, r) => { const [x, y] = px(o.x, o.z); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = tone; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#143a3a'; g.stroke(); return [x, y]; };
+    const { you, scooter, others, marks = [] } = look(), dot = (o, tone, r) => { const [x, y] = px(o.x, o.z); g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = tone; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#143a3a'; g.stroke(); return [x, y]; };
     const name = (x, y, t) => { g.font = '700 15px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; g.lineWidth = 4; g.strokeStyle = '#fffdf4'; g.strokeText(t, x, y); g.fillStyle = INK; g.fillText(t, x, y); };
     if (pin) { const b = W.houses[pin.index], [x, y] = px(b[1], b[2]); g.save(); g.translate(x, y); g.rotate(b[3]); g.lineWidth = 3; g.strokeStyle = '#a3202e'; g.strokeRect(-b[4] * v.k / 2, -b[5] * v.k / 2, b[4] * v.k, b[5] * v.k); g.restore();
       const t = pinText(pin.no), top = y - 9 * v.k - 8; g.font = '800 20px "Barlow Condensed","Arial Narrow",Arial,sans-serif'; const w = g.measureText(t).width + 18; g.beginPath(); g.roundRect(x - w / 2, top - 28, w, 28, 8); g.moveTo(x - 7, top - 1); g.lineTo(x, top + 9); g.lineTo(x + 7, top - 1); g.fillStyle = '#a3202e'; g.fill(); g.fillStyle = '#fff'; g.fillText(t, x, top - 13); }
-    if (scooter) dot(scooter, '#ffd23f', 7);
+    if (scooter) dot(scooter, marks.length ? '#ffffff' : '#ffd23f', 7); // white during a story, where gold is for the neighbours
+    for (const o of marks) { const [x, y] = dot(o, o.tone, o.small ? 6 : 8); if (o.name && (!o.small || v.k >= CLOSE)) name(x, y - 17, o.name); }
     for (const o of others) { const [x, y] = dot(o, '#7fe3ff', 7); if (o.name) name(x, y - 18, o.name); }
     { const [x, y] = px(you.x, you.z); g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, 19, 0, 7); g.fillStyle = '#d6322a33'; g.fill(); g.rotate(you.h); g.beginPath(); g.moveTo(0, -14); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#d6322a'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); g.restore(); name(x, y + 30, 'You'); }
     const all = v.k < fit() * 1.15; if (whole.dataset.all !== String(all)) { whole.dataset.all = all; whole.lastElementChild.textContent = all ? 'Near me' : 'Whole map'; }

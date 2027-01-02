@@ -3,3 +3,4 @@ dist
 data/osm
 .wrangler
 __pycache__
+server/.env

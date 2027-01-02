@@ -174,7 +174,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
   const poolMat = new THREE.MeshBasicMaterial({ map: canvas(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.45, '#9a9a9a'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }), color: '#ffc983', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, fog: false });
   const dummy = new THREE.Object3D(), c = new THREE.Color(), pools = [], haunts = [], perches = [], tips = { tall: tipsOf(geo.tall), bare: tipsOf(geo.bare) }, crowns = crownTops(geo.shade, [[0, 0], [1.9, 0.6], [-1.8, -0.8], [0.4, -2], [-0.5, 1.9]]); // perches: where the crows of the main park sit
   const highest = g => { const p = g.attributes.position; let k = 0; for (let i = 1; i < p.count; i++) if (p.getY(i) > p.getY(k)) k = i; return [p.getX(k), p.getY(k), p.getZ(k)]; }, roofs = {}, lampTop = highest(geo.lamp), on = (kind, { x, y, z }) => ({ kind, x, y, z }); // haunts: where the ghost sits at night
-  const bulbs = W.lamps.map(() => ({ power: 1, head: null, pool: null })), bulbAt = new Map(W.lamps.map(([x, z], i) => [`${x},${z}`, i])), ours = W.lamps.flatMap(([x, z], i) => inPolygon(x, z, W.outline) ? [i] : []); let night_ = null, shaky = []; // the street lights: see streetlights.js
+  const bulbs = W.lamps.map(() => ({ power: 1, head: null, pool: null })), bulbAt = new Map(W.lamps.map(([x, z], i) => [`${x},${z}`, i])), ours = W.lamps.flatMap(([x, z], i) => inPolygon(x, z, W.outline) ? [i] : []); let night_ = null, shaky = [], blinking = null; // the street lights: see streetlights.js
   const shineAt = (i, power) => { const b = bulbs[i]; if (Math.abs(b.power - power) < 0.02) return; b.power = power; const k = 0.35 + 0.65 * power; for (const [part, v] of [[b.head, k], [b.pool, power]]) if (part) { part[0].setColorAt(part[1], c.setRGB(v, v, v)); part[0].instanceColor.needsUpdate = true; } };
   const dressed = (g, list) => { // the same shape, with each home's own curtains and bulbs
     const q = new THREE.BufferGeometry(), cloth = [], bulb = []; for (const n in g.attributes) q.setAttribute(n, g.attributes[n]);
@@ -260,6 +260,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
   return {
     villa, hill, perches, haunts, cells, scatter, streetTrees, parkTrees, particles, air, homes: indoors, carpark,
     lights: bulbs, get shaky() { return shaky; },
+    blink() { blinking = { from: null }; }, // the lights of The Grove go out for a moment, one after the other, away from the camera
     setTime(hour, day = 0) { // cheap enough to call many times a second: the photographs are only mixed again when it shows
       const { a, b, k } = lookAt(hour), T = blend(TIMES[a], TIMES[b], k), haze = blend(hazeOf(a), hazeOf(b), k), { az, el } = sunAt(hour), A = blend(AIR[a], AIR[b], k), power = T.shade; T.dark = T.night > 0.8;
       skyUniforms.uTop.value.copy(T.top); skyUniforms.uLow.value.setRGB(...haze); skyUniforms.uSkyTurn.value = az / (2 * Math.PI); scene.fog.color.setRGB(...haze); dir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)); air.dir.copy(dir); air.color.copy(T.sunC).multiplyScalar(T.light * A.sun); air.glow = A.lamps; air.grade = blend(GRADE[a], GRADE[b], k); particles.setTime(T, dir);
@@ -277,6 +278,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
       sky.position.copy(cam.position); time.value = t % 3600; scatter.update(cam); streetTrees.update(x, z); parkTrees.update(x, z); park.update(x, z); carpark.update(x, z);
       const s = 2 * opts.shade / opts.shadowMap * 4; sun.target.position.set(Math.round(x / s) * s, 0, Math.round(z / s) * s); sun.position.copy(sun.target.position).addScaledVector(dir, 150);
       if (night.value > 0.02) for (const i of shaky) shineAt(i, flicker(i, t));
+      if (blinking) { const B = blinking; if (B.from === null) { B.from = t; B.list = ours.filter(i => bulbs[i].power > 0.5).map(i => [i, Math.hypot(W.lamps[i][0] - x, W.lamps[i][1] - z) / 28]); } const age = t - B.from; let busy = false; for (const [i, at] of B.list) { const q = age - at; if (q < 1.1) busy = true; shineAt(i, q > 0 && q < 0.45 || q > 0.6 && q < 0.8 ? 0.05 : 1); } if (!busy) blinking = null; }
       if (snap++ % 10) return;
       if (air.glow) heads.filter((p, i) => bulbs[i].power > 0.6 && Math.abs(p[0] - x) < 70 && Math.abs(p[2] - z) < 70).sort((a, b) => Math.hypot(a[0] - x, a[2] - z) - Math.hypot(b[0] - x, b[2] - z)).slice(0, 6).forEach((p, i) => air.lamps[i].set(...p));
       for (const g of cells.values()) { const d = Math.hypot(g.userData.x - x, g.userData.z - z) - CELL * 0.71; g.visible = d < opts.far; const near = d < 60; if (g.visible) for (const m of g.children) { m.castShadow = near && !m.material.transparent; if (m.userData.small) m.visible = d < opts.far * 0.6; } }

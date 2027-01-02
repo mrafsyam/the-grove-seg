@@ -112,6 +112,8 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/players.js`, `src/court/` | The players and the ball, packed by `tools/pack-court.py`. The four children share one body, with another face, skin, hair, vest and pair of shoes each |
 | `src/wolves.js` | The werewolves, from 8 pm to 5.30 am: what they hide behind, when they dash on, four times as fast as you walk and off the road where they can, how they flee, and when they howl |
 | `src/streetlights.js` | Which street lights are out or flicker on which night |
+| `src/storygame.js`, `src/storyplay.js`, `src/storycast.js`, `data/stories/`, `admin.html` | Story games: an evening in which the neighbours play a part, run by the game server and set up on the admin page. See [docs/story-games.md](docs/story-games.md). Checked by `tests/storygame.test.js` and `tests/stories.test.js`. The 110 recorded lines of the Rain story (`public/voices/rain/`) were made by Raf with Kokoro-82M, an open-source voice model |
+| `src/story/`, `tools/officer/` | Officer Bakar, made in Blender from two AI-generated sheets |
 | `server/` | The game server: the one world, its clock and the players (`server.mjs`), usernames (`accounts.mjs`), cat names (`cats.mjs`), chat, shots, tag and high fives (`play.mjs`) |
 | `src/village.js`, `src/wire.js` | Everybody who lives here, as the server runs them, and how that is sent. `src/shared.js` shows it in the game |
 | `src/account.js`, `src/username.js` | The username window, and the rules for usernames and character changes |

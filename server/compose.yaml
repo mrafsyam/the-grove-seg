@@ -9,8 +9,9 @@ services:
     environment:
       ORIGINS: ${ORIGINS:-https://the-grove-seg.vercel.app}
       BEHIND_PROXY: "1"
+      ADMIN_KEY: ${ADMIN_KEY:-} # the password of the admin page, at least 12 characters, in the file .env
     ports: ["127.0.0.1:8080:8080"]
-    volumes: [names:/data] # the usernames and the cats' names
+    volumes: [names:/data] # the usernames, the cats' names and the story games
   caddy: # leave this out if the server already has a web server on ports 80 and 443: docker compose up -d --build game
     image: caddy:2-alpine
     restart: unless-stopped

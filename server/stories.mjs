@@ -1,0 +1,58 @@
+// The story games: which there are, whether each is on, when it starts, and the one being played now (src/storygame.js). The admin page (admin.html) talks to this with a password
+// that is set on the server as ADMIN_KEY. What the admin changes and how far a game has come are kept in one file, so that they outlive a restart.
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { LARGEST, check } from '../src/storycheck.js';
+import { StoryGame } from '../src/storygame.js';
+
+export const SHORTEST = 12, ID = /^[a-z0-9][a-z0-9-]{0,39}$/; const DAY = 86400000, LATE = 30 * 60000, STALE = 3 * 3600000, QUARTER = 900000, PAST = 20; // characters of the admin's password; ms that a planned start waits for players; ms after which a broken-off game is not taken up again
+const sha = t => createHash('sha256').update(String(t)).digest(), same = (a, b) => timingSafeEqual(sha(a), sha(b));
+// village: the world; players(): [{ id, name, stories }]; tell(m, id): to one player or to all who know stories; folder: where stories.json is kept; builtin: the folder of the stories that come with the game
+export async function makeStories({ village, real, players, tell, folder, builtin, numbers, key, allowed, now = Date.now, log = () => {} }) {
+  const file = folder && join(folder, 'stories.json'), own = new Map(readdirSync(builtin).filter(f => f.endsWith('.json')).map(f => [f.slice(0, -5), JSON.parse(readFileSync(new URL(f, builtin), 'utf8'))])), houses = { has: n => numbers.has(n) };
+  let kept = { games: {}, run: null }, game = null, writing = Promise.resolve(), since = 0, beat = 0; const wrong = new Map();
+  if (file) { await mkdir(folder, { recursive: true }); try { const q = JSON.parse(await readFile(file, 'utf8')); if (q && typeof q.games === 'object') kept = { games: q.games, run: q.run ?? null }; } catch (e) { if (e.code !== 'ENOENT') { log(`stories.json could not be read (${e.message}); it is kept as stories.broken.json`); await rename(file, join(folder, 'stories.broken.json')).catch(() => {}); } } }
+  const keep = () => file ? writing = writing.catch(() => {}).then(async () => { await writeFile(file + '.new', JSON.stringify(kept)); await rename(file + '.new', file); }) : writing, save = () => keep().catch(e => log(`stories.json could not be written: ${e.message}`));
+  const entry = id => kept.games[id] ??= { on: false, next: null, every: 0, past: [] }, ids = () => [...new Set([...own.keys(), ...Object.keys(kept.games)])].filter(id => !kept.games[id]?.gone && story(id)), story = id => kept.games[id]?.story ?? own.get(id) ?? null;
+  const saveRun = () => { if (game) { kept.run = { id: game.id, at: now(), saved: game.keep(), began: kept.run?.began ?? now() }; save(); } };
+  function begin(id, saved = null) {
+    const s = story(id); if (!s) return 'There is no such story.'; if (game) return `"${game.story.title}" is being played already. Stop it first.`; const { errors } = check(s, houses); if (errors.length) return `The story cannot start yet: ${errors[0]}`;
+    game = village.story = new StoryGame(village, structuredClone(s), { id, numbers, real, saved, tell, changed: () => { dirty = true; }, over: r => { const e = entry(id); e.past = [{ at: now(), began: kept.run?.began ?? now(), ...r }, ...(e.past ?? [])].slice(0, PAST); game = null; kept.run = null; save(); log(`story ${id} is over: ${r.result}`); } });
+    game.names = i => players().find(p => p.id === i)?.name; if (!saved) kept.run = null; saveRun(); log(`story ${id} ${saved ? 'goes on' : 'begins'}`); return '';
+  }
+  let dirty = false; if (kept.run) { const { id, at, saved } = kept.run; if (now() - at < STALE && entry(id).on) { const why = begin(id, saved); if (why) { kept.run = null; log(why); } } else kept.run = null; }
+  function planned() { // starts a story at its time, once there are enough players
+    for (const id of ids()) { const e = kept.games[id]; if (!e?.on || !e.next || now() < e.next) continue; const need = story(id).settings?.minPlayers ?? 1, enough = village.players.size >= need; if (!enough && now() - e.next < LATE) continue; const why = enough && !game ? begin(id) : 'not enough players'; if (why && game && now() - e.next < LATE) continue; e.next = e.every ? e.next + Math.ceil((now() - e.next + 1) / (e.every * DAY)) * e.every * DAY : null; save(); if (why) log(`story ${id} did not start: ${why}`); }
+  }
+  const live = () => game && { id: game.id, title: game.story.title, phase: game.g.phase, hour: village.hour, seconds: Math.round(game.g.t), of: game.seconds, overtime: game.set.overtimeMinutes * 60, players: players().map(p => p.name), talked: game.g.talked, people: game.people.map(p => p.part.name), needed: game.set.interviewsNeeded, clues: game.g.clues, tracks: game.story.puzzle.tracks.map(t => ({ name: t.name, evidence: t.evidence.map(c => [game.story.puzzle.clues[c].label, game.g.clues[c] ?? null]), solved: game.g.solved[t.id] ?? null, answer: t.answer ?? null })), wrong: game.g.wrong, stage: game.finale?.stage ?? null, ready: game.finale ? [...game.finale.ready.values()] : [] };
+  const list = () => ({ now: now(), players: players().map(p => p.name), stories: ids().map(id => { const e = kept.games[id] ?? {}, s = story(id); return { id, title: s.title, on: !!e.on, next: e.next ?? null, every: e.every ?? 0, past: e.past ?? [], own: own.has(id), changed: !!e.story, ...check(s, houses), minutes: s.settings?.durationMinutes ?? 45 }; }), live: live() });
+  const mine = m => { const id = String(m.id ?? ''); return ids().includes(id) ? id : null; }, no = (why, more) => [400, { why, ...more }], DO = {
+    list: () => [200, list()],
+    get: m => { const id = mine(m); return id ? [200, { id, story: story(id) }] : no('There is no such story.'); },
+    async save(m) { const id = String(m.id ?? ''); if (!ID.test(id)) return no('The short name may have small letters, numbers and dashes, 40 at most.'); if (m.fresh && ids().includes(id)) return no('There is a story with this short name already.'); if (!m.fresh && !ids().includes(id)) return no('There is no such story.'); const r = check(m.story, houses); if (r.errors.length) return no('The story has mistakes and was not saved.', r); const e = entry(id), was = { ...e }; if (own.has(id) && JSON.stringify(own.get(id)) === JSON.stringify(m.story)) delete e.story; else e.story = m.story; delete e.gone; try { await keep(); } catch (x) { kept.games[id] = was; log(`stories.json could not be written: ${x.message}`); return [500, { why: 'The server could not write the file. Nothing was saved.' }]; } return [200, { ...list(), note: game?.id === id ? 'Saved. The game being played now goes on as it was; the changes count from the next time.' : 'Saved.', warnings: r.warnings }]; },
+    async remove(m) { const id = mine(m); if (!id) return no('There is no such story.'); if (game?.id === id) return no('This story is being played. Stop it first.'); if (own.has(id)) { const e = entry(id); delete e.story; await keep(); return [200, { ...list(), note: 'Back to the version that came with the game.' }]; } const e = kept.games[id]; e.gone = now(); e.on = false; await keep(); return [200, { ...list(), note: 'Removed.', undo: id }]; },
+    async restore(m) { const e = kept.games[String(m.id)]; if (!e?.gone) return no('There is nothing to bring back.'); delete e.gone; await keep(); return [200, { ...list(), note: 'It is back.' }]; },
+    async switch(m) { const id = mine(m); if (!id) return no('There is no such story.'); const e = entry(id); if (m.on === true) { const { errors } = check(story(id), houses); if (errors.length) return no(`It cannot be switched on yet: ${errors[0]}`); } e.on = m.on === true; if (!e.on && game?.id === id) game.stop(); await keep(); return [200, { ...list(), note: e.on ? 'Switched on.' : 'Switched off.' }]; },
+    async plan(m) { const id = mine(m); if (!id) return no('There is no such story.'); const e = entry(id); if (m.next !== null && !(Number.isFinite(m.next) && m.next > now() - 60000 && m.next < now() + 400 * DAY)) return no('Choose a time that is still to come.'); e.next = m.next; e.every = [0, 1, 7].includes(m.every) ? m.every : 0; await keep(); return [200, { ...list(), note: e.next ? 'The start is planned.' : 'No start is planned.' }]; },
+    start: m => { const id = mine(m); if (!id) return no('There is no such story.'); if (!entry(id).on) return no('Switch the story on first.'); const why = begin(id); return why ? no(why) : [200, { ...list(), note: 'The story is starting. The clock of The Grove is running to the evening.' }]; },
+    stop: () => { if (!game) return no('No story is being played.'); game.stop(); return [200, { ...list(), note: 'The story is ending. The clock goes back to the real time.' }]; },
+    skip: () => { if (!game) return no('No story is being played.'); const note = game.skip(); return [200, { ...list(), note }]; }, evidence: () => { if (!game) return no('No story is being played.'); const note = game.evidence(); return [200, { ...list(), note }]; },
+  };
+  const heard = q => new Promise((yes, bad) => { let t = ''; q.setEncoding('utf8'); q.on('data', d => { if ((t += d).length > LARGEST + 2000) { bad(new Error('long')); q.pause(); } }); q.on('end', () => yes(t)); q.on('error', bad); });
+  return {
+    get game() { return game; }, clock: () => game && !game.ended ? game.clock() : real(), list, DO, settled: () => writing,
+    step(dt) { if (game) { game.step(dt); since += dt; if (dirty && since > 1 || since > 60) { since = 0; dirty = false; saveRun(); } } if ((beat += dt) > 2) { beat = 0; planned(); } },
+    join(id) { if (game) { tell(game.view(), id); tell(game.where(), id); } }, hear(me, m) { game?.hear(me, m); },
+    async answer(q, r, address) { // POST /stories with { key, do, ... }; false for any other address
+      const [, path, more] = q.url.split('?')[0].split('/'); if (path !== 'stories' || more !== undefined) return false; const from = q.headers.origin, ours = allowed(from);
+      const say = (code, m) => { r.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'Origin', ...(ours && from && { 'access-control-allow-origin': from }), ...(code === 413 && { connection: 'close' }) }); r.end(JSON.stringify(m)); return true; };
+      if (!ours) return say(403, { why: 'This website may not change the stories.' }); if (q.method !== 'POST') return say(404, { why: 'nothing here' }); if (!key || key.length < SHORTEST) return say(503, { why: `No admin password is set on the game server yet. Put ADMIN_KEY with at least ${SHORTEST} characters in server/.env and start the server again.` });
+      const t = now(); for (const [k, v] of wrong) if (v.until <= t) wrong.delete(k); if ((wrong.get(address)?.n ?? 0) >= 8 || (wrong.get('all')?.n ?? 0) >= 60) return say(429, { why: 'Too many wrong passwords. Wait a quarter of an hour.' });
+      let m; try { m = JSON.parse(await heard(q)); if (!m || typeof m !== 'object') throw new Error('bad'); } catch (e) { return say(e.message === 'long' ? 413 : 400, { why: e.message === 'long' ? 'The story is too large.' : 'This was not understood.' }); }
+      if (typeof m.key !== 'string' || !same(m.key, key)) { for (const k of [address, 'all']) { const v = wrong.get(k) ?? { n: 0, until: t + QUARTER }; v.n++; wrong.set(k, v); } return say(401, { why: 'This password is not right.' }); }
+      if (!Object.hasOwn(DO, m.do)) return say(404, { why: 'nothing here' }); try { return say(...await DO[m.do](m)); } catch (e) { log(`stories: ${e.stack}`); return say(500, { why: 'Something went wrong on the server.' }); }
+    },
+  };
+}

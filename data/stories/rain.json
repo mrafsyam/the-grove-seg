@@ -1,0 +1,1561 @@
+{
+ "title": "The Grove: The House That Kept the Rain",
+ "version": 2,
+ "language": "en",
+ "credit": "Kokoro-82M, an open-source voice model, run by Raf",
+ "settings": {
+  "durationMinutes": 45,
+  "overtimeMinutes": 20,
+  "lingerMinutes": 3,
+  "minPlayers": 1,
+  "interviewsNeeded": 12,
+  "coordinationSeconds": 8,
+  "readyDistance": 30,
+  "neighboursImmune": true,
+  "keepWerewolvesAway": true,
+  "keepGhostAway": true,
+  "pauseCourtGame": true,
+  "voices": "voices/rain/"
+ },
+ "designNotes": {
+  "evaluation": "A shared clock, familiar neighbours and a park gathering give late arrivals a natural way in. Main risks: 32 interviews feeling like chores, rumours turning into unfair accusations, and a two-player finale on a quiet server.",
+  "pacing": "The three evidence tracks and 12 interviews open the finale; all 32 give the fullest ending. A player who is alone can ask the officer to fire the second blaster.",
+  "folklore": "The supernatural story is a fictional local legend, not a claim that Malay folklore or any real community is dangerous. Rumours about outsiders and neighbours are corrected by evidence.",
+  "mapUse": "House numbers are those on the map of The Grove. House 317 is the vacant destination; do not give it to a witness.",
+  "clock": "The recordings say that it all happened between 9:14 and 9:17 PM, so Li Na is found at 9:20 and the story runs to 10:20."
+ },
+ "scenario": {
+  "worldStart": "21:20",
+  "worldEnd": "22:20",
+  "victim": {
+   "name": "Li Na",
+   "house": 1,
+   "state": "Unconscious but stable; protected by police. She is not a suspect and cannot be interviewed until the ending.",
+   "recoveryLine": {
+    "text": "Li Na opens her eyes. 'I heard someone call me by a name I have never used. Then the rain started, though the sky was clear.'",
+    "voice": "L110"
+   }
+  },
+  "officer": {
+   "name": "Officer Bakar",
+   "look": "officer",
+   "at": "officer"
+  },
+  "extras": [
+   {
+    "name": "Constable Amir",
+    "look": "constable",
+    "at": "house 1 gate",
+    "lines": [
+     "Li Na is stable and help is with her. Please stay outside the gate.",
+     "Officer Bakar is at the main park, by the shelter."
+    ]
+   }
+  ],
+  "opening": {
+   "announcement": "Li Na of house 1 has been found unconscious. She is breathing and receiving help. Police are guarding her home and need witnesses to report anything they actually saw. Please do not enter her house or spread names as fact. Meet the investigating officer at the main park.",
+   "heading": "Neighbourhood notice, 9:20 PM",
+   "officer": [
+    {
+     "text": "Thank you for coming. We are short-handed, and my team is guarding Li Na's home. I need careful eyes, not guesses.",
+     "voice": "L001"
+    },
+    {
+     "text": "Talk to the neighbors, compare what they remember, and bring evidence back here. No one is to be arrested on a rumor.",
+     "voice": "L002"
+    },
+    {
+     "text": "If you find the source, wait for another player. The stun blasters are for stopping a dangerous apparition long enough for us to contain it. Do not fire at a person.",
+     "voice": "L003"
+    }
+   ],
+   "lateJoinNotice": "You arrived after the first announcement. Li Na of house 1 was found unconscious at 9:20 PM and is stable. Police are guarding the house. Meet Officer Bakar at the main park, then interview neighbours and bring verified clues back. Rumours are not proof."
+  },
+  "timeline": [
+   {
+    "at": "21:20",
+    "scene": "The neighbours gather around the main park court. Officer Bakar gives the opening. House 1 is guarded.",
+    "do": "gather"
+   },
+   {
+    "at": "21:28",
+    "scene": "The crowd goes back to its routes. Every witness can be found on the map.",
+    "say": "The neighbours are heading home. Gold dots on the map show who you have not talked to yet.",
+    "do": "routes"
+   },
+   {
+    "at": "21:38",
+    "scene": "A cold gust crosses the park. A few lights blink in sequence; this is atmosphere, not proof by itself.",
+    "say": "A cold gust crosses the park. The lights blink, one after the other.",
+    "do": "lights"
+   },
+   {
+    "at": "21:50",
+    "scene": "Officer Bakar posts the first summary if players have returned with evidence.",
+    "say": "Officer Bakar: this does not look like an ordinary break-in.",
+    "if": "physical",
+    "do": "say"
+   },
+   {
+    "at": "22:00",
+    "scene": "When the evidence board is complete, the officer opens the route to house 317. This happens as soon as the evidence is in, whatever the time.",
+    "do": "note"
+   },
+   {
+    "at": "22:10",
+    "scene": "At house 317 the ghost appears once the players there are ready. Until the case is solved the clock waits just before the end.",
+    "do": "note"
+   },
+   {
+    "at": "22:20",
+    "scene": "The ghost is contained, the park gathering resumes and Li Na recovers. The time pauses here for a few minutes, so that late arrivals still see the ending.",
+    "do": "note"
+   }
+  ]
+ },
+ "places": {
+  "court": {
+   "court": [
+    -1.5,
+    0
+   ],
+   "spread": 6
+  },
+  "officer": {
+   "court": [
+    7.4,
+    -2.6
+   ],
+   "spread": 0
+  },
+  "shelter": {
+   "court": [
+    10,
+    -8.4
+   ],
+   "spread": 2.6
+  },
+  "court side": {
+   "court": [
+    -9,
+    1
+   ],
+   "spread": 4
+  },
+  "board": {
+   "court": [
+    9.6,
+    1.4
+   ],
+   "spread": 2.6
+  },
+  "old tree": {
+   "court": [
+    19.6,
+    -3.6
+   ],
+   "spread": 2.8
+  },
+  "park entrance": {
+   "court": [
+    24,
+    -8
+   ],
+   "spread": 2.6
+  },
+  "small park": {
+   "x": 29,
+   "z": -1098,
+   "spread": 8
+  },
+  "canal path": {
+   "x": 118,
+   "z": -1284,
+   "spread": 4
+  },
+  "guardhouse": {
+   "x": 162,
+   "z": -1085,
+   "spread": 3
+  }
+ },
+ "puzzle": {
+  "objective": "Find out what happened, understand why it came to Li Na, and find where it came from, without accusing an innocent neighbour.",
+  "clues": {
+   "watch_stopped": {
+    "label": "The stopped watch",
+    "text": "Daniel's watch stopped at 9:17 and started again when the bell rang."
+   },
+   "dry_dust": {
+    "label": "Dust on the window",
+    "text": "The dust at the window is undisturbed, though the latch is open."
+   },
+   "single_reflection": {
+    "label": "A reflection with nobody there",
+    "text": "One figure in the window, and no one on the path."
+   },
+   "old_song": {
+    "label": "The old song",
+    "text": "Three notes call the keeper, one shadow answers, seven knocks bring her home."
+   },
+   "caretaker_story": {
+    "label": "The caretaker's story",
+    "text": "The rain-keeper was a caretaker who stayed by a brass bell during a flood."
+   },
+   "li_na_name": {
+    "label": "The name Mariam",
+    "text": "The child in the song was called Mariam. Li Na once hummed the tune at the old tree."
+   },
+   "three_bells": {
+    "label": "Three bell notes",
+    "text": "Three clear bell notes, from the canal side."
+   },
+   "one_shadow": {
+    "label": "One shadow",
+    "text": "One dark shape in the glass, and an empty path."
+   },
+   "seven_knocks": {
+    "label": "Seven knocks",
+    "text": "Seven hollow knocks from beyond the canal bend."
+   },
+   "event_order": {
+    "label": "The order of the sounds",
+    "text": "The recording has them in order: bells, shadow, knocks."
+   }
+  },
+  "tracks": [
+   {
+    "id": "physical",
+    "name": "No human trail",
+    "evidence": [
+     "watch_stopped",
+     "dry_dust",
+     "single_reflection"
+    ],
+    "solveText": "The watch stopped at 9:17, dust at the window is undisturbed, and the figure appears in glass where nobody is standing. A living intruder is unlikely.",
+    "officer": {
+     "text": "No human trail. I will not call this a break-in, but we still need to understand what approached Li Na.",
+     "voice": "L100"
+    }
+   },
+   {
+    "id": "legend",
+    "name": "The rain-keeper's story",
+    "evidence": [
+     "old_song",
+     "caretaker_story",
+     "li_na_name"
+    ],
+    "solveText": "The old rain-keeper was a caretaker who guarded a child's keepsake during a flood. The apparition mistook Li Na for the child in the old song; it was trying to return the keepsake, but its touch knocked her down.",
+    "officer": {
+     "text": "The story explains the name and the bell. It does not prove where the apparition came from.",
+     "voice": "L101"
+    }
+   },
+   {
+    "id": "address",
+    "name": "The three-part address",
+    "evidence": [
+     "three_bells",
+     "one_shadow",
+     "seven_knocks",
+     "event_order"
+    ],
+    "question": "The witnesses counted bells, a shadow and knocks. In the order of the recording, which house number do they make?",
+    "answer": "317",
+    "wrong": "That is not what the recording says. Put the counts in the order of Suresh's recording.",
+    "solveText": "The witnesses recorded three bell notes, one shadow, and seven knocks. The order is bell, shadow, knocks. Read in that order: 3-1-7. The register confirms house 317 is vacant.",
+    "officer": {
+     "text": "Three, one, seven. The register confirms 317 is vacant. Wait for another player, or ask me to assist if you are alone.",
+     "voice": "L102"
+    }
+   }
+  ],
+  "allWitnesses": {
+   "text": "You heard the whole neighborhood, including corrections. That is better than collecting only the stories that fit.",
+   "voice": "L103"
+  },
+  "finale": {
+   "location": 317,
+   "approach": "The house is empty. Stand apart on either side of the front path. Watch the window first, then the doorway.",
+   "ghostName": "Ghost",
+   "ghostLines": [
+    {
+     "text": "The rain has stopped. Why is the child still calling?",
+     "voice": "L104"
+    },
+    {
+     "text": "I kept the little bell safe. I only wanted her to come home.",
+     "voice": "L105"
+    }
+   ],
+   "coordination": "Two players must stun the ghost within 8 seconds of one another. If you are alone, Officer Bakar fires the second blaster.",
+   "resolution": "The apparition drops a small brass bell. It rings three times, shows one shadow in the glass, then falls silent. Officer Bakar places it at the old tree by the park rather than taking it from The Grove.",
+   "bellAt": "old tree",
+   "ending": [
+    {
+     "who": "Officer Bakar",
+     "text": "You checked the story instead of choosing a target. That mattered.",
+     "voice": "L106"
+    },
+    {
+     "who": "Aunty Mei",
+     "text": "The old song was never a warning about a people. It was a promise to look after a child.",
+     "voice": "L107"
+    },
+    {
+     "who": "Li Na",
+     "text": "I am all right. I think she wanted me to hear the bell.",
+     "voice": "L108"
+    },
+    {
+     "who": "Park announcement",
+     "text": "Thank you to everyone who shared what they knew and corrected what they only suspected. Li Na is recovering. The Grove is safe tonight.",
+     "voice": "L109"
+    }
+   ]
+  },
+  "timeUp": [
+   "Officer Bakar: It is late, and the evidence is not complete. I would rather leave this open than name somebody on a rumour.",
+   "Li Na is stable and will recover. What you found stays on record. Thank you for asking carefully."
+  ]
+ },
+ "rumorStages": [
+  {
+   "label": "A person did it",
+   "when": {},
+   "sample": "A neighbour in a dark jacket ran from house 1.",
+   "gossip": [
+    "A dark jacket, they say…",
+    "Somebody ran to the guardhouse!",
+    "I heard it was a stranger."
+   ]
+  },
+  {
+   "label": "The story changes",
+   "when": {
+    "track": "physical",
+    "clues": 2
+   },
+   "sample": "The jacket may have been a reflection. No footprints were found.",
+   "gossip": [
+    "No footprints at all?",
+    "Maybe it was a reflection.",
+    "Three people, three jacket colours!"
+   ]
+  },
+  {
+   "label": "A local legend",
+   "when": {
+    "track": "legend",
+    "clues": 2
+   },
+   "sample": "Some say a rain-keeper walks The Grove. A story is context, not evidence against a neighbour.",
+   "gossip": [
+    "Do you know the rain-keeper song?",
+    "She looked after a child, they say.",
+    "It is only an old story…"
+   ]
+  },
+  {
+   "label": "A name and a place",
+   "when": {
+    "solved": 3
+   },
+   "sample": "The witnesses agree on the old caretaker's song and house 317. It is an empty house, not a resident.",
+   "gossip": [
+    "So it was nobody here.",
+    "House 317 is empty, right?",
+    "I should not have repeated that."
+   ]
+  }
+ ],
+ "neighbors": [
+  {
+   "name": "Azman",
+   "house": 2,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "keeps people calm"
+    },
+    {
+     "from": "21:28",
+     "place": "house 2 gate",
+     "action": "checks the bicycle light"
+    },
+    {
+     "from": "21:44",
+     "place": "house 8 gate",
+     "action": "walks between houses 2 and 8"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I heard three clear bell notes just before the shouting.",
+     "voice": "L004"
+    },
+    {
+     "text": "No, not a phone. They came from the canal side, and the last note was lower.",
+     "voice": "L005"
+    },
+    {
+     "text": "Write down three. I am sure of the count, not the source.",
+     "voice": "L006"
+    }
+   ],
+   "clue": "three_bells",
+   "rumor": "Repeats at first that a stranger in a dark jacket was seen."
+  },
+  {
+   "name": "Haji Osman",
+   "house": 7,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "listens more than he speaks"
+    },
+    {
+     "from": "21:28",
+     "place": "house 7 gate",
+     "action": "tends a potted plant"
+    },
+    {
+     "from": "21:44",
+     "place": "small park",
+     "action": "walks the small park path"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "People are already naming someone. That is how a frightened story becomes an unjust one.",
+     "voice": "L007"
+    },
+    {
+     "text": "I saw no face, only a wet shine on the road. It had not rained.",
+     "voice": "L008"
+    },
+    {
+     "text": "Keep the shine as an observation. Do not turn it into a name.",
+     "voice": "L009"
+    }
+   ],
+   "clue": null,
+   "rumor": "Warns against treating a rumour as proof."
+  },
+  {
+   "name": "Pei Shan",
+   "house": 9,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "asks who last checked on Li Na"
+    },
+    {
+     "from": "21:28",
+     "place": "house 9 gate",
+     "action": "examines the dusty window sill"
+    },
+    {
+     "from": "21:44",
+     "place": "board",
+     "action": "waits at the noticeboard"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "The window was dusty before the police arrived. I looked from outside.",
+     "voice": "L010"
+    },
+    {
+     "text": "There is no handprint and no disturbed dust, though the latch is open.",
+     "voice": "L011"
+    },
+    {
+     "text": "That is dry dust. Please tell the officer exactly where I stood.",
+     "voice": "L012"
+    }
+   ],
+   "clue": "dry_dust",
+   "rumor": "Rejects the claim that a person climbed through the window."
+  },
+  {
+   "name": "Salmah",
+   "house": 14,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "offers water to anxious neighbours"
+    },
+    {
+     "from": "21:28",
+     "place": "house 14 gate",
+     "action": "folds a shawl"
+    },
+    {
+     "from": "21:44",
+     "place": "court side",
+     "action": "walks back to the court"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "Li Na was frightened, not angry, when I saw her earlier.",
+     "voice": "L013"
+    },
+    {
+     "text": "She asked whether anyone else heard a child singing near the canal.",
+     "voice": "L014"
+    },
+    {
+     "text": "I thought it was a game at first. I wish I had asked her more.",
+     "voice": "L015"
+    }
+   ],
+   "clue": null,
+   "rumor": "Shares Li Na's last ordinary concern, not a suspect lead."
+  },
+  {
+   "name": "Hisham",
+   "house": 18,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "paces while talking"
+    },
+    {
+     "from": "21:28",
+     "place": "house 18 gate",
+     "action": "checks a faulty porch lamp"
+    },
+    {
+     "from": "21:44",
+     "place": "park entrance",
+     "action": "comes back along the road"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I saw one dark shape in the glass, but the path behind me was empty.",
+     "voice": "L016"
+    },
+    {
+     "text": "It stayed when I moved. My own reflection moved with me.",
+     "voice": "L017"
+    },
+    {
+     "text": "One shadow, not one person. I should have said that before the rumor spread.",
+     "voice": "L018"
+    }
+   ],
+   "clue": "one_shadow",
+   "rumor": "His correction moves the rumour from a human attacker to an unexplained reflection."
+  },
+  {
+   "name": "Daniel",
+   "house": 23,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "checks his watch again and again"
+    },
+    {
+     "from": "21:28",
+     "place": "house 23 gate",
+     "action": "compares his watch with the street clock"
+    },
+    {
+     "from": "21:44",
+     "place": "court",
+     "action": "waits at the court"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "My watch stopped at 9:17. It started again when the bell rang.",
+     "voice": "L019"
+    },
+    {
+     "text": "It is not broken; it kept time all day. I heard the same three notes Azman heard.",
+     "voice": "L020"
+    },
+    {
+     "text": "Here is watch stopped. The time fixes when the other clues happened.",
+     "voice": "L021"
+    }
+   ],
+   "clue": "watch_stopped",
+   "rumor": "Says at first that a trespasser may have tampered with the clock."
+  },
+  {
+   "name": "Nadia",
+   "house": 27,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "writes down the names of witnesses"
+    },
+    {
+     "from": "21:28",
+     "place": "house 27 gate",
+     "action": "checks the garden gate"
+    },
+    {
+     "from": "21:44",
+     "place": "small park",
+     "action": "walks the small park"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "Three people told me three different jacket colors.",
+     "voice": "L022"
+    },
+    {
+     "text": "That means we should stop treating the jacket as a reliable detail.",
+     "voice": "L023"
+    },
+    {
+     "text": "I am keeping a witness list, not a suspect list. Add what you actually saw.",
+     "voice": "L024"
+    }
+   ],
+   "clue": null,
+   "rumor": "Shows how the human-attacker rumour changes."
+  },
+  {
+   "name": "Uncle Lim",
+   "house": 31,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "watches the entrance"
+    },
+    {
+     "from": "21:28",
+     "place": "house 31 gate",
+     "action": "sweeps fallen leaves"
+    },
+    {
+     "from": "21:44",
+     "place": "court side",
+     "action": "walks by the court"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I saw a person leave? That is what I said. I did not see a face.",
+     "voice": "L025"
+    },
+    {
+     "text": "Now that I think of it, the shape was only in the shop window.",
+     "voice": "L026"
+    },
+    {
+     "text": "Do not write down a stranger. Write down a reflection.",
+     "voice": "L027"
+    }
+   ],
+   "clue": null,
+   "rumor": "Can take back a mistaken statement after hearing Hisham's account."
+  },
+  {
+   "name": "Aunty Mei",
+   "house": 36,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "sits beside the shelter"
+    },
+    {
+     "from": "21:28",
+     "place": "house 36 gate",
+     "action": "waters the front pots"
+    },
+    {
+     "from": "21:44",
+     "place": "shelter",
+     "action": "waits at the shelter"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "My grandmother sang of a rain-keeper who carried a brass bell.",
+     "voice": "L028"
+    },
+    {
+     "text": "The keeper watched over a child during a flood. The song says the child was called Mariam.",
+     "voice": "L029"
+    },
+    {
+     "text": "Li Na once hummed the tune at the old tree. The apparition may have mistaken her for the child.",
+     "voice": "L030"
+    }
+   ],
+   "clue": "li_na_name",
+   "rumor": "Her song becomes a folk story; she cautions that stories do not identify a real culprit."
+  },
+  {
+   "name": "Jia Hui",
+   "house": 41,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "looks for her younger cousins"
+    },
+    {
+     "from": "21:28",
+     "place": "house 41 gate",
+     "action": "leaves a porch light on"
+    },
+    {
+     "from": "21:44",
+     "place": "court side",
+     "action": "walks the court-side path"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "The park lights blinked in a pattern, not all at once.",
+     "voice": "L031"
+    },
+    {
+     "text": "Three near the canal, then one reflection in the glass. I thought it was a maintenance test.",
+     "voice": "L032"
+    },
+    {
+     "text": "Ask Hisham about the reflection before deciding what the lights mean.",
+     "voice": "L033"
+    }
+   ],
+   "clue": null,
+   "rumor": "Confirms the lights but cannot tell whether they are connected."
+  },
+  {
+   "name": "Jason",
+   "house": 47,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "sketches the street layout"
+    },
+    {
+     "from": "21:28",
+     "place": "house 47 gate",
+     "action": "checks what can be seen from the junction"
+    },
+    {
+     "from": "21:44",
+     "place": "board",
+     "action": "studies the map board"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I marked every route from house 1. None has a person's footprints leaving it.",
+     "voice": "L034"
+    },
+    {
+     "text": "There are prints going toward the house, but they stop before the gate.",
+     "voice": "L035"
+    },
+    {
+     "text": "The direction is useful; the prints themselves could be old. Pair this with Pei Shan's dust.",
+     "voice": "L036"
+    }
+   ],
+   "clue": null,
+   "rumor": "The map helps compare accounts but is not proof by itself."
+  },
+  {
+   "name": "Ravi",
+   "house": 52,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "talks quickly when nervous"
+    },
+    {
+     "from": "21:28",
+     "place": "house 52 gate",
+     "action": "checks a kettle"
+    },
+    {
+     "from": "21:44",
+     "place": "small park",
+     "action": "walks the small park path"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "Someone said the attacker came from a particular family. I repeated it. I should not have.",
+     "voice": "L037"
+    },
+    {
+     "text": "I did not see who it was. I only heard a gate and then the bell.",
+     "voice": "L038"
+    },
+    {
+     "text": "Please tell people I had no evidence for that accusation.",
+     "voice": "L039"
+    }
+   ],
+   "clue": null,
+   "rumor": "Repairs a harmful, unsupported accusation."
+  },
+  {
+   "name": "Kavitha",
+   "house": 58,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "steadies a frightened neighbour"
+    },
+    {
+     "from": "21:28",
+     "place": "house 58 gate",
+     "action": "looks toward the canal"
+    },
+    {
+     "from": "21:44",
+     "place": "court",
+     "action": "waits at the court"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "The air smelled like wet earth, but the road was dry.",
+     "voice": "L040"
+    },
+    {
+     "text": "The smell came in a narrow line from the canal and ended by the old tree.",
+     "voice": "L041"
+    },
+    {
+     "text": "A direction, not a destination. We need the bell and the time.",
+     "voice": "L042"
+    }
+   ],
+   "clue": null,
+   "rumor": "Adds a direction but warns against reading too much into it."
+  },
+  {
+   "name": "Simran",
+   "house": 63,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "offers to translate the old song"
+    },
+    {
+     "from": "21:28",
+     "place": "house 63 gate",
+     "action": "writes down remembered lyrics"
+    },
+    {
+     "from": "21:44",
+     "place": "shelter",
+     "action": "waits at the shelter"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I know the refrain: “Three notes call the keeper, one shadow answers, seven knocks bring her home.”",
+     "voice": "L043"
+    },
+    {
+     "text": "That sounds like a riddle, but it is also a lullaby. The numbers might be part of the address.",
+     "voice": "L044"
+    },
+    {
+     "text": "I can write the words down, but another witness must establish the order.",
+     "voice": "L045"
+    }
+   ],
+   "clue": "old_song",
+   "rumor": "Introduces the story without presenting folklore as a threat."
+  },
+  {
+   "name": "Suresh",
+   "house": 68,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "checks a small audio recorder"
+    },
+    {
+     "from": "21:28",
+     "place": "house 68 gate",
+     "action": "replays his recording"
+    },
+    {
+     "from": "21:44",
+     "place": "board",
+     "action": "waits at the board"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "My recorder caught the sounds. Three bells at 9:14, a pause, then the reflection at 9:16, then seven knocks at 9:17.",
+     "voice": "L046"
+    },
+    {
+     "text": "The order is bell, shadow, knocks. The old song's order matches the recording.",
+     "voice": "L047"
+    },
+    {
+     "text": "That gives event order. Put the witness counts in time order, not in the order you found them.",
+     "voice": "L048"
+    }
+   ],
+   "clue": "event_order",
+   "rumor": "His recording turns a vague story into a sequence that can be tested."
+  },
+  {
+   "name": "Harjit",
+   "house": 73,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "stays near the entrance"
+    },
+    {
+     "from": "21:28",
+     "place": "house 73 gate",
+     "action": "watches the street"
+    },
+    {
+     "from": "21:44",
+     "place": "park entrance",
+     "action": "walks the road to the court"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I heard seven knocks, each farther away than the last.",
+     "voice": "L049"
+    },
+    {
+     "text": "They stopped in the direction of the vacant canal-side row.",
+     "voice": "L050"
+    },
+    {
+     "text": "I cannot name the house. Faiz counted the knocks more carefully.",
+     "voice": "L051"
+    }
+   ],
+   "clue": null,
+   "rumor": "Supports the direction of the sound but not the address."
+  },
+  {
+   "name": "Wei Ling",
+   "house": 78,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "sketches what she saw in a notebook"
+    },
+    {
+     "from": "21:28",
+     "place": "house 78 gate",
+     "action": "checks the nearest reflective windows"
+    },
+    {
+     "from": "21:44",
+     "place": "court",
+     "action": "waits at the court"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I saw one figure in the window, but no one stood on the path.",
+     "voice": "L052"
+    },
+    {
+     "text": "When the lights blinked, the figure turned toward house 1 without moving its reflection.",
+     "voice": "L053"
+    },
+    {
+     "text": "That is single reflection. It is strange, but it still does not tell us who or what it is.",
+     "voice": "L054"
+    }
+   ],
+   "clue": "single_reflection",
+   "rumor": "Separates an observation from an interpretation."
+  },
+  {
+   "name": "Encik Bakar",
+   "house": 83,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "remains as off-duty community support"
+    },
+    {
+     "from": "21:28",
+     "place": "house 83 gate",
+     "action": "takes a radio call"
+    },
+    {
+     "from": "21:44",
+     "place": "park entrance",
+     "action": "walks the main road back to the park"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I am a neighbor, but Officer Bakar is leading the investigation. Do not confuse our names.",
+     "voice": "L055"
+    },
+    {
+     "text": "The empty house register is kept at the guardhouse. I can verify an address once the clues point somewhere.",
+     "voice": "L056"
+    },
+    {
+     "text": "I will not open a home or name a suspect on hearsay.",
+     "voice": "L057"
+    }
+   ],
+   "clue": null,
+   "rumor": "Explains how evidence is handled, and avoids confusion with the investigating officer.",
+   "plays": "En. Bakar"
+  },
+  {
+   "name": "Faiz",
+   "house": 88,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "walks about with a flashlight"
+    },
+    {
+     "from": "21:28",
+     "place": "canal path",
+     "action": "counts sounds by the canal"
+    },
+    {
+     "from": "21:44",
+     "place": "court side",
+     "action": "comes back to the park"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I heard seven knocks from beyond the canal bend.",
+     "voice": "L058"
+    },
+    {
+     "text": "They were hollow, like a small bell struck against wood, not someone at a door.",
+     "voice": "L059"
+    },
+    {
+     "text": "Seven is the count. I would not have believed it without the recording.",
+     "voice": "L060"
+    }
+   ],
+   "clue": "seven_knocks",
+   "rumor": "Says at first that a person was knocking at Li Na's house."
+  },
+  {
+   "name": "Pak Din",
+   "house": 94,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "old tree",
+     "action": "watches the old tree"
+    },
+    {
+     "from": "21:28",
+     "place": "old tree",
+     "action": "checks the low branches"
+    },
+    {
+     "from": "21:44",
+     "place": "house 94 gate",
+     "action": "rests at the gate"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "The rain-keeper was a caretaker in the old story, not a monster to blame on a community.",
+     "voice": "L061"
+    },
+    {
+     "text": "She stayed by a brass bell while floodwater rose. The house where it was kept was emptied later.",
+     "voice": "L062"
+    },
+    {
+     "text": "That is caretaker story. I do not know the number; the map and the witnesses must give it.",
+     "voice": "L063"
+    }
+   ],
+   "clue": "caretaker_story",
+   "rumor": "Gives cultural context and counters sensational versions of the legend."
+  },
+  {
+   "name": "Kak Rohana",
+   "house": 101,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "keeps a calm distance from the crowd"
+    },
+    {
+     "from": "21:28",
+     "place": "house 101 gate",
+     "action": "checks the lane from her gate"
+    },
+    {
+     "from": "21:44",
+     "place": "shelter",
+     "action": "waits at the shelter"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "A story can help us understand fear, but it cannot replace a witness.",
+     "voice": "L064"
+    },
+    {
+     "text": "I saw no one cross my lane. I did hear a bell from the canal.",
+     "voice": "L065"
+    },
+    {
+     "text": "Ask for what each person knows firsthand. The rest belongs on the rumor board.",
+     "voice": "L066"
+    }
+   ],
+   "clue": null,
+   "rumor": "Models careful interviewing.",
+   "look": "rohana"
+  },
+  {
+   "name": "Priya",
+   "house": 108,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "sorts notes into three piles"
+    },
+    {
+     "from": "21:28",
+     "place": "house 108 gate",
+     "action": "reads the street numbers clockwise from the guardhouse"
+    },
+    {
+     "from": "21:44",
+     "place": "board",
+     "action": "waits at the map board"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "Three, one, seven: the numbers are not a time. They are an address if we read them in the recording's order.",
+     "voice": "L067"
+    },
+    {
+     "text": "The map numbers begin at the guardhouse and continue clockwise. House 317 is in the canal-side Maple rows.",
+     "voice": "L068"
+    },
+    {
+     "text": "Do not walk into a resident's home. The register marks 317 vacant.",
+     "voice": "L069"
+    }
+   ],
+   "clue": null,
+   "rumor": "Explains how to apply the digits to the map."
+  },
+  {
+   "name": "Michelle",
+   "house": 115,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "stays near the noticeboard"
+    },
+    {
+     "from": "21:28",
+     "place": "house 115 gate",
+     "action": "checks on a neighbour by phone"
+    },
+    {
+     "from": "21:44",
+     "place": "board",
+     "action": "waits at the noticeboard"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "Li Na had borrowed an old bell from the park display earlier this week.",
+     "voice": "L070"
+    },
+    {
+     "text": "She returned it before dusk. The bell in her account may be the keeper's bell, not the display one.",
+     "voice": "L071"
+    },
+    {
+     "text": "I never saw the apparition. This is background, not proof.",
+     "voice": "L072"
+    }
+   ],
+   "clue": null,
+   "rumor": "Adds an ordinary explanation to test against the other evidence."
+  },
+  {
+   "name": "Aina",
+   "house": 122,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "holds a thermos for the officer"
+    },
+    {
+     "from": "21:28",
+     "place": "house 122 gate",
+     "action": "looks after a sleepy child"
+    },
+    {
+     "from": "21:44",
+     "place": "old tree",
+     "action": "walks the park path"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "Li Na told me she heard someone call her “Mariam” near the old tree.",
+     "voice": "L073"
+    },
+    {
+     "text": "She said she had never heard that name before and thought it was meant for someone else.",
+     "voice": "L074"
+    },
+    {
+     "text": "Aunty Mei knows the song. Please do not tell Li Na she caused this.",
+     "voice": "L075"
+    }
+   ],
+   "clue": null,
+   "rumor": "Passes on the name while protecting the victim from blame."
+  },
+  {
+   "name": "Syafiqah",
+   "house": 131,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "walks with a small lantern"
+    },
+    {
+     "from": "21:28",
+     "place": "house 131 gate",
+     "action": "checks broken lamps"
+    },
+    {
+     "from": "21:44",
+     "place": "small park",
+     "action": "walks the small park"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "The lamps that blink are already known to be faulty. That part is not supernatural.",
+     "voice": "L076"
+    },
+    {
+     "text": "But the reflection stayed after the lamp came back on. That part I cannot explain.",
+     "voice": "L077"
+    },
+    {
+     "text": "Separate the broken light from the single reflection clue.",
+     "voice": "L078"
+    }
+   ],
+   "clue": null,
+   "rumor": "Prevents a known lighting fault from becoming false evidence."
+  },
+  {
+   "name": "Grace",
+   "house": 141,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "gathers dropped cups"
+    },
+    {
+     "from": "21:28",
+     "place": "house 141 gate",
+     "action": "walks the side garden path"
+    },
+    {
+     "from": "21:44",
+     "place": "court",
+     "action": "waits at the court"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I heard people say a neighbor was responsible. Nobody could agree which neighbor.",
+     "voice": "L079"
+    },
+    {
+     "text": "I was there when the names changed three times in five minutes.",
+     "voice": "L080"
+    },
+    {
+     "text": "If you repeat a rumor, repeat the correction too.",
+     "voice": "L081"
+    }
+   ],
+   "clue": null,
+   "rumor": "Shows how a rumour spreads without naming a target."
+  },
+  {
+   "name": "Hui Min",
+   "house": 158,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "takes a careful look at the evidence board"
+    },
+    {
+     "from": "21:28",
+     "place": "house 158 gate",
+     "action": "checks the street clock"
+    },
+    {
+     "from": "21:44",
+     "place": "canal path",
+     "action": "walks the canal-side path"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "The street clock is two minutes slow. Daniel's stopped watch is the better timestamp.",
+     "voice": "L082"
+    },
+    {
+     "text": "I checked it against the guardhouse log at the start of the evening.",
+     "voice": "L083"
+    },
+    {
+     "text": "Use 9:17 for the event, not the clock over the court. And the shape someone saw run to the guardhouse was only a branch crossing the lamp.",
+     "voice": "L084"
+    }
+   ],
+   "clue": null,
+   "rumor": "Adds a reliability check to the timeline."
+  },
+  {
+   "name": "Alya",
+   "house": 174,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "sits where she can see the canal path"
+    },
+    {
+     "from": "21:28",
+     "place": "house 174 gate",
+     "action": "follows the dry route"
+    },
+    {
+     "from": "21:44",
+     "place": "court",
+     "action": "waits at the court"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "The damp shine crossed the path but left no wet footprints.",
+     "voice": "L085"
+    },
+    {
+     "text": "It ended at the canal-side row, where the old tree's shadow reaches the houses.",
+     "voice": "L086"
+    },
+    {
+     "text": "That narrows the area, not the house. Use the address puzzle.",
+     "voice": "L087"
+    }
+   ],
+   "clue": null,
+   "rumor": "Strengthens the area while avoiding an early accusation."
+  },
+  {
+   "name": "Rachel",
+   "house": 184,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "checks on the witnesses who look distressed"
+    },
+    {
+     "from": "21:28",
+     "place": "house 184 gate",
+     "action": "walks the road toward the main park"
+    },
+    {
+     "from": "21:44",
+     "place": "court side",
+     "action": "walks the court-side path"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I heard a child crying, then the bells. It sounded like it came from the old tree.",
+     "voice": "L088"
+    },
+    {
+     "text": "The crying stopped after the third note. Nobody was there when I looked.",
+     "voice": "L089"
+    },
+    {
+     "text": "I will remember the sound, but I cannot say it was a child.",
+     "voice": "L090"
+    }
+   ],
+   "clue": null,
+   "rumor": "Adds a memory that should not be treated as literal proof."
+  },
+  {
+   "name": "Sofea",
+   "house": 197,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "asks quietly whether Li Na's family has been reached"
+    },
+    {
+     "from": "21:28",
+     "place": "house 197 gate",
+     "action": "walks the quiet street"
+    },
+    {
+     "from": "21:44",
+     "place": "shelter",
+     "action": "waits at the shelter"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "The old song says the keeper returns a bell to the child before dawn.",
+     "voice": "L091"
+    },
+    {
+     "text": "Maybe the apparition thought the bell belonged to Li Na. That would explain the reaching, not excuse the fall.",
+     "voice": "L092"
+    },
+    {
+     "text": "We can understand the mistake and still stop the danger.",
+     "voice": "L093"
+    }
+   ],
+   "clue": null,
+   "rumor": "Offers a compassionate interpretation without excusing harm."
+  },
+  {
+   "name": "Anita",
+   "house": 210,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "keeps a written count of interviews"
+    },
+    {
+     "from": "21:28",
+     "place": "house 210 gate",
+     "action": "checks the route toward the canal"
+    },
+    {
+     "from": "21:44",
+     "place": "board",
+     "action": "waits at the map board"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "I counted twelve useful interviews, but we are missing the order of the sounds.",
+     "voice": "L094"
+    },
+    {
+     "text": "Once Suresh confirms the sequence, the three numbers can become an address.",
+     "voice": "L095"
+    },
+    {
+     "text": "The board counts interviews, not votes. We are not choosing a suspect. I first mistook a branch for someone running; I have withdrawn that report.",
+     "voice": "L096"
+    }
+   ],
+   "clue": null,
+   "rumor": "Reinforces that evidence adds up and is not a vote."
+  },
+  {
+   "name": "Kak Ros",
+   "house": 223,
+   "route": [
+    {
+     "from": "21:20",
+     "place": "court",
+     "action": "hums a melody under her breath"
+    },
+    {
+     "from": "21:28",
+     "place": "house 223 gate",
+     "action": "remembers the old verse"
+    },
+    {
+     "from": "21:44",
+     "place": "old tree",
+     "action": "waits by the old tree"
+    }
+   ],
+   "dialogue": [
+    {
+     "text": "The old verse is “three notes call the keeper, one shadow answers, seven knocks bring her home.”",
+     "voice": "L097"
+    },
+    {
+     "text": "My mother said the keeper was a caretaker who stayed through a flood so a child would not be alone.",
+     "voice": "L098"
+    },
+    {
+     "text": "That is old song. The numbers matter only when the recorder gives us their order.",
+     "voice": "L099"
+    }
+   ],
+   "clue": "old_song",
+   "rumor": "Her version corrects the frightening rumour about the legend."
+  }
+ ]
+}
