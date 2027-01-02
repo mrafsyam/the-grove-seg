@@ -7,7 +7,6 @@ A task is ticked only after it has been tested and is in the game.
 
 - [ ] Character maker, bottoms: the ten for men and ten for women of Raf's two pictures, and a section of its own for shoes, six for men and six for women; each sees only their own (built and tested, not live yet)
 - [ ] Character maker: a new Kid figure for boys and girls, made from the son and too young for the RT5, motorbikes and cars; and every man a player makes is built from the Father's model and stands as he does (built and tested, not live yet)
-- [ ] The laser gun from Raf's six-view picture: steel plates, glowing coils and a scope; lightning crawls over it as soon as it is out, and every charge, its beam and its blast have a random colour (built and tested, not live yet)
 - [ ] Main page: Raf's new picture, Father with the small laser gun in one hand, shooting, and new pictures on the cards (built and tested, not live yet)
 - [ ] The women stand as on Raf's pictures: hands clasped, arms down or arms crossed, one at random after every walk (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)
