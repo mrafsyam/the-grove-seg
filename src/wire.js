@@ -15,6 +15,7 @@ export const KINDS = {
   d: [...at, ['lean', 50, 'line'], ['stun', 1], ['act', 0]], // the delivery rider
   w: [...at, ['howl', 10], ['does', DOES], ['stun', 1]], // a werewolf
   g: [...at, ['y', 100, 'line'], ['does', DOES], ['on', ON], ['fade', 20, 'line'], ['going', 0], ['stun', 1]], // the ghost
+  z: [...at, ['act', 0]], // somebody who is only there during a story (src/storygame.js)
   h: [['gate', 0], ['door', 0]], // a home whose gate or door a neighbour has opened
 };
 const num = v => Number.isFinite(v) ? v : 0;

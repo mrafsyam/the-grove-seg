@@ -6,6 +6,7 @@ Positions and chat are passed on and forgotten. Two files are kept, in the Docke
 
 - `cats.json`: the names of the four cats, the same for everybody.
 - `players.json`: the usernames, how often each has changed character, and a salted hash of each 6-digit password. Nobody can read a password back from it. Nothing makes a backup of this file by itself. If it is damaged the server does not start, so that no username is given away twice.
+- `stories.json`: which story games are on, when they start, what the admin changed in them, and how far the one being played has come.
 
 The game itself stays on Vercel. A player who cannot reach the server plays alone.
 
@@ -59,5 +60,6 @@ Put these in `.env` or in `compose.yaml` under `environment`.
 | `ORIGINS` | Which websites may connect, with commas in between | `https://the-grove-seg.vercel.app` |
 | `MOST` | Players at the same time | 40 |
 | `PORT` | The port inside the container | 8080 |
-| `DATA` | The folder where `cats.json` and `players.json` are kept | `/data` in Docker; without it they last until the server stops |
+| `DATA` | The folder where `cats.json`, `players.json` and `stories.json` are kept | `/data` in Docker; without it they last until the server stops |
+| `ADMIN_KEY` | The password of the admin page for story games (`/admin.html` on the address of the game), at least 12 characters. Put it in `server/.env`, never in the repository. Without it nobody can change or start a story | none |
 | `BEHIND_PROXY` | `1` when a web server sits in front, so that it counts players by their real address | off; on in `compose.yaml` |

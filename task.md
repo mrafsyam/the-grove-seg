@@ -5,6 +5,8 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] Story games: an evening in which the neighbours play a part, with an admin page to set it up, switch it on or off, start and plan it. First story: The House That Kept the Rain, with Raf's 110 recorded lines (built and tested, not live yet; needs the new game server and its `ADMIN_KEY`)
+- [ ] Officer Bakar, made in Blender from Raf's two sheets, at the main park during the story (built and tested, not live yet)
 - [ ] Character maker, women: rebuilt from Raf's two sheets of a grown-up woman, with her own head, twelve faces, hair in a bun, arms and T-shirt; all clothes, figures and haircuts fit her (built and tested, not live yet)
 - [ ] Character maker, girl Kid: from Raf's two sheets, with her own face, plaits with bows, pinafore dress, short leggings and strap trainers (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)

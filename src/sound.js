@@ -31,6 +31,15 @@ export class Sound {
     for (let i = 0; i < beats; i++) { const t = t0 + i * 0.15, hz = 165 * pitch * (1 + 0.12 * Math.sin(i * 2.1) + (i === beats - 1 ? 0.14 : 0)); o.frequency.setValueAtTime(hz * 0.94, t); o.frequency.linearRampToValueAtTime(hz * 1.05, t + 0.1); g.gain.setTargetAtTime(0.5 * vol, t, 0.018); g.gain.setTargetAtTime(0, t + 0.09, 0.022); }
     g.connect(this.out); o.start(t0); o.stop(t0 + beats * 0.15 + 0.3);
   }
+  // A recording: fetched once, then played. done(whether it was heard); what comes back stops it
+  clip(url, vol = 1, done = () => {}) {
+    if (!this.ctx || !this.on) return null; const c = this.ctx; let src = null, over = false; const end = ok => { if (!over) { over = true; done(ok); } }, kept = this.clips ??= new Map(); if (kept.size > 24) kept.delete(kept.keys().next().value);
+    if (!kept.has(url)) kept.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => c.decodeAudioData(b)));
+    kept.get(url).then(b => { if (over) return; const g = c.createGain(); g.gain.value = vol * 1.5; src = c.createBufferSource(); src.buffer = b; src.connect(g).connect(this.out); src.onended = () => end(true); src.start(); }).catch(() => { kept.delete(url); end(false); });
+    return { stop() { over = true; try { src?.stop(); } catch { /* it had not begun */ } } };
+  }
+  bell(vol) { if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime; for (const [k, v, l] of [[1, 1, 0.9], [2.01, 0.6, 0.6], [2.76, 0.45, 0.4], [5.4, 0.25, 0.15]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880 * k; g.gain.setValueAtTime(0.3 * vol * v, t); g.gain.setTargetAtTime(0, t + 0.01, l); o.connect(g).connect(this.out); o.start(t); o.stop(t + 4); } } // small, of brass
+  gust() { if (!this.ctx || !this.on) return; const c = this.ctx, t = c.currentTime, n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); n.buffer = this.buf; n.loop = true; f.type = 'bandpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(700, t + 1.6); f.frequency.linearRampToValueAtTime(240, t + 4); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 4); n.connect(f).connect(g).connect(this.out); n.start(); n.stop(t + 4.1); } // cold wind across the park
   // One call of an animal: a tone that glides through `notes` [seconds, Hz], shaped by a mouth that opens and closes
   call(notes, { vol, rasp = 0, low = 700, high = 1500 }) {
     if (!this.ctx || !this.on || vol < 0.01) return; const c = this.ctx, t0 = c.currentTime + 0.02, len = notes.at(-1)[0], o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; f.type = 'bandpass'; f.Q.value = 2.2; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + len * 0.15); g.gain.setValueAtTime(vol, t0 + len * 0.6); g.gain.linearRampToValueAtTime(0, t0 + len);

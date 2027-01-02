@@ -5,7 +5,7 @@ import { tick } from './greet.js';
 import { Story } from './wire.js';
 
 const place = ['x', 'z', 'h', 'v', 'look', 'stun'];
-// game: { everybody, balls, cats, flock, extras, homes, blaster, get you, get held, hear(kind, x, z, much, i), greeted(p), lost(), holder(id): [where somebody else who carries a cat is, 'kid' or 'adult'] }
+// game: { everybody, balls, cats, flock, extras, homes, blaster, get you, get held, hear(kind, x, z, much, i), cast: who is only there during a story (src/storycast.js), greeted(p), lost(), holder(id): [where somebody else who carries a cat is, 'kid' or 'adult'] }
 export function makeShared(game, id = () => 0) {
   const { everybody, flock, extras, homes, blaster } = game, story = new Story(), open = new Map(), dazed = new Set(), names = new Map(); let on = false, doubt = 0;
   const put = (n, o) => { for (const k of place) n[k] = o[k]; return n; };
@@ -29,6 +29,7 @@ export function makeShared(game, id = () => 0) {
       const d = all.get('d0'); if (d) { const n = put(extras.delivery.n ??= { y: 0 }, d); n.lean = d.lean; names.set(n, 'd0'); speak(n, d.act, dt); daze(n, 1.6, {}, here); } else extras.delivery.n = null;
       extras.pack.all.forEach((w, i) => { const o = all.get('w' + i); if (!o) return w.n = null; const n = put(w.n ??= { y: 0 }, o); n.howl = o.howl; n.does = o.does; names.set(n, 'w' + i); daze(n, 1.9, {}, here); });
       const q = all.get('g0'), G = extras.ghosts; if (q) { const n = put(G.n ??= { on: {} }, q); n.y = q.y; n.does = q.does; if (n.on.kind !== q.on) n.on = { kind: q.on }; G.fade = q.fade; G.going = !!q.going; names.set(n, 'g0'); daze(n, 1.68, {}, here); } else { G.n = null; G.fade = 0; }
+      if (game.cast) { const now = new Set(); for (const [k, o] of all) if (k[0] === 'z') { const n = game.cast.node(k); if (!n) continue; put(n, o); now.add(k); speak(n, o.act, dt); } game.cast.keep(now); }
       for (const n of dazed) if (!here.has(n)) { dazed.delete(n); blaster.asleep.delete(n); }
       // gates and doors that a neighbour opens or shuts; what you open yourself stays as you left it
       for (const [k, o] of all) if (k[0] === 'h') { const was = open.get(k); if (was && was.gate === o.gate && was.door === o.door) continue; const h = homes.all.find(h => 'h' + h.n === k); if (!h || Math.hypot(h.x - you.x, h.z - you.z) > 90) continue; const l = homes.wake(h); for (const leaf of ['gate', 'door']) if (!!o[leaf] !== !!was?.[leaf]) l.open[leaf] = !!o[leaf]; open.set(k, o); }
