@@ -119,7 +119,7 @@ const made = new Map(), once = (key, f) => { if (!made.has(key)) made.set(key, f
 export function below({ legs, shoe, her, from, bones, shoes, size = 1 }) {
   BONE = Object.fromEntries(bones.map((b, i) => [b, i])); const cut = cutOf(legs, her), what = SHOES[shoe], { hem } = cut, k = `${from.key} ${+her} `, sock = what.socks && !her, list = [];
   list.push(...once(k + legs, () => cut.skirt ? skirt(hem, from) : trousers(legs, her, from)));
-  const lo = what.low ? 0.15 : 0.07, hi = cut.skirt ? 0.7 : min(0.66, hem + 0.055); if (hi > lo + 0.01) list.push(once(`${k}leg ${lo} ${hi}`, () => tube(from, size, lo, hi, max(3, Math.ceil((hi - lo) / 0.018)), () => 0, () => [1, 1, 1], 4, 'skin')));
+  const lo = what.low ? 0.15 : 0.07, hi = cut.skirt ? hem + 0.115 : min(0.66, hem + 0.055); if (hi > lo + 0.01) list.push(once(`${k}leg ${lo} ${hi}`, () => tube(from, size, lo, hi, max(3, Math.ceil((hi - lo) / 0.018)), () => 0, () => [1, 1, 1], 4, 'skin')));
   if (what.low) list.push(once(`${k}${what.low} ${size}`, () => worn(shoes, what.low, from, size, 4, 'skin'))); if (sock) list.push(once(k + 'sock', () => tube(from, size, 0.07, 0.168, 10, y => 0.0028 + 0.0012 * ease(0.15, 0.155, y) - 0.003 * ease(0.166, 0.168, y), j => grey(j ? 0.72 : 0.6), 7, null)));
   for (const [name, dye] of [[shoe, 'shoe'], [shoe + '_', null]]) list.push(once(`${k}${name} ${size}`, () => worn(shoes, name, from, size, 9, dye))); return list;
 }

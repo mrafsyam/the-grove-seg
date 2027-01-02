@@ -64,20 +64,21 @@ const opts = touch ? { far: 380, shadows: true, shadowMap: 2048, shade: 38, tree
 let ratio = Math.min(devicePixelRatio, touch ? 1.6 : 2);
 renderer.shadowMap.enabled = opts.shadows; softShadows(renderer, touch); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; // both used once, by the last pass in fx.js
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1700), fx = makeFx(renderer, touch ? { samples: 2, taps: 8, mirrorScale: 0.35, airSteps: 8, airScale: 0.34, streak: 5 } : {}), roads = new RoadIndex(W.roads);
-camera.layers.enable(FLAT); let shine = []; Object.assign(opts, { renderer, onSky: (...a) => { shine = a; bikeSky(...a); for (const b of Object.values(bikes)) b.setSky(...a); for (const m of others?.all ?? []) m.setSky(...a); lobby?.setSky(...a); } });
-let lobby, others; const bikes = {}, world = buildWorld(scene, W, roads, opts), sound = new Sound(saved.sound ?? true);
+camera.layers.enable(FLAT); let shine = []; Object.assign(opts, { renderer, onSky: (...a) => { shine = a; bikeSky(...a); laser?.setSky(...a); for (const b of Object.values(bikes)) b.setSky(...a); for (const m of others?.all ?? []) m.setSky(...a); lobby?.setSky(...a); } });
+let lobby, others, laser; const bikes = {}, world = buildWorld(scene, W, roads, opts), sound = new Sound(saved.sound ?? true);
 
 // ---- which scooter ----
-let own = read(saved.look), mine = saved.who === 'me' && saved.kind === 'rt5' && !!own; // the player's own character, and whether they play as it: it rides the RT5 and walks like the father
-let chosen = saved.kind === 'walk' ? 'kid' : SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
+let own = read(saved.look), mine = saved.who === 'me' && !!own; const ofMine = () => isChild(own) ? 'kid' : 'rt5'; // the player's own character, whether they play as it, and what it rides: a grown-up the RT5, a child the son's kick scooter
+let chosen = mine ? ofMine() : saved.kind === 'walk' ? 'kid' : SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
   paint = PAINTS[saved.paint] ? saved.paint : 0, bike;
-const build = k => bikes[k] ??= (m => { scene.add(m.root); m.root.visible = false; m.setSky(...shine); m.setLight(lamps); m.setPaint(paint); m.dress?.(mine ? own : null); return m; })(k === 'car' ? makeCar(world.carpark) : k === 'bike' ? makeMotor(motos) : k === 'adult' || k === 'walk' ? makeWalker(k === 'walk' ? 'kid' : k) : makeScooter(k, paint, renderer));
+const suit = k => mine && isChild(own) === (k === 'walk' || k === 'kid') ? own : null; // the player's own character, on the model it is made from
+const build = k => bikes[k] ??= (m => { scene.add(m.root); m.root.visible = false; m.setSky(...shine); m.setLight(lamps); m.setPaint(paint); m.dress?.(suit(k)); return m; })(k === 'car' ? makeCar(world.carpark) : k === 'bike' ? makeMotor(motos) : k === 'adult' || k === 'walk' ? makeWalker(k === 'walk' ? 'kid' : k) : makeScooter(k, paint, renderer));
 const body = () => kind !== 'walk' ? kind : who === 'adult' ? 'adult' : 'walk', small = () => body() === 'walk' || kind === 'kid'; // which model is moving, and whether it is child-sized
 const useBike = () => { bike = build(body()); for (const k in bikes) bikes[k].root.visible = bikes[k] === bike || k === parked?.kind; for (const k of ['rt5', 'kid']) bikes[k]?.park(k === parked?.kind); document.body.classList.toggle('afoot', kind === 'walk'); };
 const settle = t => { for (let i = 0; i < 4; i++) { solids.resolve(t, SPECS.walk.radius, true); homes.resolve(t, SPECS.walk.radius, true); } };
 function leave(k, p) { parked = { kind: k, x: p.x, z: p.z, y: p.y, h: p.h, climb: p.climb, tilt: p.tilt }; build(k).pose({ ...newRide(p.x, p.z, p.h), y: p.y, climb: p.climb, tilt: p.tilt }, 0.5); }
 const carHere = () => { const c = homes.inside ? null : cars.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z)); return c && world.carpark.body(c.kind) ? c : null; }; // not before its shape has arrived
-const tooYoung = () => who !== 'adult' || mine && isChild(own), gap = b => { const [u, v] = toLocal(s.x, s.z, b); return Math.hypot(Math.max(0, Math.abs(u) - b.w / 2), Math.max(0, Math.abs(v) - b.d / 2)); };
+const tooYoung = () => who !== 'adult', gap = b => { const [u, v] = toLocal(s.x, s.z, b); return Math.hypot(Math.max(0, Math.abs(u) - b.w / 2), Math.max(0, Math.abs(v) - b.d / 2)); };
 const bikeHere = () => { const b = bikeBy(), c = b && tooYoung() && carHere(); return c && gap(c) < gap(b) ? null : b; }; // beside both, a child is told about the nearer one
 const bikeBy = () => homes.inside ? null : motos.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z));
 function leaveBike() { motos.leave(s); garage.refresh(); }
@@ -147,7 +148,7 @@ function balls(dt) { // after the body is posed
   const t = ball.held ? 'Shoot' : sights.on ? null : 'Laser', l = $('#fire span'); if (t && l.textContent !== t) { l.textContent = t; $('#fire').classList.toggle('ball', ball.held); $('#fire').title = ball.held ? 'Shoot at the ring (X)' : LASER; }
 }
 // ---- the stun blaster ----
-const blaster = new Blaster(), laser = makeLaser(scene), awake = n => !(n?.stun > 0);
+laser = makeLaser(scene); laser.setSky(...shine); const blaster = new Blaster(), awake = n => !(n?.stun > 0);
 /* every living thing: neighbours, also in bed, players, the delivery rider, werewolves, cats, crows and the ghost */ const pets = () => homes.inside ? [] : [...cats.filter(c => c !== held && c.body?.root.visible).map(c => ({ n: c.n, tall: 0.34, pet: true, wild: true, label: names.of(coatOf(c)) || 'Cat', shown: () => c.body.root.visible })), ...(crows?.mesh.body.visible ? flock.birds.map(b => ({ n: b, tall: 0.22, bird: true, wild: true, label: 'Crow', shown: () => crows.mesh.body.visible })) : [])];
 const targets = () => homes.inside ? everybody.filter(p => p.m && p.home.h === homes.here && Math.abs(p.m.y - s.y) < 1 && p.body?.root.visible).map(p => ({ n: p.m, tall: p.m.bed ? 0.35 : p.body.tall, name: p.name, wild: !!p.m.bed })) : [...everybody.filter(p => p.n && p.body?.root.visible).map(p => ({ n: p.n, tall: p.body.tall, name: p.name, shown: () => p.body.root.visible })), ...extras.targets(), ...(mates?.targets() ?? []), ...pets()];
 const sights = new Aim(), cross = makeCrosshair($('#hud')), open = () => { if (homes.inside) return () => true; const near = solids.houses.filter(h => Math.hypot(h.x - s.x, h.z - s.z) < 55).map(h => [h, world.hill.at(h.x, h.z)]), you = { x: s.x, y: s.y + tall() * 0.9, z: s.z }; return n => !near.some(([h, base]) => shuts(h, you, n, base)); }, woods = { x: 1e9, z: 0, list: [] }, grown = () => { if (Math.hypot(s.x - woods.x, s.z - woods.z) > 5) Object.assign(woods, { x: s.x, z: s.z, list: treesNear(W.trees, s, (x, z) => world.hill.at(x, z)) }); return woods.list; }, range = () => homes.inside ? { reach: 3.4, floor: () => s.y, roof: s.y + 2.75 } : { floor: (x, z) => world.hill.at(x, z), trees: grown() }, tall = () => small() ? 1.02 : 1.72; let press = null; // press: what is held down to aim, and since when
@@ -157,7 +158,7 @@ function aimOff() { if (!sights.on) return; sights.stop(); s.v = 0; view.pitch =
 function pressAim(how) { if (press || paused || mode === 'menu') return; press = { how, t: 0 }; }
 function letAim(how, fire = true) { if (press?.how !== how) return; const aimed = sights.on; press = null; if (fire) aimed ? aimedShot() : shoot(); aimOff(); }
 function aimedShot() {
-  if (paused || !sights.on || !sights.eye || !blaster.ready) return false; const { target, end } = sights.shot(s, targets(), open(), range()), m = laser.muzzle(s, s.h, small()); blaster.fire({ ...m }, end, target); mates?.shot(m, end, target, shared?.idOf(target?.n)); laser.flash(m, small() ? 0.16 : 0.24, 0.09); laser.kick(); sound.zap(); flock.scare(s.x, s.z, 30); sights.tilt = Math.min(UP, sights.tilt + 0.006); return true;
+  if (paused || !sights.on || !sights.eye || !blaster.ready) return false; const { target, end } = sights.shot(s, targets(), open(), range()), m = laser.muzzle(s, s.h, small()); blaster.fire({ ...m }, end, target, laser.tone); mates?.shot(m, end, target, shared?.idOf(target?.n)); laser.flash(m, small() ? 0.16 : 0.24, 0.09); laser.kick(); sound.zap(); flock.scare(s.x, s.z, 30); sights.tilt = Math.min(UP, sights.tilt + 0.006); return true;
 }
 const fit = e => { homes.camera(head.set(s.x, s.y + tall() * 0.93, s.z), fitted.set(e.x, e.y, e.z)); return { x: fitted.x, y: fitted.y, z: fitted.z }; }, fitted = new THREE.Vector3();
 function aiming(dt) {
@@ -171,10 +172,10 @@ function shoot(from = null, dir = null, only = false) { // from, dir: the line o
   const free = open(), t = dir ? under(from, dir, s, targets(), free) : ahead(s, facing(), targets(), free); if (only && !t) return false; const kid = small(), high = s.y + (kid ? 0.72 : 1.42); let end;
   if (t) end = { x: t.n.x, y: (t.n.y ?? 0) + t.tall * 0.66, z: t.n.z }; else { const h = dir ? headingOf(dir.x, dir.z) : facing(), slope = dir ? dir.y / Math.max(0.05, Math.hypot(dir.x, dir.z)) : 0; end = farEnd(dir ? from : { x: s.x, y: high, z: s.z }, h, free, { slope, ...range() }); }
   /* you turn, the view stays */ const look = facing(); s.h = headingOf(end.x - s.x, end.z - s.z); camH = s.h; view.yaw = angleDiff(look, s.h); s.act = null; const flat = Math.hypot(end.x - s.x, end.z - s.z) || 1, aim = () => laser.hold(true, bike, s, kid, Math.atan2(end.y - high, flat), 1, camera, cam === 2); aim(); const m = laser.muzzle(s, s.h, kid);
-  blaster.fire({ ...m }, end, t); mates?.shot(m, end, t, shared?.idOf(t?.n)); laser.flash(m, kid ? 0.3 : 0.42, 0.11); laser.kick(); sound.zap(); flock.scare(s.x, s.z, 30); return true;
+  blaster.fire({ ...m }, end, t, laser.tone); mates?.shot(m, end, t, shared?.idOf(t?.n)); laser.flash(m, kid ? 0.3 : 0.42, 0.11); laser.kick(); sound.zap(); flock.scare(s.x, s.z, 30); return true;
 }
 function shots(dt) {
-  if (dt) { const { hits, awake: up } = blaster.step(dt); for (const h of hits) { laser.flash(h, h.target ? 0.65 : 0.35, h.target ? 0.22 : 0.12); if (h.target) cross.hit(); if (h.target) sound.crackle(Math.min(1, 9 / Math.max(3, Math.hypot(h.x - camera.position.x, h.z - camera.position.z)))); } for (const t of up) if (t.pet && t.shown()) sound.meow(0.2, 0.9); else if (!t.wild) t.n.act = { t: 0, len: 2.8, say: ['Huh? What happened?', 'Aduh, my head…', 'Eh? Where was I?', 'Alamak!'][Math.floor(Math.random() * 4)] }; }
+  if (dt) { const { hits, awake: up } = blaster.step(dt); for (const h of hits) { if (h.target) h.target.n.spark = h.tone; laser.flash(h, h.target ? 0.65 : 0.35, h.target ? 0.22 : 0.12, h.tone); if (h.target) cross.hit(); if (h.target) sound.crackle(Math.min(1, 9 / Math.max(3, Math.hypot(h.x - camera.position.x, h.z - camera.position.z)))); } for (const t of up) if (t.pet && t.shown()) sound.meow(0.2, 0.9); else if (!t.wild) t.n.act = { t: 0, len: 2.8, say: ['Huh? What happened?', 'Aduh, my head…', 'Eh? Where was I?', 'Alamak!'][Math.floor(Math.random() * 4)] }; }
   const posing = kind === 'walk' && !held && !(blaster.out > 0) && ['shoot', 'snipe'].includes(s.move?.id); if (posing) laser.load(); const on = posing || kind === 'walk' && !held && blaster.out > 0; if (on || laser.out > 0.005) laser.hold(on, bike.bones && kind === 'walk' ? bike : { bones: { armR: {}, foreR: {}, armL: {}, foreL: {} } }, s, small(), posing ? 0 : blaster.pitch, dt, camera, cam === 2 || kind !== 'walk'); laser.sight(sights.end, sights.on ? sights.near : 0, sights.eye); laser.draw(blaster, dt, camera, sight);
 }
 let pace = ON_FOOT[saved.pace] ? saved.pace : 'walk', running = false; // on foot: the pace you chose, and Shift held down
@@ -372,8 +373,8 @@ $('#free').addEventListener('click', start);
 $('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', () => { choosing = true; openLobby(); });
 function pictured() { const b = document.body.classList; return b.contains('pictured') && !b.contains('making'); } // the menu shows the front picture, not the 3D square
 const pick = (k, my = false) => { // `kid` is the son, `rt5` the father; everybody begins on the scooter. my: the player's own character
-  mine = my && !!own; chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad'; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now);
-  for (const m of [bikes.rt5, bikes.adult, bikes.bike]) m?.dress(mine ? own : null); $('#angles [data-view=top]').textContent = mine ? 'Back' : 'Top';
+  mine = my && !!own; if (mine) k = ofMine(); chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = !mine && k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad'; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now);
+  for (const q in bikes) bikes[q].dress?.(suit(q)); $('#angles [data-view=top]').textContent = mine ? 'Back' : 'Top';
   document.body.classList.toggle('kid', son); document.body.classList.toggle('pictured', !mine); showChanges(); lobby.show(k, paint, mine); moves.show();
 };
 const mineButton = $('[data-who=me]'), showMine = () => { // the third card: an invitation, or the character with its name

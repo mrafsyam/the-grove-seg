@@ -1,7 +1,7 @@
 // Dresses the grown-up as a player's own character: another build, haircut, clothes and colours (look.js says what there is).
 // The parts come from man/shape.js and man/wardrobe.js, both made by tools/sculpt-man.mjs.
 import * as THREE from 'three';
-import { CLOTH, HAIRS, SHOE_CLOTH, SKINS, WRAPPED, idOf, isChild } from './look.js';
+import { CLOTH, HAIRS, SHOE_CLOTH, SKINS, WRAPPED, idOf } from './look.js';
 import { below, unpack } from './bottoms.js';
 import { geometryOf, pictures } from './person.js';
 import { partOf } from './skin.js';
@@ -16,11 +16,10 @@ const BUILD = {
   big: { chest: 1.13, waist: 1.22, hips: 1.13, arm: 1.16, leg: 1.12, neck: 1.1, out: 0.022, belly: 0.045 }, curvy: { chest: 0.87, waist: 0.76, hips: 1.03, arm: 0.78, leg: 0.96, neck: 0.82, head: 0.97, jaw: 0.14, bust: 0.03, out: 0.012, tall: 0.95 },
   petite: { chest: 0.82, waist: 0.74, hips: 0.92, arm: 0.74, leg: 0.84, neck: 0.78, head: 0.98, jaw: 0.14, bust: 0.018, out: 0.008, tall: 0.91 }, teen: { chest: 0.83, waist: 0.82, hips: 0.87, arm: 0.78, leg: 0.84, neck: 0.8, head: 1.05, jaw: 0.05, tall: 0.86 },
 };
-// The men and the children are made from the Father (likeness.js), and he is heavy already: 1 is his
-const KID = { chest: 0.72, waist: 0.72, hips: 0.76, arm: 0.72, leg: 0.74, neck: 0.76, head: 1.28, belly: -0.03, legs: 0.9, tall: 0.7 };
+// The men are made from the Father (likeness.js), and he is heavy already: 1 is his
 const HIS = {
   average: {}, slim: { chest: 0.86, waist: 0.76, hips: 0.86, arm: 0.8, leg: 0.84, neck: 0.86, jaw: 0.07, belly: -0.03 }, athletic: { chest: 1.03, waist: 0.84, hips: 0.92, arm: 1.06, leg: 0.97, neck: 0.98, jaw: 0.03, belly: -0.035, tall: 1.03 },
-  big: { chest: 1.1, waist: 1.17, hips: 1.1, arm: 1.12, leg: 1.1, neck: 1.08, out: 0.02, belly: 0.04 }, teen: { chest: 0.78, waist: 0.72, hips: 0.8, arm: 0.72, leg: 0.78, neck: 0.74, head: 1.04, jaw: 0.07, belly: -0.03, tall: 0.87 }, kid: KID,
+  big: { chest: 1.1, waist: 1.17, hips: 1.1, arm: 1.12, leg: 1.1, neck: 1.08, out: 0.02, belly: 0.04 }, teen: { chest: 0.78, waist: 0.72, hips: 0.8, arm: 0.72, leg: 0.78, neck: 0.74, head: 1.04, jaw: 0.07, belly: -0.03, tall: 0.87 },
 };
 // The same figures as a woman
 const HERS = {
@@ -52,7 +51,11 @@ export function reshape(b, J) {
 let shape, more, soft, wanted, base, extra, shoes;
 // The parts, fetched once, when somebody first needs them
 export const loadWardrobe = mine => wanted ??= (async () => { const [w, s, p] = await Promise.all([import('./man/wardrobe.js'), import('./man/shoes.js'), pictures({ map: new URL('./man/man-soft.webp', import.meta.url).href, roughnessMap: new URL('./man/man-soft-r.webp', import.meta.url).href })]); shape = mine; more = w.default; shoes = unpack(s.default); soft = p; base = geometryOf(shape); extra = geometryOf(more); learn(base, shape.bones); })().catch(e => { wanted = null; throw e; });
-export const wardrobeReady = () => !!base;
+// Most haircuts are a file of their own, fetched when somebody wears them (tools/hairs.mjs)
+export const CUT = new Set(['fringe', 'curly', 'bob', 'long', 'pony', 'bun', 'undercut', 'pompadour', 'crew', 'slick', 'curlyfade', 'waves', 'dreads', 'pixie', 'braids', 'bangs', 'half', 'lob', 'beanie', 'bucket', 'bandana']);
+const cuts = {}, coming = {};
+export const loadHair = look => { const id = idOf(look, 'hair'); return !CUT.has(id) || cuts[id] ? Promise.resolve() : coming[id] ??= import(`./man/hair/${id}.js`).then(m => { cuts[id] = { ...m.default, base: geometryOf(m.default) }; }).catch(e => { delete coming[id]; throw e; }); };
+export const wardrobeReady = look => !!base && (!CUT.has(idOf(look, 'hair')) || !!cuts[idOf(look, 'hair')]);
 // The same points with fewer triangles: the head more simply, and hair without its locks
 export function lighter(g, o) {
   const I = [], x = g.index.array; let pack = 0; const { parts } = g.userData; parts.forEach(([name, , from], i) => { if (from === g.userData.pack) pack = I.length; const less = o.light[name]; if (less != null) for (const v of picked(less)) I.push(v); else for (let t = from, to = parts[i + 1]?.[2] ?? x.length; t < to; t++) I.push(x[t]); });
@@ -62,29 +65,33 @@ const unpacked = new Map(), picked = s => { if (!unpacked.has(s)) { const b = at
 const lin = hex => new THREE.Color(hex).toArray(), SKIN = lin('#ab704d'), OLD = lin('#15110f'), DENIM = lin('#263f66');
 export const SHADED = 0.67; // how the plain colour is written in wardrobe.js
 const range = (g, name) => { const { parts } = g.userData, i = parts.findIndex(p => p[0] === name), a = parts[i], b = parts[i + 1]; return { v0: a[1], i0: a[2], v1: b ? b[1] : Infinity, i1: b ? b[2] : Infinity }; };
+const cutOf = hair => CUT.has(hair) ? cuts[hair].parts.map(([name]) => [cuts[hair], name]) : ['swept', 'bald', 'buzz'].includes(hair) ? [] : [[more, hair]];
 export function wearing(look) { // the parts this look is made of, the backpack last
-  if (likeFather(look)) { const hair = idOf(look, 'hair'), top = idOf(look, 'top'), list = []; if (!['swept', 'bald', 'buzz'].includes(hair)) list.push([more, hair]); if (top === 'hoodie') list.push([more, 'pocket'], ...(hair === 'scarf' ? [] : [[more, 'hood']])); if (look.glasses) list.push([more, 'glasses']); return { list, pack: list.length }; } // what the Father does not have himself
+  if (likeFather(look)) { const hair = idOf(look, 'hair'), top = idOf(look, 'top'), list = cutOf(hair); if (top === 'hoodie') list.push([more, 'pocket'], ...(hair === 'scarf' ? [] : [[more, 'hood']])); if (look.glasses) list.push([more, 'glasses']); return { list, pack: list.length }; } // what the Father does not have himself
   const hair = idOf(look, 'hair'), top = idOf(look, 'top'), list = [[shape, 'head'], [shape, 'nape'], [shape, 'shirt'], [shape, 'skin']];
-  if (hair === 'swept') list.push([shape, 'hair'], [shape, 'locks']); else if (hair !== 'bald') list.push([more, hair]); if (hair === 'cap') list.push([more, 'buzz']);
+  if (hair === 'swept') list.push([shape, 'hair'], [shape, 'locks']); else if (CUT.has(hair)) for (const [name] of cuts[hair].parts) list.push([cuts[hair], name]); else if (hair !== 'bald') list.push([more, hair]); if (WRAPPED.has(hair) && hair !== 'scarf') list.push([more, 'buzz']);
   if (top === 'polo') list.push([more, 'collar']); if (top === 'hoodie') list.push([more, 'pocket'], ...(hair === 'scarf' ? [] : [[more, 'hood']])); // a headscarf covers it
   if (look.beard && !look.sex) list.push([more, 'beard']); if (look.glasses) list.push([more, 'glasses']); const n = list.length; if (look.pack) list.push([shape, 'pack'], [shape, 'strap']); return { list, pack: n };
 }
+export const boneNames = () => shape.bones;
+// how: other parts, and where they go (src/kidlook.js); below: also what is worn below the waist, and cloth: where its cloth goes, if that is elsewhere
+export const partsOnHead = look => [...cutOf(idOf(look, 'hair')), ...(look.glasses ? [[more, 'glasses']] : [])];
 // What is worn below the waist (src/bottoms.js), made of the trousers of the one who wears it
-let hers; function lower(look) {
-  const man = likeFather(look); if (!hers) { const r = range(base, 'jeans'); hers = { key: 'her', g: base, dx: 0, dz: 0, ok: (v, t) => t >= r.i0 && t < r.i1 }; }
-  return below({ legs: idOf(look, 'legs'), shoe: idOf(look, 'shoes'), her: !!look.sex, from: man ? trousersOf(base, hers.ok) : hers, bones: shape.bones, shoes, size: isChild(look) ? 0.88 : look.sex ? 0.93 : 1 }).map(({ g, id, dye }) => ({ v0: 0, i0: 0, v1: g.attributes.position.count, i1: g.index.count, g, id, dye, name: 'below', near: man }));
+let hers; function lower(look, child) { // child: made for the usual legs and moved over to the son's afterwards (src/kidlook.js)
+  const man = !child && likeFather(look); if (!hers) { const r = range(base, 'jeans'); hers = { key: 'her', g: base, dx: 0, dz: 0, ok: (v, t) => t >= r.i0 && t < r.i1 }; }
+  return below({ legs: idOf(look, 'legs'), shoe: idOf(look, 'shoes'), her: !!look.sex, from: man ? trousersOf(base, hers.ok) : hers, bones: shape.bones, shoes, size: look.sex && !child ? 0.93 : 1 }).map(({ g, id, dye }) => ({ v0: 0, i0: 0, v1: g.attributes.position.count, i1: g.index.count, g, id, dye, name: 'below', near: man }));
 }
-export function makeShape(look, full = true) {
-  const J = Object.fromEntries(shape.bones.map(b => [b, new THREE.Vector3(...shape.joints[b])])), b = buildOf(look), plain = likeFather(look) ? reshape(b, jointsOf()) : reshape(b, J), dressed = likeFather(look) ? placing(look, plain) : plain, { list, pack } = wearing(look), arms = new Set(shape.bones.map((n, i) => /^(arm|fore|hand|grip)/.test(n) ? i : -1));
+export function makeShape(look, full = true, how) {
+  const J = Object.fromEntries(shape.bones.map(b => [b, new THREE.Vector3(...shape.joints[b])])), b = buildOf(look), plain = how ? how.move : likeFather(look) ? reshape(b, jointsOf()) : reshape(b, J), dressed = !how && likeFather(look) ? placing(look, plain) : plain, { list, pack } = how ? { list: how.list, pack: how.list.length } : wearing(look), arms = new Set(shape.bones.map((n, i) => /^(arm|fore|hand|grip)/.test(n) ? i : -1));
   const hair = idOf(look, 'hair'), top = idOf(look, 'top'), sleeves = top === 'sleeves' || top === 'hoodie', cloth = i => lin(CLOTH[i][1]), tone = lin(SKINS[look.skin][1]), locks = lin(HAIRS[look.hairColour][1]), wrap = cloth(look.wrapColour), shirt = cloth(look.topColour), legs = cloth(look.legsColour), shod = lin(SHOE_CLOTH[look.shoeColour][1]), rate = tone.map((v, i) => v / SKIN[i]), denim = idOf(look, 'legs') === 'jeans';
-  const at = list.map(([o, name]) => { const g = o === shape ? base : extra, r = range(g, name); r.v1 = Math.min(r.v1, g.attributes.position.count); r.i1 = Math.min(r.i1, g.index.count); return { ...r, g, name }; }); at.splice(pack, 0, ...lower(look)); const last = pack + at.length - list.length, n = at.reduce((q, r) => q + r.v1 - r.v0, 0);
+  const at = list.map(([o, name]) => { const g = o === shape ? base : o === more ? extra : o.base, r = range(g, name); r.v1 = Math.min(r.v1, g.attributes.position.count); r.i1 = Math.min(r.i1, g.index.count); return { ...r, g, name }; }); if (!how || how.below) at.splice(pack, 0, ...lower(look, !!how)); const last = pack + at.length - list.length, n = at.reduce((q, r) => q + r.v1 - r.v0, 0);
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Uint16Array(n * 2), K = new Uint8Array(n), D = new Uint8Array(n), SI = new Uint8Array(n * 4), SW = new Uint8Array(n * 4), I = []; let v = 0, from = 0; const o = [0, 0, 0], q = [0, 0, 0], e = 1e-3, blank = [Math.round((460 / 2048) * 65535), Math.round((1920 / 2048) * 65535)]; // a white place in the picture
   at.forEach((r, i) => {
-    const move = r.near ? plain : dressed; if (i === last) from = I.length; const a = r.g.attributes, x = r.g.index.array, d = v - r.v0; const less = !full && r.g === base ? shape.light[r.name] : null; if (less != null) for (const t of picked(less)) I.push(t + d); else for (let t = r.i0; t < r.i1; t++) I.push(x[t] + d);
+    const move = r.near ? plain : r.id === 5 && how?.cloth || dressed; if (i === last) from = I.length; const a = r.g.attributes, x = r.g.index.array, d = v - r.v0; const less = full ? null : r.name === 'locks' ? '' : r.g === base ? shape.light[r.name] : null; if (less != null) for (const t of picked(less)) I.push(t + d); else for (let t = r.i0; t < r.i1; t++) I.push(x[t] + d);
     const paint = r.name === 'head' || r.name === 'nape' ? (c, j) => { const f = hair === 'bald' || hair === 'scarf' ? 0 : clamp((1 - c[0] / (r.name === 'nape' ? SKIN[0] : 1)) / (1 - OLD[0] / SKIN[0])); return j === undefined ? 0 : mix(r.name === 'nape' ? tone[j] : rate[j], locks[j] / (r.name === 'nape' ? 1 : SKIN[j]), f); }
       : r.name === 'hair' || r.name === 'locks' ? (c, j) => locks[j] * c[0] / OLD[0] : r.name === 'shirt' ? (c, j) => shirt[j] * (sleeves ? 1 : c[0] < 0.018 ? 0.62 : 0.94 + 0.12 * clamp((c[0] - 0.034) / 0.02)) : r.name === 'skin' ? (c, j) => tone[j] 
       : r.name === 'below' ? r.dye === 'skin' ? (c, j) => tone[j] * c[j] : r.dye === 'shoe' ? (c, j) => shod[j] * c[j] / SHADED : r.dye === 'legs' ? denim && r.id === 5 ? (c, j) => legs[j] / DENIM[j] * 0.95 * c[j] : (c, j) => legs[j] * c[j] : (c, j) => c[j]
-      : r.name === 'buzz' ? (c, j) => mix(tone[j], locks[j], 0.95) : r.name === 'collar' || r.name === 'hood' || r.name === 'pocket' ? (c, j) => shirt[j] * c[0] / SHADED : r.g === extra && r.name !== 'glasses' ? (c, j) => (WRAPPED.has(r.name) ? wrap : locks)[j] * c[0] / SHADED : (c, j) => c[j];
+      : r.name === 'buzz' ? (c, j) => mix(tone[j], locks[j], 0.95) : r.name === 'collar' || r.name === 'hood' || r.name === 'pocket' ? (c, j) => shirt[j] * c[0] / SHADED : r.g !== base && r.name !== 'glasses' ? (c, j) => (WRAPPED.has(r.name) ? wrap : locks)[j] * c[0] / SHADED : (c, j) => c[j];
     const picture = r.name === 'head' || r.name === 'beard' || r.name === 'locks' || r.id === 5 && denim, id = r.id ?? partOf(r.name), tuck = r.near && id === 5 && idOf(look, 'body') !== 'average';
     for (let k = r.v0; k < r.v1; k++, v++) {
       let px = a.position.getX(k), py = a.position.getY(k), pz = a.position.getZ(k), nx = a.normal.getX(k), ny = a.normal.getY(k), nz = a.normal.getZ(k), arm = 0; for (let j = 0; j < 4; j++) { SI[v * 4 + j] = a.skinIndex.array[k * 4 + j]; const w = SW[v * 4 + j] = a.skinWeight.array[k * 4 + j]; if (arms.has(SI[v * 4 + j])) arm += w / 255; } if (id === 3 || id === 4) { if (Math.abs(px) < 0.13) arm = 0; } else arm = 0;

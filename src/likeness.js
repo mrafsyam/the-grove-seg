@@ -1,24 +1,14 @@
 // A player's own character made from the Father (src/father.js): his body, head, hands and twelve faces in another build, with other clothes, hair and colours.
-// Every man is made this way, and every child. What he does not have himself, such as other haircuts, a hood or glasses, comes from src/man/wardrobe.js, moved over from the
+// Every man is made this way. A child is made from the son instead (kidlook.js). What he does not have himself, such as other haircuts, a hood or glasses, comes from src/man/wardrobe.js, moved over from the
 // head and shoulders it was made for to his. look.js says what there is, wardrobe.js how the builds differ.
 import * as THREE from 'three';
-import { CLOTH, HAIRS, SKINS, idOf, isChild } from './look.js';
+import { CLOTH, HAIRS, SKINS, idOf } from './look.js';
 import { bodyOf, headOf, restOf } from './father.js';
 import { clamp, ease } from './sculpt.js';
 
 const mix = (a, b, t) => a + (b - a) * t, bell = (v, at, wide) => Math.exp(-(((v - at) / wide) ** 2));
-export const likeFather = look => !look.sex || isChild(look);
-const WRIST = 0.852, EYE = [0.039, 1.6175]; // how far down long sleeves go, and where his eyes are
-
-// ---- a child's face ----
-// Larger eyes, a small nose, a short round chin and a higher forehead. Moves a point of his head, in place
-function young(o) {
-  const s = o[0] < 0 ? -1 : 1; let x = o[0] * s, [, y, z] = o; const side = x; if (y < 1.45) return o; const front = ease(-0.045, -0.075, z), up = ease(1.44, 1.51, y);
-  const dx = x - EYE[0], dy = y - EYE[1], w = front * Math.exp(-(dx * dx + dy * dy) / 0.00062) * ease(0, 0.014, x); x += dx * 0.42 * w; y += dy * 0.62 * w; y += 0.006 * front * (bell(side, 0.022, 0.016) + bell(side, -0.022, 0.016)) * bell(y, 1.648, 0.012); // and brows that are less stern
-  const nose = front * bell(x, 0, 0.026) * bell(y, 1.583, 0.024); z += 0.014 * nose; x *= 1 - 0.3 * nose;
-  const low = ease(1.6, 1.5, y); x *= 1 - 0.1 * low * up; x *= 1 - 0.14 * front * bell(y, 1.543, 0.02) * ease(0.055, 0.02, x); y += 0.13 * Math.max(0, 1.59 - y) * up * ease(0.03, -0.03, z); z += 0.006 * front * low; // the chin
-  const high = Math.max(0, y - 1.645); y += high * 0.1; x *= 1 + 0.25 * Math.min(0.1, high) * 1.2; o[0] = x * s; o[1] = y; o[2] = z; return o;
-}
+export const likeFather = look => !look.sex;
+const WRIST = 0.852; // how far down long sleeves go
 
 // ---- from the one the clothes were made for to him ----
 // How far each is from the middle of the head in every direction, and from the middle of the trunk at every height
@@ -80,14 +70,19 @@ function collared(g, bones) {
   const I = Array.from(g.index.array), bag = I.splice(load), a = plus(g, I, closest(g, 4, 0.06, 1.25, -0.1), ROUND, 10, at, p => [p[0], 0.05, p[2] - AXIS], () => [[chest, 1], [0, 0], [0, 0], [0, 0]]); a.setIndex([...a.index.array, ...bag]); a.userData.pack = a.index.count - bag.length; return a;
 }
 const bare = {}, cut = {}, kept = {}, rest = full => kept[full] ??= { body: restOf(bodyOf(full)), head: headOf(full) };
+// The same onto another head, given by the distance to its surface and its middle; size: how much thinner things are on it; low: where a point below the chin goes; down: how much lower things sit on it, by how far forward they are
+export function onto(skull, c, size, low, down) {
+  const far = []; for (let v = 0; v < DOWN; v++) for (let u = 0; u < ACROSS; u++) { const a = ((u + 0.5) / ACROSS - 0.5) * Math.PI * 2, b = (v + 0.5) / DOWN * Math.PI, d = [Math.sin(a) * Math.sin(b), Math.cos(b), -Math.cos(a) * Math.sin(b)]; let r = 0; for (let k = 0; k < 40; k++) r -= skull(...c.map((q, i) => q + d[i] * r)) * 0.9; far.push(r); }
+  return (x, y, z, arm, o) => { const X = x, Y = y - HEAD[0][1], Z = z - HEAD[0][2], r = Math.hypot(X, Y, Z) || 1e-6, u = round(X, Z), D = Y - down(z), l = Math.hypot(X, D, Z) || 1e-6, R = read(far, u, aside(D, l)) + 0.0016 + (r - read(was.head, u, aside(Y, r))) * size, k = Math.max(R, 0.01) / l, t = ease(1.47, 1.57, y), [a, b, d] = low(x, y, z); o[0] = mix(a, c[0] + X * k, t); o[1] = mix(b, c[1] + D * k, t); o[2] = mix(d, c[2] + Z * k, t); return o; };
+}
 // Where the parts of the wardrobe go: over to him, then to somebody of this build
-export const placing = (look, move) => { const q = [0, 0, 0], child = isChild(look); return (x, y, z, arm, o) => { over(x, y, z, q); if (child) young(q); return move(q[0], q[1], q[2], arm, o); }; };
+export const placing = (look, move) => { const q = [0, 0, 0]; return (x, y, z, arm, o) => { over(x, y, z, q); return move(q[0], q[1], q[2], arm, o); }; };
 // J: his joints; move: reshape() of wardrobe.js for his joints
 export function shapeOf(look, move, J, full) {
-  const { body: usual, head: whole } = rest(full), polo = idOf(look, 'top') === 'polo', long = polo ? cut['polo' + full] ??= collared(usual, NAMES) : usual, body = cut[polo + ' ' + full] ??= without(long), head = idOf(look, 'hair') === 'swept' ? whole : bare[full] ??= crowned(whole), child = isChild(look), top = idOf(look, 'top'), sleeves = top === 'sleeves' || top === 'hoodie', S = J.armR, E = J.foreR, H = J.handR, soft = child || idOf(look, 'face') === 'soft' ? 1 : 0;
+  const { body: usual, head: whole } = rest(full), polo = idOf(look, 'top') === 'polo', long = polo ? cut['polo' + full] ??= collared(usual, NAMES) : usual, body = cut[polo + ' ' + full] ??= without(long), head = idOf(look, 'hair') === 'swept' ? whole : bare[full] ??= crowned(whole), top = idOf(look, 'top'), sleeves = top === 'sleeves' || top === 'hoodie', S = J.armR, E = J.foreR, H = J.handR, soft = idOf(look, 'face') === 'soft' ? 1 : 0;
   function remade(g, head) {
     const a = g.attributes, n = a.position.count, part = a.aPart.array, P = new Float32Array(n * 3), N = new Float32Array(n * 3), o = [0, 0, 0], q = [0, 0, 0], r = [0, 0, 0], e = 1e-3, out = new THREE.BufferGeometry();
-    const go = (x, y, z, arm, to) => { if (!head) return move(x, y, z, arm, to); r[0] = x; r[1] = y; r[2] = z; if (child) young(r); else if (soft && y < 1.6) r[0] *= 1 - 0.07 * ease(1.6, 1.52, y) * ease(1.46, 1.5, y); return move(r[0], r[1], r[2], 0, to); };
+    const go = (x, y, z, arm, to) => { if (!head) return move(x, y, z, arm, to); r[0] = x; r[1] = y; r[2] = z; if (soft && y < 1.6) r[0] *= 1 - 0.07 * ease(1.6, 1.52, y) * ease(1.46, 1.5, y); return move(r[0], r[1], r[2], 0, to); };
     for (let i = 0; i < n; i++) {
       let x = a.position.getX(i), y = a.position.getY(i), z = a.position.getZ(i), nx = a.normal.getX(i), ny = a.normal.getY(i), nz = a.normal.getZ(i), arm = 0; const id = part[i], s = x < 0 ? -1 : 1;
       if (!head) { for (let k = 0; k < 4; k++) if (ARM.has(a.skinIndex.array[i * 4 + k])) arm += a.skinWeight.array[i * 4 + k] / 255; if (id > 4.5) arm = 0;
@@ -109,11 +104,11 @@ export function shapeOf(look, move, J, full) {
 const lin = hex => new THREE.Color(hex);
 // What src/father.js adds to his material: the same cloth, skin and hair with its folds, pores and strands, in the colours that were chosen
 export function colours(look) {
-  const top = idOf(look, 'top'), hair = idOf(look, 'hair'), child = isChild(look), cloth = i => ({ value: lin(CLOTH[i][1]) });
+  const top = idOf(look, 'top'), hair = idOf(look, 'hair'), cloth = i => ({ value: lin(CLOTH[i][1]) });
   return { ...TINT, bare: false, uniforms: { uTone: { value: lin(SKINS[look.skin][1]) }, uHair: { value: lin(HAIRS[look.hairColour][1]) }, uTop: cloth(look.topColour),
     // uFace: what is on his head (0 his own hair, 1 nothing, 2 another cut), how even his skin is, how thick his brows are (0: his own), a beard
     uCut: { value: new THREE.Vector4(top === 'sleeves' || top === 'hoodie' ? WRIST : 9, 0, top === 'stripes' ? 1 : top === 'polo' ? 2 : 0, 0) },
-    uFace: { value: new THREE.Vector4(hair === 'swept' ? 0 : hair === 'bald' || hair === 'scarf' ? 1 : 2, child ? 1 : idOf(look, 'face') === 'soft' ? 0.8 : 0, child ? 0.0045 : idOf(look, 'face') === 'soft' ? 0.006 : 0, look.beard && !look.sex && !child ? 1 : 0) } } };
+    uFace: { value: new THREE.Vector4(hair === 'swept' ? 0 : hair === 'bald' || hair === 'scarf' ? 1 : 2, idOf(look, 'face') === 'soft' ? 0.8 : 0, idOf(look, 'face') === 'soft' ? 0.006 : 0, look.beard && !look.sex && !0) } } };
 }
 export const TINT = {
   common: `uniform vec3 uTone, uHair, uTop; uniform vec4 uCut, uFace; float smoothed = 0.0;

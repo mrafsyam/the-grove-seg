@@ -64,6 +64,7 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/motion.js` | Recorded movements for the grown-up: standing, walking, jogging, running and the moves, for men and women. Checked by `tests/motion.test.js` |
 | `src/man.js`, `src/man/` | The grown-up: shaped by `tools/sculpt-man.mjs`, painted by `tools/paint-man.py`, seated at the grips or walking |
 | `src/bottoms.js`, `src/leg.js`, `tools/sculpt-shoes.mjs` | Bottoms and shoes of your own character. The cloth is made in the browser from one pair of trousers, cut and widened for each style; the shoes are made by `node tools/sculpt-shoes.mjs` (`src/man/shoes.js`) |
+| `tools/hairs.mjs`, `src/man/hair/` | The haircuts and hats a player can choose: made by `node tools/sculpt-man.mjs hairs [names]`, one file each, fetched when somebody wears it |
 | `src/look.js`, `src/wardrobe.js`, `src/maker.js` | Your own character: what can be chosen and how it is written down in a few numbers, how the grown-up is reshaped and dressed as it, and the maker in the menu. `tools/sculpt-man.mjs` also makes the haircuts and clothes (`src/man/wardrobe.js`, fetched only when needed); `tools/shoot-samples.mjs` takes the small pictures. A list in `look.js` only grows at its end, so that saved characters keep their meaning |
 | `src/manmoves.js` | His moves on foot, such as jumping, sniping and sleeping, and the face that goes with each. Checked by `tests/manmoves.test.js` |
 | `src/neighbour.js`, `src/company.js` | The neighbour who strolls near you: her looks and walk, and where she goes |
@@ -78,7 +79,7 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/drive.js`, `src/car.js` | Driving the cars of The Grove: getting in, where each one is left, corners and walls, and people stepping out of the way; the car you drive and its lamps. How it handles is `CAR` in `src/ride.js`; checked by `tests/drive.test.js` |
 | `src/aim.js`, `src/crosshair.js` | Aiming the stun blaster: the view over your shoulder, zoom, a steady hand and help in following somebody; the crosshair and the frame round whoever you are on. Checked by `tests/aim.test.js` |
 | `src/overhead.js` | What a shot meets above the ground: it passes over roofs and ends at the trunk or the crown of a tree. Checked by `tests/overhead.test.js` |
-| `src/blaster.js`, `src/laser.js`, `src/blaster/` | The stun blaster: whom a shot meets and how long they are stunned; the blaster in your hand, the bolts and the sparks. Packed by `tools/pack-blaster.py`; checked by `tests/blaster.test.js` |
+| `src/blaster.js`, `src/laser.js`, `src/stormgun.js` | The stun blaster: whom a shot meets and how long they are stunned; the gun in your hand, built in code from Raf's six-view picture, its lightning, the bolts and the sparks, each charge in a random colour. Checked by `tests/blaster.test.js` and `tests/stormgun.test.js` |
 | `src/person.js` | Shared by all: turns a packed model into a person with bones |
 | `tools/rig.py` | Shared by the newer packing scripts: reads a model, gives it bones, and draws eyes and other parts of a face on its picture |
 | `src/youngrider.js` | The kid, on the scooter or on foot: the body, its bones, and how a pose finds them |
@@ -151,7 +152,7 @@ The furniture and kitchen things are from there too, all CC0. Most homes have th
 
 The way people run was studied from Anime Boy Running Pose, from the same library. That model is not in the game.
 
-The stun blaster is [Sci-Fi Energy Blaster Pistol](https://mint.gg/free-3d-models/sci-fi-energy-blaster-pistol) from the same library, also CC0.
+The stun blaster is built in code (`src/stormgun.js`), no model file.
 
 The cars are CC0 models from the same library, packed by `tools/pack-cars.py`.
 

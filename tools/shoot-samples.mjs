@@ -1,17 +1,17 @@
 // The small pictures in the character maker: every figure, face, haircut and top, side by side in src/man/samples.webp for men, samples-f.webp for women; the bottoms in samples-legs.webp and the shoes in samples-shoes.webp, men above women.
 // Run the game's dev server first (npx vite --port 5199), then: node tools/shoot-samples.mjs [address] [lower: only the bottoms and the shoes]. Needs Playwright.
 import fs from 'node:fs'; import { createRequire } from 'node:module';
-import { FIELDS, FIRST, FOR, SAMPLES, SAMPLE_COLUMNS, SEXES, SUITS, idOf, usualShoe } from '../src/look.js';
+import { FIELDS, FIRST, FOR, offers, SAMPLES, SAMPLE_COLUMNS, SEXES, SUITS, idOf, usualShoe } from '../src/look.js';
 const { chromium } = createRequire(import.meta.url)('playwright'), at = process.argv[2] ?? 'http://localhost:5199', SIZE = 168;
-const HOW = { body: { at: 0.89, far: 5.3, turn: 0.3 }, face: { at: 1.61, far: 1.2, turn: 0.12 }, hair: { at: 1.6, far: 1.55, turn: 0.62 }, top: { at: 1.17, far: 2.75, turn: 0.35 } };
-const plain = { ...FIRST, hairColour: 2, topColour: 6, wrapColour: 6 }, BEHIND = { long: 1, pony: 1.9 };
+const HOW = { body: { at: 0.89, far: 5.3, turn: 0.3 }, face: { at: 1.61, far: 1.2, turn: 0.12 }, hair: { at: 1.59, far: 1.32, turn: 0.62 }, top: { at: 1.17, far: 2.75, turn: 0.35 } };
+const plain = { ...FIRST, hairColour: 2, topColour: 6, wrapColour: 6 }, BEHIND = { pony: 1, half: 1, bandana: 1 }, HATS = new Set(['cap', 'beanie', 'bucket', 'bandana']);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); await p.goto(at + '/tools/samples.html'); await p.waitForFunction('window.ready', null, { timeout: 60000 });
 const done = []; // written at the end: a changed file makes the dev server reload the page
 if (process.argv[3] !== 'lower') for (const sex of SEXES.keys()) {
-const jobs = SAMPLES.map(([part, i, id]) => [{ ...plain, sex, ...SUITS[sex], ...(part === 'top' && sex ? { hair: 4 } : {}), [part]: i }, { ...HOW[part], turn: BEHIND[id] ?? HOW[part].turn, w: SIZE * 2, h: SIZE * 2 }]);
+const jobs = SAMPLES.map(([part, i, id]) => [{ ...plain, sex, ...SUITS[sex], ...(part === 'top' && sex ? { hair: 4 } : {}), ...(HATS.has(id) ? { wrapColour: 0 } : {}), [part]: i }, { ...HOW[part], ...(id === 'kid' ? { at: 0.5, far: 3.3 } : {}), turn: BEHIND[id] ?? HOW[part].turn, w: SIZE * 2, h: SIZE * 2 }, part === 'hair' && !offers(sex, id)]); // hair that is not offered to them stays empty
 const url = await p.evaluate(async ([jobs, size, cols]) => {
   const c = Object.assign(document.createElement('canvas'), { width: size * cols, height: size * Math.ceil(jobs.length / cols) }), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-  for (const [i, [look, how]] of jobs.entries()) { const im = new Image(); im.src = await window.shoot(look, how); await im.decode(); g.drawImage(im, i % cols * size, Math.floor(i / cols) * size, size, size); } return c.toDataURL('image/webp', 0.86);
+  for (const [i, [look, how, left]] of jobs.entries()) { if (left) continue; const im = new Image(); im.src = await window.shoot(look, how); await im.decode(); g.drawImage(im, i % cols * size, Math.floor(i / cols) * size, size, size); } return c.toDataURL('image/webp', 0.86);
 }, [jobs, SIZE, SAMPLE_COLUMNS]);
 done.push([new URL(`../src/man/samples${sex ? '-f' : ''}.webp`, import.meta.url), Buffer.from(url.split(',')[1], 'base64')]); console.log(jobs.length, 'pictures');
 }
