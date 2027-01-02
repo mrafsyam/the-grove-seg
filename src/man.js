@@ -4,6 +4,7 @@ import { assemble, clothes, pictures } from './person.js';
 import { asDrawn, bind, bodyOf, headOf, jointsOf, loadFather, skinOf } from './father.js';
 import { alive } from './skin.js';
 import { dye, loadWardrobe, makeShape, wardrobeReady } from './wardrobe.js';
+import { FIST } from './man/stand.js';
 import { LEGS, write } from './look.js';
 import { going, loadMotion, newPose } from './motion.js';
 
@@ -69,7 +70,7 @@ export function makeMan(mat, apart = false, full = !apart) {
   }
   // Standing, walking, jogging and running, from recorded movements (src/motion.js). far: how far through two steps, much: 0 standing to 1 going, run: 0 walking, 0.5 jogging, 1 running, t: seconds
   const pose = newPose(), low = V(0, 0, 0);
-  function walk(far, much, run = 0, t = 0) { mesh.geometry.setDrawRange(0, Infinity); going(far, much, run, t, pose, look?.sex === 1); take(pose, 1, 0.22 + 0.7 * Math.min(1, run * 2) * much); const y = sole(); bones.hips.position.y -= y < 0 ? y : y * (1 - Math.min(1, run * 2.5) * much); } // walking, one foot is always on the ground
+  function walk(far, much, run = 0, t = 0) { mesh.geometry.setDrawRange(0, Infinity); going(far, much, run, t, pose, look?.sex === 1, !look); take(pose, 1, look ? 0.22 + 0.7 * Math.min(1, run * 2) * much : FIST + (0.22 - FIST + 0.7 * Math.min(1, run * 2)) * much); const y = sole(); bones.hips.position.y -= y < 0 ? y : y * (1 - Math.min(1, run * 2.5) * much); } // walking, one foot is always on the ground
   // k: how much of a pose he takes; fist: how far his fingers close
   function take({ q, hips }, k, fist) { for (const b in q) bones[b].quaternion.slerp(q[b], k); bones.hips.position.lerp(low.copy(J.hips).add(hips), k); for (const [s, d] of [['L', -1], ['R', 1]]) bones['grip' + s].quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -d * fist)), k); }
   function sole() { let y = 9; settle('hips'); for (const s of 'LR') { settle('thigh' + s); settle('shin' + s); settle('foot' + s); for (const z of [rig.toe, rig.heel]) y = Math.min(y, low.set(0, -rig.ground, z).applyQuaternion(Q['foot' + s]).add(at['foot' + s]).y); } return y; } // the lowest point under his feet

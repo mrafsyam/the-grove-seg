@@ -1,13 +1,14 @@
 // The moves of the grown-up, on foot: what every joint does in each, and the face that goes with it. No rendering here, so it can be tested in Node.
 import * as THREE from 'three';
 import { wear } from './man.js';
+import { FIST } from './man/stand.js';
 import { newPose, recorded, sample, secondsOf } from './motion.js';
 
 const { PI, sin, cos, min, max, abs } = Math, clamp = (v, a = 0, b = 1) => min(b, max(a, v)), ease = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 // Turns, in radians. He faces -z. x: arms and thighs forwards (+), shins bend back (-), the trunk leans forwards (-), the head looks down (-). y: to his left (+). z: the right arm or leg outwards (+), the left one outwards (-).
 // `feet` planted: each foot stays flat on the ground whatever the leg does. `air`: how high above the ground his lowest point is. `turn`: the whole body.
 // Recorded movements (src/motion.js). fist: how far the fingers close; loop: starts over; air: how high he goes on top of what was recorded.
-const TAKEN = { idle: { loop: true }, jump: { air: t => { const f = clamp(t / 1.12); return 1.9 * f * (1 - f); } }, roll: { fist: 0.9 }, punch: { fist: 1.5 }, kick: { fist: 1.5 }, sword: { fist: 1.5 }, charleston: { loop: true }, groove: { loop: true }, moonwalk: { loop: true }, backflip: { fist: 0.6 }, greet: {}, zombie: { loop: true }, crash: {} };
+const TAKEN = { idle: { loop: true }, stand: { loop: true, fist: FIST }, jump: { air: t => { const f = clamp(t / 1.12); return 1.9 * f * (1 - f); } }, roll: { fist: 0.9 }, punch: { fist: 1.5 }, kick: { fist: 1.5 }, sword: { fist: 1.5 }, charleston: { loop: true }, groove: { loop: true }, moonwalk: { loop: true }, backflip: { fist: 0.6 }, greet: {}, zombie: { loop: true }, crash: {} };
 const pair = (n, x, y = 0, z = 0) => ({ [n + 'L']: [x, -y, -z], [n + 'R']: [x, y, z] }), breathe = t => 0.018 * sin(t * 2.1);
 const POSE = {
   celebrate: t => { const b = abs(sin(t * 5.2)); return { chest: [0.1, 0.06 * sin(t * 2.6), 0], head: [0.16, 0, 0.07 * sin(t * 5.2)], hips: [0, 0, 0], ...pair('arm', 0.55 + 0.1 * b, 0, 2.25 + 0.14 * b), ...pair('fore', 0.3 + 0.25 * b, 0, -0.35), ...pair('hand', -0.2), ...pair('grip', 0, 0, -1.4), ...pair('thigh', 0.18 + 0.22 * b, 0, 0.2), ...pair('shin', -0.36 - 0.44 * b) }; },
@@ -39,7 +40,7 @@ const BAG = [[0.02, 0.27], [0.4, 0.2]]; // his backpack, for when he is on his b
 const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), UP = new THREE.Quaternion(); let scratch;
 // Bends him into a move, on top of what he was doing. t: seconds since it began; k: 0 to 1, how much of it.
 export function poseMan(man, id, t, k = 1) {
-  const f = POSE[id], { bones: b, rig } = man, r = TAKEN[id]; if (!(f || r && recorded(id)) || k <= 0) return; const J = rig.J;
+  if (id === 'idle' && !man.look) id = 'stand'; const f = POSE[id], { bones: b, rig } = man, r = TAKEN[id]; if (!(f || r && recorded(id)) || k <= 0) return; const J = rig.J;
   if (r) { const u = t / secondsOf(id), was = b.hips.position.y; man.pack(true); man.take(sample(id, r.loop ? u - Math.floor(u) : u, scratch ??= newPose()), k, r.fist ?? 0.22); const at = b.hips.position, y = J.hips.y + scratch.hips.y; at.y = y; const low = min(lowest(man), ...BAG.map(([h, z]) => b.chest.localToWorld(P.set(0, h, z)).applyMatrix4(M).y)), air = r.air?.(t) ?? 0; at.y = mix(was, y + max(0, -low) + air, k); return; } // never into the ground
   const p = f(t);
   for (const n in b) { const [x, y, z] = p[n] ?? [0, 0, 0]; b[n].quaternion.slerp(Q.setFromEuler(E.set(x, y, z, n === 'hips' || n === 'chest' || n === 'head' ? 'YXZ' : 'XYZ')), k); }
