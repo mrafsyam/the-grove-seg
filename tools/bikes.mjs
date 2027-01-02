@@ -19,6 +19,7 @@ export function inYard(yard, kind, x, z, pad = 0.1) { // does it stand free ther
 export function placeBikes(W) {
   let seed = 250160; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, mixed = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(rnd() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
   const out = [], seen = W.props.filter(p => p[0] === 'motorbike' || p[0] === 'tourer').map(([kind, x, z, h], i) => [kind === 'tourer' ? 'tour' : 'street', x, z, h, i % 2]); W.props = W.props.filter(p => p[0] !== 'motorbike' && p[0] !== 'tourer'); W.bikes = seen; // those in the film
+  const PARK = { bikePink: 'cyclePink', bikeBlue: 'cycleBlue', bikeOrange: 'cycleOrange' }, cycles = W.props.filter(p => PARK[p[0]]).map(([kind, x, z, h]) => [PARK[kind], x, z, h, 0]); W.props = W.props.filter(p => !PARK[p[0]]); // the children's bicycles, which come last: a bike is known to others by its place in the list
   const S = townSolids(W), cars = streetCars(W), roads = new RoadIndex(W.roads), ends = W.roads.flatMap(r => [r.p[0], r.p.at(-1)]), homes = mixed(W.houses.map((h, n) => n).filter(n => W.houses[n][0] === 3 && inPolygon(W.houses[n][1], W.houses[n][2], W.outline))), far = (x, z, m) => [...W.bikes, ...out].every(b => Math.hypot(b[1] - x, b[2] - z) > m);
   const kinds = mixed([...Array(20)].map((_, i) => i < 10 ? 'xmax' : 'adv')), kerbs = mixed([...kinds]), turn = { xmax: 0, adv: 3 }, coat = kind => turn[kind]++ % COATS[kind].length;
   for (const gap of [38, 26, 16]) for (const n of homes) { // in a porch
@@ -31,5 +32,5 @@ export function placeBikes(W) {
     if (!far(c.x, c.z, gap) || ends.some(p => Math.hypot(p[0] - c.x, p[1] - c.z) < 12) || cars.some(k => Math.hypot(k.x - c.x, k.z - c.z) < 7.5) || (W.way ?? []).slice(1).some((p, i) => closestOnSegment(c.x, c.z, ...W.way[i], ...p).d < 5) || !inPolygon(c.x, c.z, W.outline) || roads.nearest(c.x, c.z, 9, r => r !== q.road) || [...S.boxes.near(c.x, c.z, 3)].some(b => boxesOverlap(c, b)) || [...W.lamps.map(p => [p[0], p[1]]), ...W.trees.map(p => [p[1], p[2]])].some(p => Math.hypot(p[0] - c.x, p[1] - c.z) < 3 && boxesOverlap(c, { x: p[0], z: p[1], h: 0, w: 0.4, d: 0.4 }))) continue;
     kerbs.pop(); out.push([kind, r2(c.x), r2(c.z), r3(Math.atan2(Math.sin(c.h), Math.cos(c.h))), coat(kind), 0]);
   }
-  W.bikes = [...seen, ...out]; return { porch: out.filter(b => b[5]).length, kerb: out.filter(b => !b[5]).length };
+  W.bikes = [...seen, ...out, ...cycles]; return { cycles: cycles.length, porch: out.filter(b => b[5]).length, kerb: out.filter(b => !b[5]).length };
 }

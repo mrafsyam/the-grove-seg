@@ -41,6 +41,7 @@ A task is ticked only after it has been tested and is in the game.
 - [x] The motorbike with the box, rebuilt from Raf's six views
 - [x] 20 XMAX 250 scooters in porches and along the kerbs, in random colours, all rideable
 - [x] 20 ADV 160 scooters, the same way
+- [ ] The three bicycles of the main park in great detail, and rideable by everybody, the Son and the kids too
 - [x] The Son cannot ride a motorbike: a red warning says "You're too young"
 ### New Year
 - [x] The laser gun from Raf's six-view picture: steel plates, glowing coils and a scope; lightning crawls over it as soon as it is out, and every charge, its beam and its blast have a random colour
