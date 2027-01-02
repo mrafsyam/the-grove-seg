@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { assemble, clothes, pictures } from './person.js';
 import { asDrawn, bind, bodyOf, headOf, jointsOf, loadFather, skinOf } from './father.js';
 import { alive } from './skin.js';
-import { dye, loadWardrobe, makeShape, wardrobeReady } from './wardrobe.js';
+import { dye, loadHair, loadWardrobe, makeShape, wardrobeReady } from './wardrobe.js';
 import { another, buildOf, herStance } from './herstance.js';
 import { FIST } from './man/stand.js';
 import { LEGS, write } from './look.js';
@@ -92,7 +92,7 @@ export function makeMan(mat, apart = false, full = !apart, choose = another) {
     const key = to ? write(to) : ''; if (key === asked && key === worn) return then?.(); asked = key;
     if (!to) { if (look) fit(jointsOf(), g, mat, load, 1, false); look = null; worn = ''; return then?.(); }
     const on = () => { if (asked !== key) return; if (worn === key) return then?.(); const m = makeShape(to, full); mine.eye.value.set(...m.eye); fit(m.joints, m.geometry, dye(hang(clothes(pics), mine, to.legs === BARE, full), to), m.pack, m.tall, true); look = to; worn = key; then?.(); };
-    if (shape && wardrobeReady()) on(); else loadParts().then(on, () => { if (asked === key) asked = worn; if (asked === worn) failed?.(); }); // no connection: he stays as he is, and the next call tries again
+    if (shape && wardrobeReady(to)) on(); else Promise.all([loadParts(), loadHair(to)]).then(on, () => { if (asked === key) asked = worn; if (asked === worn) failed?.(); }); // no connection: he stays as he is, and the next call tries again
   }
   walk(0, 0); return { asDrawn: () => asDrawn(bones), dress, get look() { return look; }, get tall() { return tall; }, wear: face => wear(face, mine), pack(on) { mesh.geometry.setDrawRange(0, on ? Infinity : bag); }, root, mesh, head, bones, rig, sit, walk, hers, take, sole, joint: b => at[b] };
 }
