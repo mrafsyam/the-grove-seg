@@ -27,9 +27,22 @@ function faces(g, s) {
   him.faces.forEach((name, f) => { const a = new Float32Array(n * 3), q = Float32Array.from(p), b = new Float32Array(n * 3); moved.forEach((i, j) => { for (let k = 0; k < 3; k++) q[i * 3 + k] += a[i * 3 + k] = d[(f * m + j) * 3 + k] / 127 * s.reach[f]; }); const t = slope(q); for (const i of moved) for (let k = 0; k < 3; k++) b[i * 3 + k] = t[home[i] * 3 + k] - calm[home[i] * 3 + k]; P.push(new THREE.BufferAttribute(a, 3)); N.push(new THREE.BufferAttribute(b, 3)); });
   g.morphAttributes.position = P; g.morphAttributes.normal = N; g.morphTargetsRelative = true; return g;
 }
+// Where his trouser legs meet, points side by side followed one leg or the other, and the cloth crumpled there as soon as he stood with his feet apart. Here each follows what those around it do
+const MEET = [0, 0.7, 0.01], ROUND = 0.13, LEGS = ['hips', 'thighL', 'thighR', 'shinL', 'shinR'];
+function eased(g) {
+  const { position: P, aPart: { array: part }, skinIndex: { array: J }, skinWeight: { array: W } } = g.attributes, I = g.index.array, id = LEGS.map(b => him.bones.indexOf(b)), B = id.length, same = new Map(), home = new Map(), first = [], beside = [], share = [];
+  for (let i = 0; i < P.count; i++) { if (part[i] !== 5) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), far = Math.hypot(x - MEET[0], y - MEET[1], (z - MEET[2]) * 0.6); if (far > ROUND) continue; const k = [x, y, z].map(v => Math.round(v * 5000)).join();
+    if (!same.has(k)) { const w = new Array(B).fill(0); for (let c = 0; c < 4; c++) { const b = id.indexOf(J[i * 4 + c]); w[b < 0 ? 0 : b] += W[i * 4 + c] / 255; } same.set(k, beside.length); first.push(...w); beside.push(new Set()); share.push(Math.min(1, (1 - far / ROUND) * 2.5)); } home.set(i, same.get(k)); }
+  for (let t = 0; t < I.length; t += 3) for (let c = 0; c < 3; c++) { const a = home.get(I[t + c]), b = home.get(I[t + (c + 1) % 3]); if (a !== undefined && b !== undefined && a !== b) { beside[a].add(b); beside[b].add(a); } }
+  const n = beside.length, from = new Uint32Array(n + 1), list = Uint32Array.from(beside.flatMap((q, i) => { from[i + 1] = from[i] + q.size; return [...q]; })); let now = Float32Array.from(first), next = now.slice();
+  for (let r = 0; r < 90; r++) { for (let i = 0; i < n; i++) { const a = from[i], z = from[i + 1], k = z > a ? share[i] * 0.8 : 0; for (let b = 0; b < B; b++) { let sum = 0; for (let q = a; q < z; q++) sum += now[list[q] * B + b]; next[i * B + b] = now[i * B + b] * (1 - k) + (k && sum * k / (z - a)); } } [now, next] = [next, now]; }
+  for (const [i, h] of home) { const l = now[h * B + 1], r = now[h * B + 2], y = P.getY(i); P.setY(i, y + 0.028 * Math.min(l, r) / Math.max(l, r, 0.05) * Math.min(1, Math.max(0, (0.76 - y) / 0.05))); } // and the seam between the legs sits a little higher
+  for (const [i, h] of home) { const top = id.map((b, c) => [now[h * B + c], b]).sort((a, b) => b[0] - a[0]).slice(0, 4), all = top.reduce((a, [v]) => a + v, 0); let left = 255; for (let c = 3; c >= 0; c--) { const v = c ? Math.round(top[c][0] / all * 255) : left; J[i * 4 + c] = top[c][1]; W[i * 4 + c] = v; left -= v; } }
+  return g;
+}
 const kept = {}, once = (k, f) => kept[k] ??= f();
 // full: with all that shows up close; otherwise fewer triangles, for people further away
-export const bodyOf = full => once('body' + full, () => { const g = build(him.body); if (!full) { g.setIndex(new THREE.BufferAttribute(steps(him.body.light.index, Uint16Array), 1)); g.userData.pack = him.body.light.pack; } return g; });
+export const bodyOf = full => once('body' + full, () => { const g = eased(build(him.body)); if (!full) { g.setIndex(new THREE.BufferAttribute(steps(him.body.light.index, Uint16Array), 1)); g.userData.pack = him.body.light.pack; } return g; });
 export const headOf = full => once('head' + full, () => { const s = full ? him.head : him.small; return faces(build(s), s); });
 
 // ---- bones ----
