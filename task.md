@@ -5,6 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] Character maker, bottoms: the ten for men and ten for women of Raf's two pictures, and a section of its own for shoes, six for men and six for women; each sees only their own (built and tested, not live yet)
 - [ ] Character maker: a new Kid figure for boys and girls, and the character on the right (every man and child a player makes) built from the Father's model with his way of standing (built and tested, not live yet)
 - [ ] Everybody shoots as on Raf's two sheets: both arms out, both hands on the grip, feet apart with the left one ahead, looking along the gun (built and tested, not live yet)
 - [ ] The women stand as on Raf's pictures: hands clasped, arms down or arms crossed, one at random after every walk (built and tested, not live yet)
