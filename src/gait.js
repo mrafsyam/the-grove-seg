@@ -20,6 +20,7 @@ export function stride(b, J, { w, c, big, much, run = 0, leg, swing = 'LR', arm 
 // A raised hand on side s, on top of whatever the arm was doing. k: 0 to 1; high: a big wave to be seen from afar.
 export function wave(b, s, k, t, high = false) {
   const d = s === 'R' ? 1 : -1, arm = b['arm' + s].rotation, fore = b['fore' + s].rotation, beat = Math.sin(t * (high ? 8 : 11)); arm.x += ((high ? 2.35 : 1.0) - arm.x) * k; arm.z += (d * (high ? 0.35 + 0.22 * beat : 0.5) - arm.z) * k; fore.x += ((high ? 0.5 : 1.85) - fore.x) * k; fore.z += (d * (0.1 + 0.4 * beat) - fore.z) * k;
+  arm.y *= 1 - k; fore.y *= 1 - k; const hand = b['hand' + s]?.rotation; if (hand?.set) hand.set(hand.x * (1 - k), hand.y * (1 - k), hand.z * (1 - k)); // from wherever the arm was: crossed, or hands clasped
 }
 // For arms that are folded or full: a friendly nod.
 export function nod(b, k, t) { const body = b.chest ?? b.body, p = k * Math.max(0, Math.sin(t * 3.2)); body.rotation.x -= 0.13 * p; b.head.rotation.x -= 0.24 * p; }
