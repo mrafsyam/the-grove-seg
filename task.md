@@ -5,6 +5,8 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] The woman in the character maker is made from Aina's model
+- [ ] The street sweeper is called En. Bakar instead of Kak Rohana (changed and tested, not live yet)
 - [ ] Character maker, bottoms: the ten for men and ten for women of Raf's two pictures, and a section of its own for shoes, six for men and six for women; each sees only their own (built and tested, not live yet)
 - [ ] Character maker: a new Kid figure for boys and girls, made from the son and too young for the RT5, motorbikes and cars; and every man a player makes is built from the Father's model and stands as he does (built and tested, not live yet)
 - [ ] Main page: Raf's new picture, Father with the small laser gun in one hand, shooting, and new pictures on the cards (built and tested, not live yet)
