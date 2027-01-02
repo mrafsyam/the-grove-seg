@@ -68,16 +68,17 @@ camera.layers.enable(FLAT); let shine = []; Object.assign(opts, { renderer, onSk
 let lobby, others; const bikes = {}, world = buildWorld(scene, W, roads, opts), sound = new Sound(saved.sound ?? true);
 
 // ---- which scooter ----
-let own = read(saved.look), mine = saved.who === 'me' && saved.kind === 'rt5' && !!own; // the player's own character, and whether they play as it: it rides the RT5 and walks like the father
-let chosen = saved.kind === 'walk' ? 'kid' : SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
+let own = read(saved.look), mine = saved.who === 'me' && !!own; const ofMine = () => isChild(own) ? 'kid' : 'rt5'; // the player's own character, whether they play as it, and what it rides: a grown-up the RT5, a child the son's kick scooter
+let chosen = mine ? ofMine() : saved.kind === 'walk' ? 'kid' : SPECS[saved.kind] ? saved.kind : 'rt5', kind = chosen, who = PERSON[kind] ?? 'kid', parked = null, // `chosen` in the menu; `kind` is what you are doing now
   paint = PAINTS[saved.paint] ? saved.paint : 0, bike;
-const build = k => bikes[k] ??= (m => { scene.add(m.root); m.root.visible = false; m.setSky(...shine); m.setLight(lamps); m.setPaint(paint); m.dress?.(mine ? own : null); return m; })(k === 'car' ? makeCar(world.carpark) : k === 'bike' ? makeMotor(motos) : k === 'adult' || k === 'walk' ? makeWalker(k === 'walk' ? 'kid' : k) : makeScooter(k, paint, renderer));
+const suit = k => mine && isChild(own) === (k === 'walk' || k === 'kid') ? own : null; // the player's own character, on the model it is made from
+const build = k => bikes[k] ??= (m => { scene.add(m.root); m.root.visible = false; m.setSky(...shine); m.setLight(lamps); m.setPaint(paint); m.dress?.(suit(k)); return m; })(k === 'car' ? makeCar(world.carpark) : k === 'bike' ? makeMotor(motos) : k === 'adult' || k === 'walk' ? makeWalker(k === 'walk' ? 'kid' : k) : makeScooter(k, paint, renderer));
 const body = () => kind !== 'walk' ? kind : who === 'adult' ? 'adult' : 'walk', small = () => body() === 'walk' || kind === 'kid'; // which model is moving, and whether it is child-sized
 const useBike = () => { bike = build(body()); for (const k in bikes) bikes[k].root.visible = bikes[k] === bike || k === parked?.kind; for (const k of ['rt5', 'kid']) bikes[k]?.park(k === parked?.kind); document.body.classList.toggle('afoot', kind === 'walk'); };
 const settle = t => { for (let i = 0; i < 4; i++) { solids.resolve(t, SPECS.walk.radius, true); homes.resolve(t, SPECS.walk.radius, true); } };
 function leave(k, p) { parked = { kind: k, x: p.x, z: p.z, y: p.y, h: p.h, climb: p.climb, tilt: p.tilt }; build(k).pose({ ...newRide(p.x, p.z, p.h), y: p.y, climb: p.climb, tilt: p.tilt }, 0.5); }
 const carHere = () => { const c = homes.inside ? null : cars.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z)); return c && world.carpark.body(c.kind) ? c : null; }; // not before its shape has arrived
-const tooYoung = () => who !== 'adult' || mine && isChild(own), gap = b => { const [u, v] = toLocal(s.x, s.z, b); return Math.hypot(Math.max(0, Math.abs(u) - b.w / 2), Math.max(0, Math.abs(v) - b.d / 2)); };
+const tooYoung = () => who !== 'adult', gap = b => { const [u, v] = toLocal(s.x, s.z, b); return Math.hypot(Math.max(0, Math.abs(u) - b.w / 2), Math.max(0, Math.abs(v) - b.d / 2)); };
 const bikeHere = () => { const b = bikeBy(), c = b && tooYoung() && carHere(); return c && gap(c) < gap(b) ? null : b; }; // beside both, a child is told about the nearer one
 const bikeBy = () => homes.inside ? null : motos.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z));
 function leaveBike() { motos.leave(s); garage.refresh(); }
@@ -372,8 +373,8 @@ $('#free').addEventListener('click', start);
 $('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', () => { choosing = true; openLobby(); });
 function pictured() { const b = document.body.classList; return b.contains('pictured') && !b.contains('making'); } // the menu shows the front picture, not the 3D square
 const pick = (k, my = false) => { // `kid` is the son, `rt5` the father; everybody begins on the scooter. my: the player's own character
-  mine = my && !!own; chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad'; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now);
-  for (const m of [bikes.rt5, bikes.adult, bikes.bike]) m?.dress(mine ? own : null); $('#angles [data-view=top]').textContent = mine ? 'Back' : 'Top';
+  mine = my && !!own; if (mine) k = ofMine(); chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = !mine && k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad'; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now);
+  for (const q in bikes) bikes[q].dress?.(suit(q)); $('#angles [data-view=top]').textContent = mine ? 'Back' : 'Top';
   document.body.classList.toggle('kid', son); document.body.classList.toggle('pictured', !mine); showChanges(); lobby.show(k, paint, mine); moves.show();
 };
 const mineButton = $('[data-who=me]'), showMine = () => { // the third card: an invitation, or the character with its name

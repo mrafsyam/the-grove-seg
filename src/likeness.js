@@ -72,10 +72,10 @@ function collared(g, bones) {
   const I = Array.from(g.index.array), bag = I.splice(load), a = plus(g, I, closest(g, 4, 0.06, 1.25, -0.1), ROUND, 10, at, p => [p[0], 0.05, p[2] - AXIS], () => [[chest, 1], [0, 0], [0, 0], [0, 0]]); a.setIndex([...a.index.array, ...bag]); a.userData.pack = a.index.count - bag.length; return a;
 }
 const bare = {}, cut = {}, kept = {}, rest = full => kept[full] ??= { body: restOf(bodyOf(full)), head: headOf(full) };
-// The same onto another head, given by the distance to its surface and its middle; size: how much smaller it is
-export function onto(skull, c, size) {
+// The same onto another head, given by the distance to its surface and its middle; size: how much thinner things are on it; low: where a point below the chin goes; down: how much lower things sit on it, by how far forward they are
+export function onto(skull, c, size, low, down) {
   const far = []; for (let v = 0; v < DOWN; v++) for (let u = 0; u < ACROSS; u++) { const a = ((u + 0.5) / ACROSS - 0.5) * Math.PI * 2, b = (v + 0.5) / DOWN * Math.PI, d = [Math.sin(a) * Math.sin(b), Math.cos(b), -Math.cos(a) * Math.sin(b)]; let r = 0; for (let k = 0; k < 40; k++) r -= skull(...c.map((q, i) => q + d[i] * r)) * 0.9; far.push(r); }
-  return (x, y, z, arm, o) => { const X = x, Y = y - HEAD[0][1], Z = z - HEAD[0][2], r = Math.hypot(X, Y, Z) || 1e-6, u = round(X, Z), v = aside(Y, r), R = read(far, u, v) + 0.0016 + (r - read(was.head, u, v)) * size, k = Math.max(R, 0.01) / r; o[0] = c[0] + X * k; o[1] = c[1] + Y * k; o[2] = c[2] + Z * k; return o; };
+  return (x, y, z, arm, o) => { const X = x, Y = y - HEAD[0][1], Z = z - HEAD[0][2], r = Math.hypot(X, Y, Z) || 1e-6, u = round(X, Z), D = Y - down(z), l = Math.hypot(X, D, Z) || 1e-6, R = read(far, u, aside(D, l)) + 0.0016 + (r - read(was.head, u, aside(Y, r))) * size, k = Math.max(R, 0.01) / l, t = ease(1.47, 1.57, y), [a, b, d] = low(x, y, z); o[0] = mix(a, c[0] + X * k, t); o[1] = mix(b, c[1] + D * k, t); o[2] = mix(d, c[2] + Z * k, t); return o; };
 }
 // Where the parts of the wardrobe go: over to him, then to somebody of this build
 export const placing = (look, move) => { const q = [0, 0, 0]; return (x, y, z, arm, o) => { over(x, y, z, q); return move(q[0], q[1], q[2], arm, o); }; };
