@@ -5,8 +5,8 @@ const read = f => JSON.parse(readFileSync(new URL('../data/' + f, import.meta.ur
 const free = (u, v, r = 0.3) => { const [x, z] = at(u, v), s = newRide(x, z, 0); solids.resolve(s, r, true); return Math.hypot(s.x - x, s.z - z) < 0.01; };
 test('the court of the film is the court of the game', () => { assert.deepEqual(W.court, K.court); assert.ok(Math.abs(HOOP - RING_OUT - RIM.v) < 1e-9, 'the ring hangs where the ball drops'); const g = hoop(); g.computeBoundingBox(); assert.ok(g.boundingBox.max.y > 3.8 && g.boundingBox.max.z > RING_OUT); });
 test('every thing beside the court can be built and is in the world', () => {
-  for (const kind of new Set(K.items.map(i => i[0]))) assert.ok(MAKE[kind] || ['cypress', 'pine', 'flood', 'stop'].includes(kind), kind);
-  for (const kind of ['gable', 'cube', 'blueBin', 'firPosts', 'walker', 'wheels', 'legPress', 'topiary', 'bikePink', 'bikeBlue', 'hedgeDark', 'hedgeGreen', 'tapeRed']) assert.ok(W.props.some(p => p[0] === kind), kind);
+  for (const kind of new Set(K.items.map(i => i[0]))) assert.ok(MAKE[kind] || kind.startsWith('bike') /* can be ridden: tests/cycles.test.js */ || ['cypress', 'pine', 'flood', 'stop'].includes(kind), kind);
+  for (const kind of ['gable', 'cube', 'blueBin', 'firPosts', 'walker', 'wheels', 'legPress', 'topiary', 'hedgeDark', 'hedgeGreen', 'tapeRed']) assert.ok(W.props.some(p => p[0] === kind), kind);
   for (const g of [tallTree(), bareTree()]) { assert.ok(g.attributes.position.array.every(Number.isFinite)); g.computeBoundingBox(); assert.ok(g.boundingBox.max.y > 6 && g.boundingBox.max.y < 11); } for (const t of [6, 7]) assert.ok(W.trees.some(q => q[0] === t));
 });
 test('nothing solid stands where they play', () => { for (let u = -6.6; u <= 6.6; u += 0.6) for (let v = -7.6; v <= 7.6; v += 0.6) assert.ok(free(u, v), `${u.toFixed(1)},${v.toFixed(1)}`); });
