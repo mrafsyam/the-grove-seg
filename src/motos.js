@@ -2,6 +2,7 @@
 // a big scooter and an adventure scooter. Metres; x to the rider's right, y up, z towards the back; z = 0 halfway between the wheels.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { CYCLES } from './cycles.js';
 import { Kit, loft, loftFn, panel, part, plate, ring, rod, sheet, spline, tube } from './kit.js';
 
 const B = { both: true }, TAU = Math.PI * 2, rbox = (w, h, d, r = 0.008) => new RoundedBoxGeometry(w, h, d, 1, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
@@ -141,4 +142,4 @@ export function adventure() {
   bars.add('satin', rod([0, 0.9, f(-0.45)], [0, 1.03, f(-0.42)], 0.028)).add('satin', rbox(0.14, 0.04, 0.06, 0.012), { at: [0, 1.035, f(-0.41)] }); grips(bars, f, [0.09, 1.045, -0.4], [0.375, 1.07, -0.28], { guards: true }); mirrors(bars, [0.19, 1.07, -0.4], [0.31, 1.245, -0.38], f);
   return finish({ body, bars, stand: stands(0.02), steer: STEER, front: wheel(r, 0.056, 0.205, { wire: true, knobs: true, discs: [[-0.07, 0.13]] }), rear: wheel(0.275, 0.066, 0.183, { wire: true, knobs: true, discs: [[0.08, 0.11]] }), at: [[F, r], [R, 0.275]], grip: [0.325, 1.065, -0.3 - STEER], seat: { hips: [0, 0.865, 0.08], lean: 0.18, feet: [0.215, 0.5, -0.14] }, low: { hips: [0, 0.8, -0.03], feet: [0.17, 0.57, -0.13] } });
 }
-export const MODELS = { tour: () => streetBike(true), street: () => streetBike(false), xmax: bigScooter, adv: adventure };
+export const MODELS = { tour: () => streetBike(true), street: () => streetBike(false), xmax: bigScooter, adv: adventure, ...CYCLES }; // called with how finely it is made
