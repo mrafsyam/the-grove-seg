@@ -5,6 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] Character maker, hair: men see cuts for men and the mixed ones, women see cuts for women and the mixed ones; all 26 cuts and hats of Raf's picture, with new small pictures (built and tested, not live yet)
 - [ ] Every man and boy stands as Father does: the Son, men that players make, the men of the neighbourhood and the boys at the court (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
