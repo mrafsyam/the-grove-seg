@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import shape from '../src/man/shape.js'; import { BODIES, CUTS, HERS, FIELDS, FIRST, HAIR, LEGS, MIXED, SAMPLES, TOPS, WRAPPED, idOf, isChild, offers, RACKS, rackOf, read, surprise, write } from '../src/look.js'; import { loadMan, makeMan } from '../src/man.js'; import { poseMan } from '../src/manmoves.js'; import { loadHair, loadWardrobe, makeLikeness, makeShape } from '../src/wardrobe.js'; import { likeFather } from '../src/likeness.js'; import { makeKid } from '../src/youngrider.js';
+import shape from '../src/man/shape.js'; import { BODIES, CUTS, HERS, FIELDS, FIRST, FOR, HAIR, LEGS, MIXED, SAMPLES, SHOES, TOPS, WRAPPED, idOf, isChild, offers, RACKS, rackOf, read, suited, surprise, usualShoe, write } from '../src/look.js'; import { loadMan, loadParts, makeMan } from '../src/man.js'; import { poseMan } from '../src/manmoves.js'; import { loadHair, loadWardrobe, makeLikeness, makeShape } from '../src/wardrobe.js'; import { likeFather } from '../src/likeness.js'; import { makeKid } from '../src/youngrider.js';
 const MINE = { gaze: {}, loose: {}, fold: {} };
 
 test('a character is written down in a few numbers and comes back the same', () => {
@@ -13,7 +13,14 @@ test('male or female: characters saved before there was a choice keep how they l
   const old = (body, face) => read(`${body}.2.${face}.0.0.11.0.6.0.8.1.0.0`); assert.equal(old(0, 0).sex, 0); assert.equal(old(4, 0).sex, 1); assert.equal(old(0, 1).sex, 1); assert.equal(read(write({ ...FIRST, face: 1 })).sex, 0); assert.equal(read('0.2.1.0.0.11.0.6.0.8.1.0.0.0').sex, 0); // the last one from before there were beards
   for (let i = 0; i < 200; i++) for (const sex of [0, 1]) { const o = surprise(Math.random, sex); assert.equal(o.sex, sex); assert.ok(sex || !HERS.has(idOf(o, 'body'))); assert.deepEqual(read(write(o)), o); }
 });
-test('there is a picture for every choice that needs one', () => { assert.equal(SAMPLES.length, BODIES.length + 2 + HAIR.length + TOPS.length + LEGS.length); for (const id of WRAPPED) assert.ok(HAIR.some(h => h[0] === id)); });
+test('there is a picture for every choice that needs one', () => { assert.equal(SAMPLES.length, BODIES.length + 2 + HAIR.length + TOPS.length); for (const id of WRAPPED) assert.ok(HAIR.some(h => h[0] === id)); });
+
+test('men and women are each offered ten bottoms and six pairs of shoes of their own, and everything is offered to somebody', () => {
+  const ids = { legs: LEGS, shoes: SHOES }; for (const part in FOR) { const [men, women] = FOR[part]; assert.equal(men.length, part === 'legs' ? 10 : 6); assert.equal(women.length, men.length); assert.deepEqual([...new Set([...men, ...women])].sort(), ids[part].map(l => l[0]).sort()); }
+  assert.ok(!FOR.legs[0].includes('midi') && !FOR.legs[1].includes('cargo') && !FOR.shoes[0].includes('flats') && !FOR.shoes[1].includes('boots'));
+  for (let i = 0; i < 300; i++) for (const sex of [0, 1]) { const o = surprise(Math.random, sex); for (const part in FOR) { assert.ok(FOR[part][sex].includes(idOf(o, part))); assert.ok(FOR[part][1 - sex].includes(idOf(suited({ ...o, sex: 1 - sex }), part))); } }
+});
+test('a character from before there were shoes has sneakers, and keeps its bottoms', () => { const o = read('0.2.0.0.0.11.0.6.3.8.1.0.0.0.0'); assert.equal(idOf(o, 'shoes'), 'sneakers'); assert.equal(idOf(o, 'legs'), 'shorts'); for (const [id] of SHOES) for (const sex of [0, 1]) assert.ok(FIELDS.shoeColour[usualShoe(id, sex)]); });
 
 test('men are offered cuts for men, women cuts for women, and both the mixed ones; every cut is offered to somebody', () => {
   const all = [...CUTS[0], ...CUTS[1], ...MIXED]; assert.equal(new Set(all).size, all.length); assert.deepEqual([...all].sort(), HAIR.map(h => h[0]).sort()); assert.ok(offers(0, 'pompadour') && !offers(1, 'pompadour') && offers(1, 'braids') && !offers(0, 'braids') && offers(0, 'cap') && offers(1, 'cap'));
@@ -30,7 +37,7 @@ test('men are offered the tops for men and women those for women; every top is o
 
 const boot = async () => { await loadMan().catch(() => {}); await loadWardrobe(shape); await Promise.all(HAIR.map((_, hair) => loadHair({ ...FIRST, hair }))); };
 test('every figure, haircut and piece of clothing makes a whole person: no broken points, feet on the ground', async () => {
-  await boot(); const looks = ['body', 'face', 'hair', 'top', 'legs', 'pack', 'glasses', 'beard'].flatMap(part => FIELDS[part].map((_, i) => ({ ...FIRST, [part]: i }))).flatMap(l => [l, { ...l, sex: 1 }]).filter(l => !isChild(l));
+  await boot(); const looks = ['body', 'face', 'hair', 'top', 'legs', 'shoes', 'pack', 'glasses', 'beard'].flatMap(part => FIELDS[part].map((_, i) => ({ ...FIRST, [part]: i }))).flatMap(l => [l, { ...l, sex: 1 }]).filter(l => !isChild(l));
   for (const l of looks) { const like = likeFather(l), made = like ? makeLikeness(l, true, MINE) : makeShape(l), { joints, tall } = made; for (const g of like ? [made.body, made.head, made.more].filter(Boolean) : [made.geometry]) { const p = g.attributes.position, n = g.index.array; let lo = 9, hi = -9; for (let i = 0; i < p.count; i++) { const y = p.getY(i); assert.ok(Number.isFinite(p.getX(i) + y + p.getZ(i))); lo = Math.min(lo, y); hi = Math.max(hi, y); } let top = 0; for (const i of n) top = Math.max(top, i); assert.ok(top < p.count); if (!like || g === made.body) assert.ok(Math.abs(lo) < 0.02, `${write(l)} feet ${lo}`); if (!like || g === made.head) assert.ok(hi * tall > 1.4 && hi * tall < 2, `${write(l)} tall ${hi * tall}`); g.dispose(); } assert.ok(joints.head.y > joints.chest.y); }
 });
 test('every top is whole on men and women, near and far: nothing torn off, and the far one is lighter', async () => {
@@ -40,7 +47,7 @@ test('every top is whole on men and women, near and far: nothing torn off, and t
     assert.ok(near[1] <= near[0], `${sex} ${top} ${near}`); }
 });
 test('a child has every top on its list as well: long sleeves, a collar or a hood where there is one, and the son himself stays as he is', async () => {
-  await boot(); const kid = makeKid('stand', 0.3), was = kid.mesh.geometry, cloth = kid.mats[1], on = l => new Promise((ok, no) => kid.dress(l, ok, no)), body = BODIES.findIndex(b => b[0] === 'kid'), wide = () => { const p = kid.mesh.geometry.attributes.position; let m = 0; for (let i = 0; i < p.count; i++) m = Math.max(m, Math.abs(p.getX(i))); return m; }, count = {};
+  await boot(); await loadParts(); const kid = makeKid('stand', 0.3), was = kid.mesh.geometry, cloth = kid.mats[1], on = l => new Promise((ok, no) => kid.dress(l, ok, no)), body = BODIES.findIndex(b => b[0] === 'kid'), wide = () => { const p = kid.mesh.geometry.attributes.position; let m = 0; for (let i = 0; i < p.count; i++) m = Math.max(m, Math.abs(p.getX(i))); return m; }, count = {};
   for (const sex of [0, 1]) for (const top of rackOf({ ...FIRST, sex, body })) { await on({ ...FIRST, sex, body, top: TOPS.findIndex(t => t[0] === top) }); assert.ok('WORN' in cloth.defines); assert.ok(wide() < 0.24, `${top} ${wide()}`); assert.ok(kid.mesh.geometry.attributes.position.array.every(Number.isFinite), top); count[top] = kid.mesh.geometry.index.count; }
   assert.ok(count.sleeves > count.tee && count.hoodie > count.sleeves && count.polo > count.tee && count.bomber === count.sleeves); await on(null); assert.equal(kid.mesh.geometry, was); assert.ok(!('WORN' in cloth.defines));
 });
@@ -50,8 +57,12 @@ test('getting dressed and undressed: the father himself comes back exactly', asy
 });
 test('men are made from the Father: his faces move, he keeps the rifle hand, and what he wears comes and goes', async () => {
   await boot(); const man = makeMan(undefined, true), was = man.head.geometry, on = l => new Promise((ok, no) => man.dress({ ...FIRST, ...l }, ok, no)), worn = () => man.root.children.filter(c => c.name === 'worn').length;
-  await on({}); assert.equal(man.head.visible, true); assert.notEqual(man.head.geometry, was); assert.ok(man.rig.cradle); man.wear('joyful'); assert.equal(man.head.morphTargetInfluences.filter(v => v === 1).length, 1); assert.equal(worn(), 0);
+  await on({}); assert.equal(man.head.visible, true); assert.notEqual(man.head.geometry, was); assert.ok(man.rig.cradle); man.wear('joyful'); assert.equal(man.head.morphTargetInfluences.filter(v => v === 1).length, 1); assert.equal(worn(), 1);
   await on({ hair: 3 }); assert.equal(worn(), 1); await on({ hair: 3, glasses: 1 }); assert.equal(worn(), 1); man.dress(null); assert.equal(worn(), 0); assert.equal(man.head.geometry, was);
+});
+test('bottoms end where they should: shorts show the knee, trousers reach the shoes, a skirt is one piece', async () => {
+  await boot(); const from = (id, sex) => { const look = { ...FIRST, sex, legs: LEGS.findIndex(l => l[0] === id) }, g = sex ? makeShape(look).geometry : makeLikeness(look, true, MINE).more, p = g.attributes.position, part = g.attributes.aPart.array; let lo = 9; for (let i = 0; i < p.count; i++) if (part[i] === 5) lo = Math.min(lo, p.getY(i)); g.dispose(); return lo; };
+  for (const sex of [0, 1]) for (const id of FOR.legs[sex]) { const y = from(id, sex), short = ['shorts', 'board', 'bike'].includes(id); assert.ok(short ? y > 0.49 && y < 0.6 : ['cargoshorts', 'culottes', 'midi'].includes(id) ? y > 0.28 && y < 0.5 : y > 0.02 && y < 0.23, `${id} ${y}`); }
 });
 test('a man that a player made stands joint for joint as the Father does', async () => {
   await boot(); const dad = makeMan(undefined, true), man = makeMan(undefined, true); await new Promise((ok, no) => man.dress({ ...FIRST }, ok, no)); for (const m of [dad, man]) { m.walk(0, 0); poseMan(m, 'idle', 0); m.root.updateMatrixWorld(true); }
@@ -60,7 +71,7 @@ test('a man that a player made stands joint for joint as the Father does', async
 const KID = { ...FIRST, body: BODIES.findIndex(b => b[0] === 'kid') };
 test('a child is made from the son: every haircut and piece of clothing, standing and on the kick scooter, and the son comes back exactly', async () => {
   await boot(); for (const pose of ['stand', 'ride']) { const kid = makeKid(pose, 0.3), was = kid.mesh.geometry, skin = kid.head.material, worn = () => kid.head.children.filter(c => c.name === 'worn'), on = l => new Promise((ok, no) => kid.dress({ ...KID, ...l }, ok, no));
-    for (const part of ['hair', 'top', 'legs', 'glasses', 'skin']) for (let i = 0; i < FIELDS[part].length; i++) { await on({ [part]: i }); assert.ok(isChild(kid.look)); for (const g of [kid.mesh.geometry, ...worn().map(m => m.geometry)]) { const { position: p, color: c } = g.attributes; assert.equal(p.count, c.count); let top = 0; for (const v of g.index.array) top = Math.max(top, v); assert.ok(top < p.count); for (let v = 0; v < p.array.length; v++) assert.ok(Number.isFinite(p.array[v]) && Math.abs(p.array[v]) < 1.3, `${part} ${i}`); } }
+    for (const part of ['hair', 'top', 'legs', 'shoes', 'glasses', 'skin']) for (let i = 0; i < FIELDS[part].length; i++) { await on({ [part]: i }); assert.ok(isChild(kid.look)); for (const g of [kid.mesh.geometry, ...worn().map(m => m.geometry)]) { const { position: p, color: c } = g.attributes; assert.equal(p.count, c.count); let top = 0; for (const v of g.index.array) top = Math.max(top, v); assert.ok(top < p.count); for (let v = 0; v < p.array.length; v++) assert.ok(Number.isFinite(p.array[v]) && Math.abs(p.array[v]) < 1.3, `${part} ${i}`); } }
     await on({ hair: 3, glasses: 1 }); assert.equal(worn().length, 2); kid.dress(null); assert.equal(worn().length, 0); assert.equal(kid.mesh.geometry, was); assert.equal(kid.head.material, skin); assert.equal(kid.look, null); kid.dress(FIRST); assert.equal(kid.look, null); }
 });
 test('a child has no beard and no backpack, also by chance', () => { assert.deepEqual(read(write(KID)), KID); let seen = 0; for (let i = 0; i < 400; i++) { const o = surprise(Math.random, i % 2); if (isChild(o)) { seen++; assert.ok(!o.beard && !o.pack); } } assert.ok(seen); });

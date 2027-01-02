@@ -6,9 +6,6 @@ A task is ticked only after it has been tested and is in the game.
 ## Doing now
 
 - [ ] Character maker, tops: men see 20 tops for men and women 25 for women, as on Raf's two pictures; the 25 that were missing are made, and the Kid has them too, apart from a few (built and tested, not live yet)
-- [ ] Character maker: a new Kid figure for boys and girls, made from the son and too young for the RT5, motorbikes and cars; and every man a player makes is built from the Father's model and stands as he does (built and tested, not live yet)
-- [ ] Main page: Raf's new picture, Father with the small laser gun in one hand, shooting, and new pictures on the cards (built and tested, not live yet)
-- [ ] The women stand as on Raf's pictures: hands clasped, arms down or arms crossed, one at random after every walk (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
 - [ ] House #132 and its corner as in Raf's three photos: garden wall, brown end wall, garden roof and plants, young trees, hydrant, signs, road arrows (built and tested, not live yet)
@@ -28,6 +25,10 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Done
 
+- [x] Character maker, bottoms: the ten for men and ten for women of Raf's two pictures, and a section of its own for shoes, six for men and six for women; each sees only their own
+- [x] Character maker: a new Kid figure for boys and girls, made from the son and too young for the RT5, motorbikes and cars; and every man a player makes is built from the Father's model and stands as he does
+- [x] Main page: Raf's new picture, Father with the small laser gun in one hand, shooting, and new pictures on the cards
+- [x] The women stand as on Raf's pictures: hands clasped, arms down or arms crossed, one at random after every walk
 - [x] Character maker, hair: men see cuts for men and the mixed ones, women see cuts for women and the mixed ones; all 26 cuts and hats of Raf's picture, with new small pictures
 - [x] Big map: M or a click on the small map, a number on every house, find and pin a house (moves and expressions are now on B)
 - [x] In-game view: polish with Impeccable

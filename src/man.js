@@ -7,7 +7,8 @@ import { dye, loadHair, loadWardrobe, makeLikeness, makeShape, wardrobeReady } f
 import { likeFather } from './likeness.js';
 import { another, buildOf, herStance } from './herstance.js';
 import { FIST } from './man/stand.js';
-import { LEGS, write } from './look.js';
+import { idOf, write } from './look.js';
+import { still } from './bottoms.js';
 import { going, loadMotion, newPose } from './motion.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), url = { map: new URL('./man/man.webp', import.meta.url).href, roughnessMap: new URL('./man/man-r.webp', import.meta.url).href };
@@ -37,7 +38,7 @@ export function wear(face, mine = shared ??= own()) { const { mood, mouth, gaze,
 const CRADLE = { palm: 0.03, curl: 0.32, reach: 0.042, ahead: 0.22 }; // his left hand under a rifle: fuller than the others', and already a little curled
 const FOLD = { smile: 1, joyful: 1, wink: 0.7, smug: 0.5, disgusted: 0.8, angry: 0.3, terrified: 0.3 }; // how deep the lines beside the nose are
 const show = (head, face) => head.morphTargetInfluences.forEach((_, i, a) => { a[i] = him.faces[i] === face ? 1 : 0; });
-const BARE = LEGS.findIndex(l => l[0] === 'shorts'), STILL = { value: 0 }, SWAYS = { value: 1 }; // bare legs do not sway
+const STILL = { value: 0 }, SWAYS = { value: 1 }; // what ends above the ankles does not sway
 function hang(m, mine, bare = false, full = true) { const { loose, mood, mouth } = mine; alive(m, mine, full); const before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? ''; m.onBeforeCompile = (s, r) => { before?.call(m, s, r); s.uniforms.uLoose = loose; s.uniforms.uMood = mood; s.uniforms.uMouth = mouth; s.uniforms.uCuff = bare ? STILL : SWAYS; s.vertexShader = 'uniform vec3 uLoose; uniform vec2 uMood; uniform vec4 uMouth; uniform float uCuff;\n' + s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
   vec3 moved = vec3(0.0); float open = 0.0;
   #ifdef USE_MAP
@@ -51,8 +52,8 @@ function hang(m, mine, bare = false, full = true) { const { loose, mood, mouth }
   #endif`).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
   objectNormal = normalize(mix(objectNormal, vec3(0.0, 0.1, -1.0), 0.85 * open)); // teeth catch the light evenly`).replace('#include <begin_vertex>', `#include <begin_vertex>
   transformed += moved;
-  { float y = position.y, cuff = smoothstep(0.1, 0.14, y) * (1.0 - smoothstep(0.14, 0.44, y)), hem = smoothstep(0.76, 0.82, y) * (1.0 - smoothstep(0.84, 1.0, y)) * step(abs(position.x), 0.21); transformed.z += uCuff * cuff * (position.x < 0.0 ? uLoose.x : uLoose.y) + hem * uLoose.z; }`); }; m.customProgramCacheKey = () => key + 'loose'; return m; }
-export const partMaterial = (mine, full) => hang(clothes(pics), mine, true, full); // of what comes from the wardrobe: hair, hats, glasses
+  { float y = position.y, cuff = smoothstep(0.1, 0.14, y) * (1.0 - smoothstep(0.14, 0.44, y)), hem = smoothstep(0.76, 0.82, y) * (1.0 - smoothstep(0.84, 1.0, y)) * step(abs(position.x), 0.21); transformed.z += uCuff * step(4.5, aPart) * step(aPart, 5.5) * cuff * (position.x < 0.0 ? uLoose.x : uLoose.y) + hem * uLoose.z; }`); }; m.customProgramCacheKey = () => key + 'loose'; return m; }
+export const partMaterial = (mine, full, bare = true) => hang(clothes(pics), mine, bare, full); // of what comes from the wardrobe: hair, hats, glasses
 const twin = g => { const t = new THREE.BufferGeometry(); for (const n in g.attributes) t.setAttribute(n, g.attributes[n]); t.setIndex(g.index); t.boundingSphere = g.boundingSphere; t.boundingBox = g.boundingBox; return t; }; // the same points, with its own say in how many are drawn
 // full: with all that shows up close
 // choose: which way a woman stands
@@ -91,13 +92,13 @@ export function makeMan(mat, apart = false, full = !apart, choose = another) {
   function fit(joints, geometry, material, pack, size, other, own = null) {
     for (const b in bones) { const up = him.parents[b]; J[b].copy(joints[b]); if (b !== 'hips') bones[b].position.copy(joints[b]).sub(joints[up]); } bones.hips.position.copy(J.hips); head.visible = !other || !!own; rig.cradle = other && !own ? null : CRADLE; if (other) him.bones.forEach((b, i) => mesh.skeleton.boneInverses[i].makeTranslation(-J[b].x, -J[b].y, -J[b].z)); else bind(mesh.skeleton);
     if (look) { mesh.geometry.dispose(); mesh.material.dispose(); if (head.material !== mat) head.geometry.dispose(); } head.geometry = own ? own.head : headOf(full); head.material = own ? material : mat;
-    if (more) { root.remove(more); more.geometry.dispose(); more.material.dispose(); more = null; } if (own?.more) { more = new THREE.SkinnedMesh(own.more, partMaterial(mine, full)); more.name = 'worn'; more.frustumCulled = false; more.castShadow = more.receiveShadow = true; more.bind(mesh.skeleton, mesh.bindMatrix); root.add(more); }
+    if (more) { root.remove(more); more.geometry.dispose(); more.material.dispose(); more = null; } if (own?.more) { more = new THREE.SkinnedMesh(own.more, partMaterial(mine, full, own.still)); more.name = 'worn'; more.frustumCulled = false; more.castShadow = more.receiveShadow = true; more.bind(mesh.skeleton, mesh.bindMatrix); root.add(more); }
     mesh.geometry = geometry; mesh.material = material; bag = pack; build = null; ways = {}; tall = size; root.scale.setScalar(size); rig.leg = (J.thighL.distanceTo(J.shinL) + J.shinL.distanceTo(J.footL)) * size; rig.ground = J.footL.y;
   }
   function dress(to, then, failed) {
     const key = to ? write(to) : ''; if (key === asked && key === worn) return then?.(); asked = key;
     if (!to) { if (look) fit(jointsOf(), g, mat, load, 1, false); look = null; worn = ''; return then?.(); }
-    const on = () => { if (asked !== key) return; if (worn === key) return then?.(); if (likeFather(to)) { const m = makeLikeness(to, full, mine); fit(m.joints, m.body, m.skin, m.pack, m.tall, true, m); look = to; worn = key; return then?.(); } const m = makeShape(to, full); mine.eye.value.set(...m.eye); fit(m.joints, m.geometry, dye(hang(clothes(pics), mine, to.legs === BARE, full), to), m.pack, m.tall, true); look = to; worn = key; then?.(); };
+    const on = () => { if (asked !== key) return; if (worn === key) return then?.(); if (likeFather(to)) { const m = makeLikeness(to, full, mine); fit(m.joints, m.body, m.skin, m.pack, m.tall, true, { ...m, still: still(idOf(to, 'legs')) }); look = to; worn = key; return then?.(); } const m = makeShape(to, full); mine.eye.value.set(...m.eye); fit(m.joints, m.geometry, dye(hang(clothes(pics), mine, still(idOf(to, 'legs')), full), to), m.pack, m.tall, true); look = to; worn = key; then?.(); };
     if (shape && wardrobeReady(to)) on(); else Promise.all([loadParts(), loadHair(to)]).then(on, () => { if (asked === key) asked = worn; if (asked === worn) failed?.(); }); // no connection: he stays as he is, and the next call tries again
   }
   walk(0, 0); return { asDrawn: () => asDrawn(bones), dress, get look() { return look; }, get tall() { return tall; }, get woman() { return woman(); }, wear: face => wear(face, mine), pack(on) { mesh.geometry.setDrawRange(0, on ? Infinity : bag); }, root, mesh, head, bones, rig, sit, walk, hers, take, sole, joint: b => at[b] };
