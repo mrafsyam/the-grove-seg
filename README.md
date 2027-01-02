@@ -67,6 +67,7 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `tools/hairs.mjs`, `src/man/hair/` | The haircuts and hats a player can choose: made by `node tools/sculpt-man.mjs hairs [names]`, one file each, fetched when somebody wears it |
 | `src/garments.js` | The tops a player can choose, 20 for men and 25 for women: cut and sewn from the T-shirt that the figure already has when somebody puts one on, so nothing more is fetched, and the patterns drawn on them. The child's (`src/youngrider.js`) are made from the son's shirt with the same patterns. Which are offered to whom is in `RACKS` in `src/look.js` |
 | `src/look.js`, `src/wardrobe.js`, `src/maker.js` | Your own character: what can be chosen and how it is written down in a few numbers, how the grown-up is reshaped and dressed as it, and the maker in the menu. `tools/sculpt-man.mjs` also makes the haircuts and clothes (`src/man/wardrobe.js`, fetched only when needed); `tools/shoot-samples.mjs` takes the small pictures. A list in `look.js` only grows at its end, so that saved characters keep their meaning |
+| `src/kidlike.js` | Father's moves on the body of the kid, so that every character has the same moves menu. Checked by `tests/kid.test.js` |
 | `src/manmoves.js` | His moves on foot, such as jumping, sniping and sleeping, and the face that goes with each. Checked by `tests/manmoves.test.js` |
 | `src/neighbour.js`, `src/company.js` | The neighbour who strolls near you: her looks and walk, and where she goes |
 | `src/day.js` | The clock: light, sun and lit windows for each hour |
@@ -84,8 +85,8 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/person.js` | Shared by all: turns a packed model into a person with bones |
 | `tools/rig.py` | Shared by the newer packing scripts: reads a model, gives it bones, and draws eyes and other parts of a face on its picture |
 | `src/youngrider.js` | The kid, on the scooter or on foot: the body, its bones, and how a pose finds them |
-| `src/kidmoves.js` | The kid's ten moves on the scooter and ten on foot, each a few points through time. Checked by `tests/kid.test.js` |
-| `src/kidface.js` | The kid's face: ten expressions that move its skin, eyeballs, teeth, tongue and tears. Checked by `tests/kid.test.js` |
+| `src/kidmoves.js` | The kid's ten moves on the scooter and his own ones on foot, each a few points through time. Checked by `tests/kid.test.js` |
+| `src/kidface.js` | The kid's face: the expressions that move its skin, eyeballs, teeth, tongue and tears. Checked by `tests/kid.test.js` |
 | `src/kidhair.js` | The kid's hair: curved cards with see-through tips, laid over the head. Checked by `tests/kid.test.js` |
 | `src/kid/` | The kid's head and its skin (colour, bumps, shade and roughness), made by `tools/sculpt-kid-head.py` from a CC0 face model that is not in the repository, and the painted locks of hair, made by `tools/paint-kid-hair.py` |
 | `src/moves.js` | Moves for everybody you can be: easing from one pose into the next, and which move starts by itself |

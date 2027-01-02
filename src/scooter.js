@@ -10,7 +10,7 @@ import { glance, runPose, strideLength, trail } from './run.js';
 import { brace } from './gunhold.js';
 import { Blend, has } from './moves.js';
 import { manKit, seatedKit } from './manmoves.js';
-import { kick, kidKit, makeKid, walk } from './youngrider.js';
+import { footKit, kick, kidKit, makeKid, rideKit, walk } from './youngrider.js';
 import { setDetail, studioLight } from './kit.js';
 import { rt5 } from './rt5.js';
 import { kidScooter } from './kidscooter.js';
@@ -32,7 +32,7 @@ function onLegs(who, body, step, kid, kit) { // you, off the scooter: standing, 
       const g = strength(s.act); if (g > 0 && s.act.wave) wave(bones, 'R', g, t, s.act.high);
     } };
 }
-const TAU = Math.PI * 2, GLANCE = new THREE.Quaternion(), onFoot = () => { const kid = makeKid('stand', KID); return onLegs('kid', kid, (far, much, run) => walk(kid, far, much, 'stand', run), true, kidKit); }, grownUp = apart => { const man = makeMan(undefined, apart); return onLegs('man', man, man.walk, false, manKit); };
+const TAU = Math.PI * 2, GLANCE = new THREE.Quaternion(), onFoot = () => { const kid = makeKid('stand', KID); return onLegs('kid', kid, (far, much, run) => walk(kid, far, much, 'stand', run), true, footKit); }, grownUp = apart => { const man = makeMan(undefined, apart); return onLegs('man', man, man.walk, false, manKit); };
 // A soft dark patch under each foot that fades as the foot leaves the ground, so that you stand on the road and do not hover over it.
 let blot; function footShadows(size) {
   blot ??= (() => { const n = 32, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const r = Math.hypot((i % n + 0.5) / n * 2 - 1, (Math.floor(i / n) + 0.5) / n * 2 - 1); d[i * 4 + 3] = 255 * Math.max(0, 1 - r) ** 1.4; } const t = new THREE.DataTexture(d, n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; })();
@@ -53,7 +53,7 @@ export function makeScooter(kind, paint, renderer, apart = false) {
   if (kind === 'kid') { kid = makeKid('ride', KID); person.add(kid.root); blend = new Blend([...Object.values(kid.bones).slice(0, 14), v.tip]); }
   else { man = makeMan(undefined, apart); person.add(man.root); if (!apart) { beam = new THREE.SpotLight('#fff1d6', 0, 70, 0.5, 0.65, 1.1); beam.position.set(0, 0.95, -1.2); beam.target.position.set(0, -0.2, -14); v.root.add(beam, beam.target); } }
   const barsZ = v.bars.rotation.z;
-  return { root: v.root, person, kind, kit: kid ? kidKit : seatedKit, dress: (man ?? kid).dress, setPaint: v.setPaint,
+  return { root: v.root, person, kind, kit: kid ? rideKit : seatedKit, dress: (man ?? kid).dress, setPaint: v.setPaint,
     park(on) { person.visible = !on; if (v.stand) v.stand.visible = on; if (beam) beam.visible = !on; },
     setSky(t, k) { for (const m of Object.values(v.mats)) if ('envMapIntensity' in m) { m.envMap = t; m.envMapIntensity = k; } },
     setLight(time) { if (beam) beam.intensity = time === 'night' ? 70 : 0; },
