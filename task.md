@@ -6,7 +6,6 @@ A task is ticked only after it has been tested and is in the game.
 ## Doing now
 
 - [ ] Everybody shoots as on Raf's two sheets: both arms out, both hands on the grip, feet apart with the left one ahead, looking along the gun (built and tested, not live yet)
-- [ ] Father stands as on Raf's six-angle picture: straighter, arms hanging down, hands relaxed (built and tested, not live yet)
 - [ ] Every man and boy stands as Father does: the Son, men that players make, the men of the neighbourhood and the boys at the court (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
