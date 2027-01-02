@@ -24,12 +24,13 @@ export const CUTS = {
   culottes: { hem: 0.35, still: 1, apart: 0.012, r: (y, w, c) => c + 0.06 * ease(0.8, 0.33, y) + folds(w, y, 5, 0.005) * ease(0.75, 0.4, y) },
   palazzo: { hem: 0.035, apart: 0.008, r: (y, w, c) => c + 0.005 + 0.05 * clamp((0.76 - y) / 0.7) + folds(w, y, 5, 0.0055) * ease(0.76, 0.3, y) },
   midi: { hem: 0.315, still: 1, skirt: 1 },
+  leggings: { hem: 0.2, still: 1, fine: 0.03, r: (y, w, c, l) => l + 0.0035 + 0.002 * bell(y, 0.215, 0.01) },
   bike: { hem: 0.505, still: 1, fine: 0.035, r: (y, w, c, l) => l + 0.003 },
 };
 const cutOf = (legs, her) => { const c = CUTS[legs]; return her && c.her ? { ...c, ...c.her } : c; };
 export const still = legs => !!CUTS[legs].still;
 // low: shoes that show the foot; shaft: how high a boot goes; socks: whether men wear white socks in them
-const SHOES = { sneakers: { socks: 1 }, running: { socks: 1 }, loafers: { low: 'instep' }, boots: { shaft: 0.19 }, sandals: { low: 'foot' }, slipons: { low: 'instep' }, ankle: { shaft: 0.165 }, strappy: { low: 'foot' }, flats: { low: 'lowfoot' } };
+const SHOES = { sneakers: { socks: 1 }, running: { socks: 1 }, loafers: { low: 'instep' }, boots: { shaft: 0.19 }, sandals: { low: 'foot' }, slipons: { low: 'instep' }, ankle: { shaft: 0.165 }, strappy: { low: 'foot' }, flats: { low: 'lowfoot' }, velcro: { striped: 1 } };
 
 // ---- pieces of cloth: points p, colours c, which bones they follow j and w, places in the picture u, triangles i ----
 const empty = () => ({ p: [], c: [], j: [], w: [], u: [], i: [] }), count = m => m.p.length / 3;
@@ -120,6 +121,6 @@ export function below({ legs, shoe, her, from, bones, shoes, size = 1 }) {
   BONE = Object.fromEntries(bones.map((b, i) => [b, i])); const cut = cutOf(legs, her), what = SHOES[shoe], { hem } = cut, k = `${from.key} ${+her} `, sock = what.socks && !her, list = [];
   list.push(...once(k + legs, () => cut.skirt ? skirt(hem, from) : trousers(legs, her, from)));
   const lo = what.low ? 0.15 : 0.07, hi = cut.skirt ? hem + 0.115 : min(0.66, hem + 0.055); if (hi > lo + 0.01) list.push(once(`${k}leg ${lo} ${hi}`, () => tube(from, size, lo, hi, max(3, Math.ceil((hi - lo) / 0.018)), () => 0, () => [1, 1, 1], 4, 'skin')));
-  if (what.low) list.push(once(`${k}${what.low} ${size}`, () => worn(shoes, what.low, from, size, 4, 'skin'))); if (sock) list.push(once(k + 'sock', () => tube(from, size, 0.07, 0.168, 10, y => 0.0028 + 0.0012 * ease(0.15, 0.155, y) - 0.003 * ease(0.166, 0.168, y), j => grey(j ? 0.72 : 0.6), 7, null)));
+  if (what.low) list.push(once(`${k}${what.low} ${size}`, () => worn(shoes, what.low, from, size, 4, 'skin'))); if (what.striped) list.push(once(k + 'striped', () => tube(from, size, 0.07, 0.192, 24, y => 0.0042 + 0.0016 * ease(0.168, 0.172, y) - 0.004 * ease(0.189, 0.192, y), j => j < 5 ? [0.74, 0.72, 0.74] : j % 4 < 2 ? [0.50, 0.58, 0.74] : [0.78, 0.76, 0.76], 7, null))); if (sock) list.push(once(k + 'sock', () => tube(from, size, 0.07, 0.168, 10, y => 0.0028 + 0.0012 * ease(0.15, 0.155, y) - 0.003 * ease(0.166, 0.168, y), j => grey(j ? 0.72 : 0.6), 7, null)));
   for (const [name, dye] of [[shoe, 'shoe'], [shoe + '_', null]]) list.push(once(`${k}${name} ${size}`, () => worn(shoes, name, from, size, 9, dye))); return list;
 }

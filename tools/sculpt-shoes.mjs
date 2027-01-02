@@ -107,6 +107,15 @@ const strapOn = (f, band, thick, plan) => (x, y, z) => { const d = f(x, y, z); r
   make('flats_', slab((x, z) => plan(x, z) - 0.0006, (x, z) => 0.003 * ease(0.055, 0.045, z) * ease(-0.08, -0.04, z), () => 0.0105, 0.002), 420, (x, y) => rgb(y > 0.0075 ? '#a07a58' : '#5b3f2b'), { h: 0.0024 });
 }
 
+{ // a little girl's trainers: two straps across, and pale patches in three colours
+  const plan = outline({ tip: -0.163, wide: 0.0475, point: 0.041 }), last = over(plan, ankleOf(foot), { base: 0.0285, toe: 0.041, full: 0.0072 }), top = (x, z) => z > 0.005 ? 0.085 + 0.02 * ease(0.06, 0.1, z) + 0.022 * ease(0.035, 0.005, z) : 0.13;
+  const cap = (x, y, z) => z + 0.104 - 1.6 * x * x, heel = (x, y, z) => 0.066 - z + 0.3 * (y - 0.05), side = (x, y, z) => max(abs(z - 0.028 - 0.5 * (y - 0.05)) - 0.0165, 0.024 - abs(x), y - 0.078), patch = (x, y, z) => min(cap(x, y, z), heel(x, y, z), side(x, y, z)), straps = [[-0.060, 0.0125], [-0.022, 0.0125]].map(([at, w]) => (x, y, z) => max(abs(z - at - 0.18 * x + 0.35 * (y - 0.07)) - w, 0.046 - y, x - 0.036));
+  const body = (x, y, z) => last(x, y, z) + line(patch(x, y, z)), upper = shell((x, y, z) => cut(body(x, y, z), y - top(x, z), 0.006), ankleOf(foot), 0.0285), band = (x, y, z) => min(...straps.map(f => cut(max(last(x, y, z) - 0.0052, 0.001 - last(x, y, z)), f(x, y, z), 0.0016)));
+  make('velcro', (x, y, z) => min(upper(x, y, z), band(x, y, z)), 3200, (x, y, z) => band(x, y, z) < 0.0006 ? groove(max(...straps.map(f => -abs(f(x, y, z) + 0.0026))) * -1) : groove(patch(x, y, z)), { h: 0.0023 });
+  const sole = slab((x, z) => plan(x, z) - 0.002, () => 0, (x, z) => 0.0285 + 0.005 * ease(-0.12, -0.16, z), 0.006), cloth = (x, y, z) => cut(cut(abs(body(x, y, z)) - 0.0021, patch(x, y, z) + 0.0016, 0.0008), max(y - top(x, z) + 0.004, 0.030 - y), 0.0008);
+  make('velcro_', (x, y, z) => min(sole(x, y, z), cloth(x, y, z)), 4200, (x, y, z) => sole(x, y, z) < 0.0006 ? y < 0.003 ? rgb('#8d8b84') : abs(y - 0.0225) < 0.0012 ? WHITE.map(v => v * 0.62) : WHITE : cap(x, y, z) < 0 ? rgb('#e6e1e2') : heel(x, y, z) < 0 ? rgb('#e5b3c4') : rgb('#a9c0e2'), { h: 0.0019 });
+}
+
 const b64 = (T, a) => Buffer.from(T.from(a).buffer).toString('base64'), all = k => parts.flatMap(p => p[k]), SCALE = 32767 / 0.25; let v = 0, i = 0;
 const list = parts.map(p => { const o = [p.name, v, i]; v += p.P.length / 3; i += p.I.length; return o; }); if (v > 65535) throw Error('too many points');
 fs.writeFileSync(new URL('../src/man/shoes.js', import.meta.url), '// Made by tools/sculpt-shoes.mjs: the shoes and bare feet of the character maker, the right ones\nexport default ' + JSON.stringify({ parts: list, position: b64(Int16Array, all('P').map(q => Math.round(q * SCALE))), normal: b64(Int8Array, all('N').map(q => Math.round(clamp(q, -1, 1) * 127))), color: b64(Uint8Array, all('C').map(q => Math.round(clamp(Math.sqrt(q)) * 255))), index: b64(Uint16Array, parts.flatMap(p => p.I)) }) + ';\n');
