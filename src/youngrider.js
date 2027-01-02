@@ -32,6 +32,9 @@ function otherHand(pose, h) {
   const wrist = limb(w, w.map((v, i) => v - way(from).getComponent(i) * 0.008), 0.0205, 0.021), full = from === 'ride' ? limb([0.082, 0.697, -0.14], [0.112, 0.697, -0.14], 0.0165) : wrist, /* nothing to hold: the fist is closed */ g = sculpt(blend(0.006, f, wrist, full), [lo, hi], h); g.translate(...w.map(v => -v)); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(way(from), way(pose))); return g.translate(...ARMS[pose].wrist);
 }
 
+// The fist of the standing kid, as it rests: which way the knuckles and the thumb's side go, and the middle of what it holds, from the wrist (see src/gunhold.js)
+export const KID_FIST = (() => { const way = k => new THREE.Vector3(...ARMS[k].wrist).sub(new THREE.Vector3(...ARMS[k].elbow)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(way('ride'), way('stand')), hold = new THREE.Vector3(0.0965, 0.695, -0.144).sub(new THREE.Vector3(...ARMS.ride.wrist)).applyQuaternion(q), thumb = new THREE.Vector3(-1, 0, 0).applyQuaternion(q), R = { hold, thumb, along: hold.clone().addScaledVector(thumb, -hold.dot(thumb)).normalize() }, left = v => v.clone().setX(-v.x); return { R, L: { hold: left(hold), thumb: left(thumb), along: left(R.along) } }; })();
+
 const ear = (x, y, z) => { const a = 0.2, X = x - 0.066, Y = (y - 0.843) * 0.95; return [0.0645 + X * Math.cos(a) + Y * Math.sin(a), 0.8492 + Y * Math.cos(a) - X * Math.sin(a), z - 0.009]; }; // higher, further forward, and standing out at the top
 
 // ---- meshes ----
