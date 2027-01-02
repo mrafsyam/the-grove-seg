@@ -21,16 +21,19 @@ export class Game {
     this.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, turn: 0 }; this.give(this.folk[Math.floor(rand() * 5)]); this.carry();
   }
   get on() { return this.folk.filter(p => !p.gone); }
-  start(who = [0, 1, 2, 3, 4]) { this.key = who.join(); this.folk.forEach((p, i) => { [p.x, p.z] = this.spot(...this.place(i)); Object.assign(p, { y: this.at(p.x, p.z), v: 0, up: 0, arms: 'none', goal: null, rest: 0, after: 0, gone: !who.includes(i), act: null }); }); const on = this.on; this.give(on[Math.floor(this.rand() * on.length)]); this.carry(); this.phase = 'play'; }
+  // borrow: the ball is one of those that lie on the court for everybody (see balls.js). Without one (state 'none') they run about and watch
+  lose() { const p = this.who; if (p) Object.assign(p, { arms: 'none', goal: null, rest: 0, after: 0 }); this.who = this.to = null; this.state = 'none'; }
+  adopt(ball) { Object.assign(this.ball, ball); this.who = this.to = null; this.state = 'loose'; this.since = 0; }
+  start(who = [0, 1, 2, 3, 4]) { this.key = who.join(); this.folk.forEach((p, i) => { [p.x, p.z] = this.spot(...this.place(i)); Object.assign(p, { y: this.at(p.x, p.z), v: 0, up: 0, arms: 'none', goal: null, rest: 0, after: 0, gone: !who.includes(i), act: null }); }); const on = this.on; if (this.borrow) this.lose(); else { this.give(on[Math.floor(this.rand() * on.length)]); this.carry(); } this.phase = 'play'; }
   // Whether they are here: at once if you are not looking, else they come jogging in, and walk off at the end with the ball. settle(p): keeps them out of walls and trees
   gather(dt, who, you, facing, settle = () => {}) { // phase: off, arrive, play, leave
     const { court: C, on } = this, dx = C.x - you.x, dz = C.z - you.z, d = Math.hypot(dx, dz) || 0.01, [lx, lz] = forward(facing), unseen = d > 75 || (dx * lx + dz * lz) / d < -0.3 && d > 16, away = (i, r) => { const a = headingOf(dx, dz) + (i - 2) * 0.13; return [C.x + Math.sin(a) * r, C.z - Math.cos(a) * r]; };
     const want = who.length > 0, here = this.phase === 'play' || this.phase === 'arrive', same = here && who.join() === this.key;
     if (want && this.phase === 'off') { this.start(who); if (!unseen) { this.phase = 'arrive'; this.while = 0; for (const p of this.on) { p.goal = [p.x, p.z]; [p.x, p.z] = away(p.i, 27 + p.i * 1.4); p.h = headingOf(p.goal[0] - p.x, p.goal[1] - p.z); settle(p); } } }
-    if (here && !same) { if (unseen) this.phase = 'off'; else { this.phase = 'leave'; this.while = 0; if (this.state !== 'held') this.give(on.at(-1)); for (const p of on) { p.goal = away(p.i, 90); p.arms = 'none'; p.after = 0; p.act = null; } this.who.arms = 'dribble'; } }
+    if (here && !same) { if (unseen) this.phase = 'off'; else { this.phase = 'leave'; this.while = 0; if (this.borrow) this.lose(); else if (this.state !== 'held') this.give(on.at(-1)); for (const p of on) { p.goal = away(p.i, 90); p.arms = 'none'; p.after = 0; p.act = null; } if (this.who) this.who.arms = 'dribble'; } }
     if (this.phase !== 'arrive' && this.phase !== 'leave') return; this.while += dt; let busy = false;
     for (const p of this.on) { if (p.stun > 0) { p.v = 0; busy = true; continue; } const v = this.phase === 'arrive' ? 2.8 : 1.5, there = this.run(p, p.goal, v, dt); if (p === this.who) p.beat += dt * 1.9; settle(p); giveWay(p, you); p.y = this.at(p.x, p.z); if (this.phase === 'arrive') busy ||= !there; else { const ex = p.x - you.x, ez = p.z - you.z, e = Math.hypot(ex, ez); p.gone = e > 60 || e > 12 && (ex * lx + ez * lz) / e < -0.2 || this.while > 60; busy ||= !p.gone; } }
-    this.carry(); if (this.phase === 'arrive' && (!busy || this.while > 25)) { this.phase = 'play'; for (const p of this.on) p.goal = null; this.give(this.who); } else if (this.phase === 'leave' && !busy) this.phase = 'off';
+    if (this.who) this.carry(); if (this.phase === 'arrive' && (!busy || this.while > 25)) { this.phase = 'play'; for (const p of this.on) p.goal = null; if (this.who) this.give(this.who); } else if (this.phase === 'leave' && !busy) this.phase = 'off';
   }
   spot(u, v) { return [this.court.x + this.r[0] * u + this.f[0] * v, this.court.z + this.r[1] * u + this.f[1] * v]; }
   local(x, z) { const dx = x - this.court.x, dz = z - this.court.z; return [dx * this.r[0] + dz * this.r[1], dx * this.f[0] + dz * this.f[1]]; }
@@ -58,7 +61,7 @@ export class Game {
       else if (p.arms === 'shoot') { p.up = 0.26 * Math.max(0, Math.sin(Math.min(1, p.t / 0.52) * Math.PI)); if (p.t > 0.27) { this.state = 'shot'; this.in = rand() < (p.grown ? 0.72 : 0.62) - toRim * 0.035; const a = rand() * 6.283, o = this.in ? 0 : 0.24; this.throwTo(this.rim.x + Math.cos(a) * o, this.rim.y, this.rim.z + Math.sin(a) * o, 0.7 + toRim * 0.09); this.by = p; p.after = 0.55; } }
       else if (p.arms === 'look') { const q = this.mate, want = headingOf(q.x - p.x, q.z - p.z), turn = angleDiff(want, p.h); p.h += clamp(turn, -dt * 8, dt * 8); p.v = Math.max(0, p.v - dt * 8); p.look = 0; if (p.t > 0.4 && Math.abs(turn) < 0.15) { p.arms = 'pass'; p.t = 0; } }
       else if (p.arms === 'pass' && p.t > 0.12) { const q = this.mate, [fx, fz] = forward(q.h), ahead = q.v * 0.55; this.state = 'pass'; this.to = q; this.throwTo(q.x + fx * ahead, this.at(q.x, q.z) + q.tall * 0.68, q.z + fz * ahead, 0.25 + rand() * 0.3); this.by = p; p.after = 0.35; q.goal = [this.end[0], this.end[2]]; hear('pass', 0.6); }
-    } else {
+    } else if (this.state !== 'none') {
       this.left -= dt; b.vy -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.turn += dt * Math.hypot(b.vx, b.vz) / BALL;
       if (this.state === 'shot' && this.left <= 0) { [b.x, b.y, b.z] = this.end; this.state = 'loose'; this.since = 0; if (this.in) { this.score++; b.vx *= 0.1; b.vz *= 0.1; b.vy = -2; hear('net', 1); if (rand() < 0.7) this.call(this.by, ['Masuk!', '🎉', 'Yes!'][Math.floor(rand() * 3)]); } else { const a = headingOf(this.end[0] - this.rim.x, this.end[2] - this.rim.z) + (rand() - 0.5), k = 1.4 + rand() * 1.4; b.vx = Math.sin(a) * k; b.vz = -Math.cos(a) * k; b.vy = 1.6 + rand(); hear('rim', 1); } }
       else if (this.state === 'pass') { const q = this.to; if (this.left < 0.05) { if (Math.hypot(q.x - b.x, q.z - b.z) < 0.9) { this.give(q); hear('pass', 0.5); } else { this.state = 'loose'; this.since = 0; } } }

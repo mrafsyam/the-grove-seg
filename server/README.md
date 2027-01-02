@@ -1,6 +1,6 @@
 # The Grove's game server
 
-A small Node program that runs the one world everybody plays in. It decides where every neighbour, cat, crow, basketball player, werewolf and the ghost is and what they do, keeps the one clock, and passes on what the players do: moving, chat, shots, tag.
+A small Node program that runs the one world everybody plays in. It decides where every neighbour, cat, crow, basketball player, werewolf and the ghost is and what they do, who has which basketball and whether a shot goes in, keeps the one clock, and passes on what the players do: moving, chat, shots, tag.
 
 Positions and chat are passed on and forgotten. Two files are kept, in the Docker volume `names`, and stay there when you update or restart:
 

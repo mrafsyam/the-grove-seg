@@ -1,5 +1,6 @@
 // The one world that all players share, as the game server runs it: every neighbour, cat, crow, basketball player, the delivery rider, the werewolves and the ghost,
 // where they are and what they do. The same rules as in the game when you play alone; here they look at whichever player is nearest. No rendering, so it can be tested in Node.
+import { Balls } from './balls.js';
 import { CATS, letOut, newCat, wander } from './cats.js';
 import { KINDS as CARS } from './cars.js';
 import { putAt } from './catcare.js';
@@ -36,7 +37,7 @@ export class Village {
     this.town = new Neighbourhood(this.folk, { streets, ground, homes, meet: () => { const you = this.host(); return you ? appear(newCompany(), you, you.facing, ground) : null; } });
     this.flock = new Flock(spots.perches, W.mound.p, at); this.cats = CATS.map((_, i) => ({ id: 'c' + i, n: newCat(i, W.start.x, W.start.z - 400), by: 0 }));
     const cars = new Cars(W, solids).all; this.game = new Game(W.court, (x, z) => at(x, z) + 0.04); this.delivery = new Delivery(new Streets(W.roads, () => true), this.houses, W.grove, W.outline); this.pack = new Pack([...cars.filter(c => c.box), ...W.trees.map(([t, x, z, s]) => ({ x, z, r: (t === 1 ? 0.4 : 0.22) * s }))]);
-    this.ghosts = new Haunting(spots.haunts.map(([kind, x, y, z]) => ({ kind, x, y, z })), at, (x, z) => solids.inWater(x, z) || solids.houses.some(h => Math.hypot(h.x - x, h.z - z) < 9)); this.game.phase = 'off';
+    this.ghosts = new Haunting(spots.haunts.map(([kind, x, y, z]) => ({ kind, x, y, z })), at, (x, z) => solids.inWater(x, z) || solids.houses.some(h => Math.hypot(h.x - x, h.z - z) < 9)); this.game.phase = 'off'; this.balls = new Balls(W, at, this.game);
   }
   // ---- the players, as those who live here see them ----
   // One player: where they are now (see walker), or null when they are gone or in the menu
@@ -82,7 +83,8 @@ export class Village {
     for (const c of this.cats) { const { n } = c; if (c.by) { const you = this.players.get(c.by); c.last = { x: you.x, z: you.z, h: you.h }; Object.assign(n, c.last, { v: 0, act: 'held' }); continue; } const [you, facing] = this.view(n); if (wander(n, you, facing, ground, dt, you.indoors, you.afoot)) tell('meow', n, 1, +c.id[1]); }
     for (const b of this.flock.step(dt, hour, b => this.nearest(b))) tell('caw', b, 1, b.i);
     { // the basketball court
-      const g = this.game, who = present(hour, day), [you, facing] = this.view(g.court); if (!this.on) { this.on = true; if (who.length) g.start(who); else g.phase = 'off'; } g.gather(dt, who, you, facing, p => ground.settle(p)); if (g.phase === 'play' && gap(you, g.court) < SIGHT + 20) for (const e of g.step(dt, this.nearest(g.ball))) tell(e.kind, e, e.much); }
+      const g = this.game, who = present(hour, day), [you, facing] = this.view(g.court); if (!this.on) { this.on = true; if (who.length) g.start(who); else g.phase = 'off'; } g.gather(dt, who, you, facing, p => ground.settle(p)); if (g.phase === 'play' && gap(you, g.court) < SIGHT + 20) for (const e of g.step(dt, this.nearest(g.ball))) tell(e.kind, e, e.much);
+      for (const e of this.balls.step(dt, this.players)) tell(e.kind, e, e.much, e.i); }
     { const d = this.delivery, n = d.n, [you, facing] = this.view(n ?? d.from); if (n?.stun > 0) n.v = 0; else if (d.step(dt, hour, you, 140, facing) === 'horn') tell('horn', d.n); }
     { const people = [...players, ...folk.filter(p => p.n).map(p => p.n)]; for (const w of this.pack.step(dt, hour, n => n ? this.view(n) : (you => [you, you.facing])(this.any()), 0, ground, { sight: 140, people, inRoad: (x, z) => (this.roads.nearest(x, z, 12)?.edge ?? 9) < -1.5 })) tell('howl', w.n, 1, w.i); }
     this.ghosts.step(dt, hour, this.ghosts.n ? this.nearest(this.ghosts.n) : this.any());
@@ -94,7 +96,8 @@ export class Village {
     const say = (id, o, short) => [id, short ? null : o, JSON.stringify(pack(id, o, short))];
     for (const p of this.folk) { const n = p.n; yield [p.id, n, n && JSON.stringify(pack(p.id, { ...n, phase: p.phase, act: this.act(n) })), JSON.stringify(pack(p.id, { phase: p.phase, stun: n ? n.stun : p.nap }, 2))]; }
     for (const c of this.cats) yield say(c.id, { ...c.n, by: c.by }); for (const b of this.flock.birds) yield say('b' + b.i, b);
-    const g = this.game; if (g.phase !== 'off') { for (const p of g.folk) if (!p.gone) yield say('p' + p.i, { ...p, up: p.y - g.at(p.x, p.z), act: this.act(p) }); const held = g.state === 'held'; if (!held || !g.who.gone) yield say('o0', { ...g.ball, who: held ? g.who.i : -1 }); }
+    const g = this.game; if (g.phase !== 'off') { for (const p of g.folk) if (!p.gone) yield say('p' + p.i, { ...p, up: p.y - g.at(p.x, p.z), act: this.act(p) }); }
+    for (const o of this.balls.told()) yield say(o.id, o);
     const d = this.delivery.n; if (d) yield say('d0', { ...d, act: this.act(d) }); for (const w of this.pack.all) if (w.n) yield say('w' + w.i, w.n);
     const q = this.ghosts.n; if (q) yield say('g0', { ...q, on: q.on.kind, fade: this.ghosts.fade, going: this.ghosts.going ? 1 : 0 }); for (const l of this.doors.values()) if (l.open.gate || l.open.door) yield say('h' + l.h.n, { x: l.h.x, z: l.h.z, gate: l.open.gate ? 1 : 0, door: l.open.door ? 1 : 0 });
   }
