@@ -8,6 +8,7 @@ A task is ticked only after it has been tested and is in the game.
 - [ ] Character maker, tops: men see 20 tops for men and women 25 for women, as on Raf's two pictures; the 25 that were missing are made, and the Kid has them too, apart from a few (built and tested, not live yet)
 - [ ] Character maker: a new Kid figure for boys and girls, made from the son and too young for the RT5, motorbikes and cars; and every man a player makes is built from the Father's model and stands as he does (built and tested, not live yet)
 - [ ] The laser gun from Raf's six-view picture: steel plates, glowing coils and a scope; lightning crawls over it as soon as it is out, and every charge, its beam and its blast have a random colour (built and tested, not live yet)
+- [ ] Main page: Raf's new picture, Father with the small laser gun in one hand, shooting, and new pictures on the cards (built and tested, not live yet)
 - [ ] The women stand as on Raf's pictures: hands clasped, arms down or arms crossed, one at random after every walk (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
@@ -39,6 +40,7 @@ A task is ticked only after it has been tested and is in the game.
 - [x] 20 ADV 160 scooters, the same way
 - [x] The Son cannot ride a motorbike: a red warning says "You're too young"
 ### New Year
+- [x] The laser gun from Raf's six-view picture: steel plates, glowing coils and a scope; lightning crawls over it as soon as it is out, and every charge, its beam and its blast have a random colour
 - [x] Everybody shoots as on Raf's two sheets: both arms out, both hands on the grip, feet apart with the left one ahead, looking along the gun
 - [x] Every man and boy stands as Father does: the Son, men that players make, the men of the neighbourhood and the boys at the court
 - [x] Father stands as on Raf's six-angle picture: straighter, arms hanging down, hands relaxed
