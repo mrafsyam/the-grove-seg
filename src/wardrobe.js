@@ -33,11 +33,11 @@ const mix = (a, b, t) => a + (b - a) * t, bell = (v, at, wide) => Math.exp(-(((v
 // Moves a point of the man to where it is on somebody of another build. arm: how much it belongs to an arm, 0 to 1. Joints go the same way.
 export function reshape(b, J) {
   const S = J.armR, E = J.foreR, H = J.handR, legX = y => y > J.shinR.y ? mix(J.shinR.x, J.thighR.x, clamp((y - J.shinR.y) / (J.thighR.y - J.shinR.y))) : mix(J.footR.x, J.shinR.x, clamp((y - J.footR.y) / (J.shinR.y - J.footR.y))), legZ = y => y > J.shinR.y ? mix(0.032, 0.018, clamp((y - J.shinR.y) / 0.36)) : mix(0.062, 0.032, clamp((y - 0.1) / 0.38)), away = S.x * (b.chest - 1) * 0.92 + b.out;
-  const trunk = y => y < 1.08 ? mix(b.hips, b.waist, ease(0.9, 1.08, y)) : y < 1.3 ? mix(b.waist, b.chest, ease(1.08, 1.3, y)) : mix(b.chest, b.neck, ease(1.4, 1.475, y));
+  const trunk = y => y < 1.08 ? mix(b.hips, b.waist, ease(0.93, 1.08, y)) : y < 1.3 ? mix(b.waist, b.chest, ease(1.08, 1.3, y)) : mix(b.chest, b.neck, ease(1.4, 1.475, y));
   return (x, y, z, arm, out) => {
     const s = x < 0 ? -1 : 1, X = x * s; let px, py = y, pz;
     if (y < 0.93) { const c = legX(y), cz = legZ(y), k = y < 0.11 ? 1 : b.leg, leg = c * mix(1, b.hips, ease(0.05, 0.8, y)) + (X - c) * k, near = ease(0, 0.05, X), up = ease(0.76, 0.93, y); px = mix(mix(X * b.hips, leg, near), X * b.hips, up); pz = mix(cz + (z - cz) * k, 0.02 + (z - 0.02) * b.hips, up); }
-    else { const k = trunk(y); px = X * k; pz = 0.03 + (z - 0.03) * mix(1, k, 0.85); }
+    else { const k = trunk(y); px = X * k; pz = mix(0.02 + (z - 0.02) * k, 0.03 + (z - 0.03) * mix(1, k, 0.85), ease(0.93, 1.05, y)); } // no step at 0.93, or the light would show it
     if (z < 0.1) { const f = ease(0.03, -0.06, z); if (b.belly) pz -= (b.belly > 0 ? f : ease(0.1, -0.16, z)) * b.belly * bell(y, 1.07, 0.15) * bell(X, 0, 0.17); if (b.bust) pz -= f * b.bust * bell(X, 0.072, 0.056) * bell(y, 1.262, 0.066) * 1.15; }
     if (y > 1.47) { const h = Math.max(ease(1.5, 1.55, y), ease(-0.02, -0.045, z) * ease(1.47, 1.498, y)), k = b.head * (1 - b.jaw * ease(1.625, 1.53, y)); px = mix(px, X * k, h); pz = mix(pz, 0.046 + (z - 0.046) * mix(b.head, k, 0.4), h); if (b.jaw && z < -0.06) { const n = bell(X, 0, 0.024) * bell(y, 1.592, 0.03) * ease(-0.064, -0.09, z); px *= 1 - 1.3 * b.jaw * n; pz += 0.03 * b.jaw * n; } py = mix(y, 1.51 + (y - 1.51) * b.head, h); }
     if (arm > 0) { // out from the line that runs through the arm

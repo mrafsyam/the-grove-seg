@@ -1,5 +1,5 @@
 // The character maker: a panel in the place of the menu, where a player puts their own character together while it stands live beside it.
-import { BODIES, CLOTH, FIELDS, FIRST, HAIRS, SAMPLES, SAMPLE_COLUMNS, SEXES, SKINS, SUITS, WRAPPED, HERS, idOf, surprise, write } from './look.js';
+import { BODIES, CLOTH, FIELDS, FIRST, HAIRS, SAMPLES, SAMPLE_COLUMNS, SEXES, SKINS, SUITS, WRAPPED, HERS, idOf, isChild, surprise, write } from './look.js';
 
 const sheet = [new URL('./man/samples.webp', import.meta.url).href, new URL('./man/samples-f.webp', import.meta.url).href], ROWS = Math.ceil(SAMPLES.length / SAMPLE_COLUMNS);
 // Each tab: what it is about, which part of the character the camera goes to, and its questions
@@ -28,7 +28,7 @@ export function makeMaker($, lobby, { saved, done }) {
     }
   }
   function mark() {
-    box.style.setProperty('--samples', `url("${sheet[look.sex]}")`); BODIES.forEach(([id], i) => { inputs.body[i].parentElement.hidden = !look.sex && HERS.has(id); }); inputs.beard.parentElement.hidden = !!look.sex;
+    box.style.setProperty('--samples', `url("${sheet[look.sex]}")`); BODIES.forEach(([id], i) => { inputs.body[i].parentElement.hidden = !look.sex && HERS.has(id); }); inputs.beard.parentElement.hidden = !!look.sex || isChild(look); groups.face.hidden = isChild(look);
     for (const part in inputs) { const i = inputs[part]; if (Array.isArray(i)) i[look[part]].checked = true; else i.checked = !!look[part]; }
     for (const [part, colours] of [['skin', SKINS], ['hairColour', HAIRS], ['wrapColour', CLOTH], ['topColour', CLOTH], ['legsColour', CLOTH], ['shoeColour', CLOTH]]) chosen[part].textContent = colours[look[part]][0];
     const head = idOf(look, 'hair'), wrapped = WRAPPED.has(head); groups.wrapColour.hidden = !wrapped; groups.wrapColour.querySelector('legend').firstChild.data = head === 'cap' ? 'Cap colour ' : 'Headscarf colour '; groups.hairColour.hidden = head === 'bald' || head === 'scarf'; undo.hidden = !before; more();

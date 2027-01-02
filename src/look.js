@@ -17,12 +17,13 @@ export const write = look => PARTS.map(([k]) => look[k]).join('.');
 // Back from text, or null if it is no look. Something newer than this game knows becomes the usual choice.
 export function read(text) { if (typeof text !== 'string' || !/^\d{1,2}(\.\d{1,2}){12,23}$/.test(text)) return null; const n = text.split('.').map(Number); const o = Object.fromEntries(PARTS.map(([k, list], i) => [k, n[i] < list.length ? n[i] : FIRST[k]])); if (HERS.has(idOf(o, 'body')) || n.length < 14 && o.face === 1) o.sex = 1; return o; } // one saved before there was a choice of male or female: by its figure and face
 export const idOf = (look, part) => FIELDS[part][look[part]][0];
+export const isChild = look => idOf(look, 'body') === 'kid'; // a boy or a girl: no beard, and one kind of face
 export const WRAPPED = new Set(['scarf', 'cap']); // what is on the head has the colour of cloth
 // Which hair suits whom at first; anybody can choose any of them
 export const SUITS = [{ face: 0, hair: 0 }, { face: 1, hair: 5 }];
 // Everything by chance, but male or female as asked, and the shirt and the trousers never in the same colour. rand: 0 to 1
 export function surprise(rand = Math.random, sex = +(rand() < 0.5)) {
-  const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; if (!sex && idOf(o, 'hair') === 'scarf') o.hair = 10; if (sex) o.beard = 0; return o;
+  const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; if (!sex && idOf(o, 'hair') === 'scarf') o.hair = 10; if (sex || isChild(o)) o.beard = 0; return o;
 }
 // The small pictures of these are beside each other in man/samples.webp, and as women in samples-f.webp, in this order (tools/shoot-samples.mjs)
 export const SAMPLE_COLUMNS = 8, SAMPLES = ['body', 'face', 'hair', 'top', 'legs'].flatMap(part => FIELDS[part].map(([id], i) => [part, i, id]));
