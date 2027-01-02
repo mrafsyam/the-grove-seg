@@ -40,7 +40,7 @@ const BAG = [[0.02, 0.27], [0.4, 0.2]]; // his backpack, for when he is on his b
 const M = new THREE.Matrix4(), E = new THREE.Euler(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), UP = new THREE.Quaternion(); let scratch;
 // Bends him into a move, on top of what he was doing. t: seconds since it began; k: 0 to 1, how much of it.
 export function poseMan(man, id, t, k = 1) {
-  if (id === 'idle' && man.look?.sex === 1) { if (k <= 0) return; man.pack(true); man.hers(t, k); man.bones.hips.position.y -= man.sole() * k; return; } if (id === 'idle') id = 'stand'; const f = POSE[id], { bones: b, rig } = man, r = TAKEN[id]; if (!(f || r && recorded(id)) || k <= 0) return; const J = rig.J;
+  if (id === 'idle' && man.woman) { if (k <= 0) return; man.pack(true); man.hers(t, k); man.bones.hips.position.y -= man.sole() * k; return; } if (id === 'idle') id = 'stand'; const f = POSE[id], { bones: b, rig } = man, r = TAKEN[id]; if (!(f || r && recorded(id)) || k <= 0) return; const J = rig.J;
   if (r) { const u = t / secondsOf(id), was = b.hips.position.y; man.pack(true); man.take(sample(id, r.loop ? u - Math.floor(u) : u, scratch ??= newPose()), k, r.fist ?? 0.22); const at = b.hips.position, y = J.hips.y + scratch.hips.y; at.y = y; const low = min(lowest(man), ...BAG.map(([h, z]) => b.chest.localToWorld(P.set(0, h, z)).applyMatrix4(M).y)), air = r.air?.(t) ?? 0; at.y = mix(was, y + max(0, -low) + air, k); return; } // never into the ground
   const p = f(t);
   for (const n in b) { const [x, y, z] = p[n] ?? [0, 0, 0]; b[n].quaternion.slerp(Q.setFromEuler(E.set(x, y, z, n === 'hips' || n === 'chest' || n === 'head' ? 'YXZ' : 'XYZ')), k); }

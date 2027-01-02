@@ -27,9 +27,22 @@ function faces(g, s) {
   him.faces.forEach((name, f) => { const a = new Float32Array(n * 3), q = Float32Array.from(p), b = new Float32Array(n * 3); moved.forEach((i, j) => { for (let k = 0; k < 3; k++) q[i * 3 + k] += a[i * 3 + k] = d[(f * m + j) * 3 + k] / 127 * s.reach[f]; }); const t = slope(q); for (const i of moved) for (let k = 0; k < 3; k++) b[i * 3 + k] = t[home[i] * 3 + k] - calm[home[i] * 3 + k]; P.push(new THREE.BufferAttribute(a, 3)); N.push(new THREE.BufferAttribute(b, 3)); });
   g.morphAttributes.position = P; g.morphAttributes.normal = N; g.morphTargetsRelative = true; return g;
 }
+// Where his trouser legs meet, points side by side followed one leg or the other, and the cloth crumpled there as soon as he stood with his feet apart. Here each follows what those around it do
+const MEET = [0, 0.7, 0.01], ROUND = 0.13, LEGS = ['hips', 'thighL', 'thighR', 'shinL', 'shinR'];
+function eased(g) {
+  const { position: P, aPart: { array: part }, skinIndex: { array: J }, skinWeight: { array: W } } = g.attributes, I = g.index.array, id = LEGS.map(b => him.bones.indexOf(b)), B = id.length, same = new Map(), home = new Map(), first = [], beside = [], share = [];
+  for (let i = 0; i < P.count; i++) { if (part[i] !== 5) continue; const x = P.getX(i), y = P.getY(i), z = P.getZ(i), far = Math.hypot(x - MEET[0], y - MEET[1], (z - MEET[2]) * 0.6); if (far > ROUND) continue; const k = [x, y, z].map(v => Math.round(v * 5000)).join();
+    if (!same.has(k)) { const w = new Array(B).fill(0); for (let c = 0; c < 4; c++) { const b = id.indexOf(J[i * 4 + c]); w[b < 0 ? 0 : b] += W[i * 4 + c] / 255; } same.set(k, beside.length); first.push(...w); beside.push(new Set()); share.push(Math.min(1, (1 - far / ROUND) * 2.5)); } home.set(i, same.get(k)); }
+  for (let t = 0; t < I.length; t += 3) for (let c = 0; c < 3; c++) { const a = home.get(I[t + c]), b = home.get(I[t + (c + 1) % 3]); if (a !== undefined && b !== undefined && a !== b) { beside[a].add(b); beside[b].add(a); } }
+  const n = beside.length, from = new Uint32Array(n + 1), list = Uint32Array.from(beside.flatMap((q, i) => { from[i + 1] = from[i] + q.size; return [...q]; })); let now = Float32Array.from(first), next = now.slice();
+  for (let r = 0; r < 90; r++) { for (let i = 0; i < n; i++) { const a = from[i], z = from[i + 1], k = z > a ? share[i] * 0.8 : 0; for (let b = 0; b < B; b++) { let sum = 0; for (let q = a; q < z; q++) sum += now[list[q] * B + b]; next[i * B + b] = now[i * B + b] * (1 - k) + (k && sum * k / (z - a)); } } [now, next] = [next, now]; }
+  for (const [i, h] of home) { const l = now[h * B + 1], r = now[h * B + 2], y = P.getY(i); P.setY(i, y + 0.028 * Math.min(l, r) / Math.max(l, r, 0.05) * Math.min(1, Math.max(0, (0.76 - y) / 0.05))); } // and the seam between the legs sits a little higher
+  for (const [i, h] of home) { const top = id.map((b, c) => [now[h * B + c], b]).sort((a, b) => b[0] - a[0]).slice(0, 4), all = top.reduce((a, [v]) => a + v, 0); let left = 255; for (let c = 3; c >= 0; c--) { const v = c ? Math.round(top[c][0] / all * 255) : left; J[i * 4 + c] = top[c][1]; W[i * 4 + c] = v; left -= v; } }
+  return g;
+}
 const kept = {}, once = (k, f) => kept[k] ??= f();
 // full: with all that shows up close; otherwise fewer triangles, for people further away
-export const bodyOf = full => once('body' + full, () => { const g = build(him.body); if (!full) { g.setIndex(new THREE.BufferAttribute(steps(him.body.light.index, Uint16Array), 1)); g.userData.pack = him.body.light.pack; } return g; });
+export const bodyOf = full => once('body' + full, () => { const g = eased(build(him.body)); if (!full) { g.setIndex(new THREE.BufferAttribute(steps(him.body.light.index, Uint16Array), 1)); g.userData.pack = him.body.light.pack; } return g; });
 export const headOf = full => once('head' + full, () => { const s = full ? him.head : him.small; return faces(build(s), s); });
 
 // ---- bones ----
@@ -37,6 +50,12 @@ export const headOf = full => once('head' + full, () => { const s = full ? him.h
 // `turn`: how each bone turns from there to the game's rest, `joints`: where the joints are in that rest.
 export const jointsOf = () => Object.fromEntries(him.bones.map(b => [b, V(him.joints[b])]));
 export function bind(skeleton) { him.bones.forEach((b, i) => skeleton.boneInverses[i].makeRotationFromQuaternion(new THREE.Quaternion(...him.turn[b])).multiply(new THREE.Matrix4().makeTranslation(...him.stand[b].map(v => -v)))); }
+// His body standing as the game's poses expect it, limbs straight, for making somebody else of it (src/likeness.js)
+export function restOf(g) {
+  const M = him.bones.map(b => new THREE.Matrix4().makeTranslation(...him.joints[b]).multiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion(...him.turn[b]))).multiply(new THREE.Matrix4().makeTranslation(...him.stand[b].map(v => -v))).elements), { position: p, normal: q, skinIndex: { array: j }, skinWeight: { array: w } } = g.attributes, n = p.count, P = new Float32Array(n * 3), N = new Float32Array(n * 3), o = new THREE.BufferGeometry();
+  for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = q.getX(i), b = q.getY(i), c = q.getZ(i); for (let k = 0; k < 4; k++) { const v = w[i * 4 + k] / 255, m = M[j[i * 4 + k]]; if (v) for (let r = 0; r < 3; r++) { P[i * 3 + r] += v * (m[r] * x + m[r + 4] * y + m[r + 8] * z + m[r + 12]); N[i * 3 + r] += v * (m[r] * a + m[r + 4] * b + m[r + 8] * c); } } const l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1; for (let r = 0; r < 3; r++) N[i * 3 + r] /= l; }
+  for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setAttribute('position', new THREE.BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.BufferAttribute(N, 3)); o.setIndex(g.index); o.userData.pack = g.userData.pack; return o;
+}
 // Exactly as on the sheets
 export function asDrawn(bones) { const Q = {}; for (const b of him.bones) { const q = new THREE.Quaternion(...him.turn[b]).invert(), up = him.parents[b]; Q[b] = q; bones[b].quaternion.copy(up ? Q[up].clone().invert().multiply(q) : q); } bones.hips.position.set(...him.joints.hips); }
 
@@ -65,20 +84,21 @@ ${EYE}  vec2 at = vec2(abs(vRest.x) - uEye.x, vRest.y - uEye.y) * 1000.0; float 
 const ROUGH = `
   roughnessFactor = mix(roughnessFactor - touched.w * 0.35, 0.07, eyed); if (isMouth) roughnessFactor = 0.24;
 `;
-function material(mine, full) {
+function material(mine, full, own) { // own: for somebody made from him, { uniforms, bare } from src/likeness.js
   const { map, normalMap, roughnessMap } = pics, m = townMaterial(THREE.MeshStandardMaterial, { map, normalMap, roughnessMap, roughness: roughnessMap ? 1 : 0.8, metalness: 0, vertexColors: true, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? '';
   m.defines = { ...m.defines, IRIS: '0.345', BROWN: '0.32', WHITE: '0.60' }; if (full) m.defines.CLOSE = ''; const eye = { value: new THREE.Vector4(...him.eye) };
-  m.onBeforeCompile = (s, r) => { before.call(m, s, r); Object.assign(s.uniforms, { uEye: eye, uGaze: mine.gaze, uPores: { value: poreTexture() }, uLoose: mine.loose, uFold: mine.fold });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; attribute vec3 aAlong; uniform vec3 uLoose; varying float vPart; varying vec3 vRest, vAcross, vUp, vAlong;').replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+  m.onBeforeCompile = (s, r) => { before.call(m, s, r); Object.assign(s.uniforms, { uEye: eye, uGaze: mine.gaze, uPores: { value: poreTexture() }, uLoose: mine.loose, uFold: mine.fold }, own?.uniforms);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; attribute vec3 aAlong;' + (own ? ' attribute vec3 aRest;' : '') + ' uniform vec3 uLoose; varying float vPart; varying vec3 vRest, vAcross, vUp, vAlong;').replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
   #ifdef USE_SKINNING
     mat3 turned = normalMatrix * mat3(skinMatrix);
   #else
     mat3 turned = normalMatrix;
   #endif
   vAcross = turned * vec3(1.0, 0.0, 0.0); vUp = turned * vec3(0.0, 1.0, 0.0); vAlong = turned * aAlong;`).replace('#include <begin_vertex>', `#include <begin_vertex>
-  vPart = aPart; vRest = position;
-  if (aPart > 3.5 && aPart < 5.5) { float y = position.y, cuff = aPart > 4.5 ? smoothstep(0.1, 0.14, y) * (1.0 - smoothstep(0.14, 0.44, y)) : 0.0, hem = smoothstep(0.76, 0.82, y) * (1.0 - smoothstep(0.84, 1.0, y)) * step(abs(position.x), 0.21); transformed.z += cuff * (position.x < 0.0 ? uLoose.x : uLoose.y) + hem * uLoose.z; } // cloth lags a little behind`);
-    s.fragmentShader = lit(s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAGMENT.replace('vPart, vShade;', 'vPart; varying vec3 vAlong; uniform float uFold; float vShade = 1.0;')).replace('#include <roughnessmap_fragment>', (roughnessMap ? SURFACE : SURFACE.replace('texture2D(roughnessMap, vMapUv).rgb', 'vec3(1.0, 0.8, 0.0)')) + '#include <roughnessmap_fragment>' + ROUGH).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + NORMAL)).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  if (haired > 0.0) material.specularF90 = 0.15;');
-  }; m.customProgramCacheKey = () => key + 'father'; return m;
+  vPart = aPart; vRest = ${own ? 'aRest' : 'position'};
+  if (aPart > 3.5 && aPart < 5.5) { float y = vRest.y, cuff = aPart > 4.5 ? smoothstep(0.1, 0.14, y) * (1.0 - smoothstep(0.14, 0.44, y)) : 0.0, hem = smoothstep(0.76, 0.82, y) * (1.0 - smoothstep(0.84, 1.0, y)) * step(abs(vRest.x), 0.21); transformed.z += ${own?.bare ? '0.0 * ' : ''}cuff * (position.x < 0.0 ? uLoose.x : uLoose.y) + hem * uLoose.z; } // cloth lags a little behind`);
+    s.fragmentShader = lit(s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAGMENT.replace('vPart, vShade;', 'vPart; varying vec3 vAlong; uniform float uFold; float vShade = 1.0;') + (own?.common ?? '')).replace('#include <roughnessmap_fragment>', (roughnessMap ? SURFACE : SURFACE.replace('texture2D(roughnessMap, vMapUv).rgb', 'vec3(1.0, 0.8, 0.0)')) + (own?.surface ?? '') + '#include <roughnessmap_fragment>' + ROUGH + (own?.rough ?? '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + NORMAL + (own?.normal ?? ''))).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  if (haired > 0.0) material.specularF90 = 0.15;');
+  }; m.customProgramCacheKey = () => key + 'father' + (own ? own.bare ? 'bare' : 'own' : ''); return m;
 }
+export const ownSkin = (mine, full, own) => pics?.map ? material(mine, full, own) : new THREE.MeshStandardMaterial({ color: '#77675c' });
 let usual; export const skinOf = (mine, full, own) => pics?.map ? own ? material(mine, full) : usual ??= material(mine, full) : new THREE.MeshStandardMaterial({ color: '#77675c' }); // without the pictures he is one plain colour

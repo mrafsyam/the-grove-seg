@@ -67,20 +67,25 @@ let map; export function spotMap() {
 }
 
 // The cloth of the kid: seams as fine grooves, a trace of the weave, and the print on the shirt
+// style: what is printed on the shirt (0 the son's spots, 1 nothing, 2 stripes, 3 the buttons of a polo shirt)
 export function clothMaterial() {
+  const style = { value: 0 };
   const m = townMaterial(THREE.MeshPhysicalMaterial, { roughness: 0.86, specularIntensity: 0.25, sheen: 0.06, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff') }), before = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.uSpots = { value: spotMap() };
+  m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.uSpots = { value: spotMap() }; s.uniforms.uStyle = style;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aSeam; varying vec4 vSeam; varying vec3 vRest; varying vec2 vPiece;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeam = aSeam; vRest = position; vPiece = uv;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSeam; varying vec3 vRest; varying vec2 vPiece; uniform sampler2D uSpots;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSeam; varying vec3 vRest; varying vec2 vPiece; uniform sampler2D uSpots; uniform float uStyle;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec4 seamPx = fwidth(vSeam) + 1e-6, seamOn = vec4(1.0, vSeam.w < 0.0 || vPiece.y < 0.5 || vPiece.x > 1.5 ? 1.0 : 0.0, 1.0, vPiece.y);
         vec4 seamLine = seamOn * (1.0 - smoothstep(vec4(0.00022), vec4(0.0005) + seamPx, abs(vSeam))) * min(vec4(1.0), 0.0009 / seamPx), seamShade = seamOn * exp(-vSeam * vSeam / 4.5e-6);
         diffuseColor.rgb *= (1.0 - 0.42 * max(max(seamLine.x, seamLine.y), max(seamLine.z, seamLine.w))) * (1.0 - 0.09 * max(max(seamShade.x, seamShade.y), max(seamShade.z, seamShade.w)));
         float threadPx = max(max(fwidth(vRest.x), fwidth(vRest.y)), fwidth(vRest.z)), threads = sin(vRest.x * 3600.0) * sin(vRest.y * 3600.0) + sin(vRest.z * 3600.0) * sin(vRest.y * 3100.0); diffuseColor.rgb *= 1.0 + 0.035 * threads * smoothstep(0.0007, 0.0002, threadPx);
-        if (vPiece.x > 0.9 && vPiece.x < 1.1 && vRest.z < 0.01) { vec2 at = (vRest.xy - vec2(${MAP.x}, ${MAP.y})) / vec2(${MAP.w}, ${MAP.h}); if (all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) { float d = texture2D(uSpots, at).r - 0.5, px = fwidth(d) + 0.02; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.44, 0.35), smoothstep(px, -px, d)); } }`)
+        bool isShirt = vPiece.x > 0.9 && vPiece.x < 1.1; float bright = dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2));
+        if (isShirt && uStyle > 1.5 && uStyle < 2.5) { float w = abs(fract(vRest.y / 0.034) - 0.5) - 0.17, px = fwidth(vRest.y) / 0.034 + 0.01; diffuseColor.rgb = mix(diffuseColor.rgb, bright > 0.42 ? vec3(0.05, 0.07, 0.12) : vec3(0.82, 0.8, 0.75), smoothstep(px, -px, w)); }
+        if (isShirt && uStyle > 2.5 && vRest.z < 0.0 && vRest.y > 0.672) { diffuseColor.rgb *= 1.0 - 0.4 * smoothstep(0.0011, 0.0003, abs(abs(vRest.x) - 0.0085)); float b = min(length(vRest.xy - vec2(0.0, 0.69)), length(vRest.xy - vec2(0.0, 0.718))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.73, 0.68), smoothstep(0.0036, 0.0027, b)); }
+        if (uStyle < 0.5 && isShirt && vRest.z < 0.01) { vec2 at = (vRest.xy - vec2(${MAP.x}, ${MAP.y})) / vec2(${MAP.w}, ${MAP.h}); if (all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) { float d = texture2D(uSpots, at).r - 0.5, px = fwidth(d) + 0.02; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.44, 0.35), smoothstep(px, -px, d)); } }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec4 dent = seamOn * 0.00042 * 2.0 * vSeam / 1.2e-6 * exp(-vSeam * vSeam / 1.2e-6) * clamp(0.0016 / seamPx, 0.0, 1.0); // the slope of each groove
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec2 h = vec2(dot(dent, dFdx(vSeam)), dot(dent, dFdy(vSeam)));
           normal = normalize(abs(det) * normal - sign(det) * (h.x * r1 + h.y * r2)); }`); };
-  m.customProgramCacheKey = () => key + 'kidcloth'; return m;
+  m.customProgramCacheKey = () => key + 'kidcloth'; m.userData.style = style; return m;
 }

@@ -53,7 +53,7 @@ export function makeScooter(kind, paint, renderer, apart = false) {
   if (kind === 'kid') { kid = makeKid('ride', KID); person.add(kid.root); blend = new Blend([...Object.values(kid.bones).slice(0, 14), v.tip]); }
   else { man = makeMan(undefined, apart); person.add(man.root); if (!apart) { beam = new THREE.SpotLight('#fff1d6', 0, 70, 0.5, 0.65, 1.1); beam.position.set(0, 0.95, -1.2); beam.target.position.set(0, -0.2, -14); v.root.add(beam, beam.target); } }
   const barsZ = v.bars.rotation.z;
-  return { root: v.root, person, kind, kit: kid ? kidKit : seatedKit, dress: man?.dress, setPaint: v.setPaint,
+  return { root: v.root, person, kind, kit: kid ? kidKit : seatedKit, dress: (man ?? kid).dress, setPaint: v.setPaint,
     park(on) { person.visible = !on; if (v.stand) v.stand.visible = on; if (beam) beam.visible = !on; },
     setSky(t, k) { for (const m of Object.values(v.mats)) if ('envMapIntensity' in m) { m.envMap = t; m.envMapIntensity = k; } },
     setLight(time) { if (beam) beam.intensity = time === 'night' ? 70 : 0; },
