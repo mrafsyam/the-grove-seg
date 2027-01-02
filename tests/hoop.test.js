@@ -1,0 +1,15 @@
+import { test } from 'node:test'; import assert from 'node:assert/strict';
+import { Shot, aimAt, owner, roofed } from '../src/hoop.js'; import { BALL } from '../src/court.js'; import { COURT, POOL } from '../src/villa.js';
+const DT = 1 / 60, HANDS = [1.3, 2.2], fly = (from, sure, rand = () => 0.99) => { const s = new Shot(rand), seen = []; s.take(); s.shoot(sure); let low = 9, steps = 0; for (; steps < 1200; steps++) { seen.push(...s.step(DT, from, [from.u, from.z])); if (s.state === 'loose') break; low = Math.min(low, s.b.y); } return { s, seen, steps }; };
+test('Raf never misses, from anywhere on the court, behind the board and up on the deck', () => {
+  let shots = 0; for (let u = -19; u <= 1; u += 0.9) for (let z = -7.9; z <= 9; z += 0.9) for (const y of HANDS) { const { seen, s } = fly({ u, y, z }, true); assert.ok(seen.includes('in') && seen.includes('net'), `${u} ${z}`); assert.ok(Math.hypot(s.b.u - COURT.ring, s.b.z - COURT.mid) < 0.02); shots++; }
+  assert.ok(fly({ u: -7, y: 5.1, z: 6 }, true).seen.includes('in')); assert.ok(shots > 700); assert.equal(owner('Raf'), true); assert.equal(owner(' raf'), true); assert.ok(!owner('Rafi') && !owner(undefined));
+});
+test('the ball goes over the board, never through it, and falls into the ring from above', () => {
+  for (const a of [{ u: -17, y: 2, z: -3.7 }, { u: -15.9, y: 2, z: -3.5 }, { u: -14.9, y: 2, z: -3.7 }, { u: -9, y: 2.2, z: -3.7 }]) { const v = aimAt(a, { u: COURT.ring, y: 3.05, z: COURT.mid }, 0.8); assert.ok(v.up - 9.8 * v.time < -2); for (let t = 0; t < v.time; t += 0.01) { const u = a.u + v.u * t, y = a.y + v.up * t - 4.9 * t * t, z = a.z + v.z * t; if (Math.abs(u - (COURT.ring - 0.42)) < BALL && Math.abs(z - COURT.mid) < 0.95) assert.ok(y > 3.97 || y < 2.85, `${u} ${y}`); } }
+});
+test('others may miss; then it bounces off the ring', () => { assert.ok(fly({ u: -9, y: 2, z: -3 }, false).seen.includes('rim')); assert.ok(fly({ u: -13, y: 2, z: -3 }, false, () => 0.1).seen.includes('in')); });
+test('afterwards it rolls back to you, comes to rest on the court and can be picked up again', () => {
+  for (const from of [{ u: -10, y: 2, z: -3 }, { u: -14, y: 2, z: 3 }, { u: -2, y: 2, z: -6 }]) { const { s } = fly(from, true), heard = []; for (let i = 0; i < 1500; i++) heard.push(...s.step(DT, null, [from.u, from.z])); assert.ok(heard.includes('bounce')); const { u, y, z } = s.b; assert.ok(u > COURT.u0 && u < COURT.u1 && z > COURT.z0 && z < COURT.z1 && Math.abs(y - BALL) < 0.01, `${u} ${y} ${z}`); assert.equal(s.v.u, 0); assert.ok(u < POOL.u0 || z < POOL.z0); assert.ok(s.near(u + 0.8, z, 0)); }
+});
+test('put down far from the court it is thrown back there, and under a roof you do not shoot', () => { const s = new Shot(); s.take(); s.step(DT, { u: -6, y: 1, z: 3 }, [-6, 3]); s.drop(-6, 3); for (let i = 0; i < 900; i++) s.step(DT, null, [-6, 3]); assert.ok(s.b.u < COURT.u1 && s.b.z < COURT.z1); assert.ok(roofed(-16, 1.4, 0.42) && roofed(-5, 7, 0.16) && !roofed(-5, 7, 3.2) && !roofed(-12, -3, 0)); });

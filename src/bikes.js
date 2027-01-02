@@ -33,7 +33,7 @@ export class Bikes {
     let best = null, least = REACH; for (const b of this.all) { if (b.by || Math.abs(b.x - s.x) > 3 || Math.abs(b.z - s.z) > 3 || Math.abs((b.y ?? y(b.x, b.z)) - s.y) > 1) continue; const [u, v] = toLocal(s.x, s.z, b), d = Math.hypot(Math.max(0, Math.abs(u) - b.w / 2), Math.max(0, Math.abs(v) - b.d / 2 + 0.3)); if (d < least) { least = d; best = b; } } return best;
   }
   take(b, by = 'you') { if (by === 'you') this.ridden = b; b.by = by; if (b.box) b.box.gone = true; b.box = null; return b; } // it no longer stands in the way
-  put(b, { x, z, h, y = null }) { if (this.ridden === b) this.ridden = null; return Object.assign(b, { x, z, h, y, by: null, porch: false }); } // it stands where somebody got off
+  put(b, { x, z, h, y = null }) { if (this.ridden === b) this.ridden = null; return Object.assign(b, { x, z, h, y, by: null, porch: false, moved: true }); } // it stands where somebody got off
   leave(s) { return this.ridden && this.put(this.ridden, s); }
   // Out of every bike that is not in townSolids(): in a porch, or moved
   keepOff(s, r, y = () => s.y) {

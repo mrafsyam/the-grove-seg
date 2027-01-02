@@ -40,3 +40,9 @@ test('the pool runs to the back wall, and its waterfall is solid and ends over t
 test('the small gate under the arch opens: shut it holds you, open you walk through', () => {
   const q = home.rects.filter(r => r.shut === 'wicket'); assert.equal(q.length, 1); assert.ok(home.leaves.some(l => l.kind === 'wicket')); assert.ok(Math.abs(q[0].x0 - V.GATE_END) < 0.06 && Math.abs(q[0].x1 - -3) < 0.06); there(walk([[-3.62, -10], [-3.62, -6]]), [-3.62, -6], 0);
 });
+test('the gazebo by the pool: one step up, in from the side of the home only, and clear of the pool, the court and the wall', () => {
+  const H = V.HUT, mid = (H.door[0] + H.door[1]) / 2, inside = [(H.u0 + H.u1) / 2, (H.z0 + H.z1) / 2]; assert.ok(Math.abs((H.u1 - H.u0) - (H.z1 - H.z0)) < 0.01, 'square'); assert.ok(H.u1 + H.step < V.POOL.u0 - 0.36 && H.z0 > V.COURT.z1);
+  const w = walk([[-12.5, 0.8], [-14.0, mid], inside]); there(w, inside, H.floor); assert.ok(w.most < 0.25); there(walk([inside, [-14.0, mid], [-12.5, 0.8]], { y: H.floor }), [-12.5, 0.8], 0);
+  for (const from of [[-16, -0.6], [-16, 3.3]]) assert.ok(walk([from, inside]).y < 0.1, 'over the rail'); for (const to of [[-16, -0.6], [-16, 3.3], [-18, 1.4]]) assert.equal(walk([inside, to], { y: H.floor }).y, H.floor); there(walk([[-12.5, 0.8], [-14.0, mid]], { walking: false }), [-14.0, mid], 0); assert.ok(walk([[-12.5, 0.8], [-14.0, mid], inside], { walking: false }).y < 0.1, 'on wheels');
+});
+test('the tiles in front of the gate are whole squares in one block', () => { const [a, b, c, d] = V.APRON; for (const l of [b - a, d - c]) assert.ok(Math.abs(l / V.SQUARE - Math.round(l / V.SQUARE)) < 1e-6); });

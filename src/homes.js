@@ -227,6 +227,9 @@ export function makeHomes(scene, homes, mat, most = 4, piece = null) { // piece(
     },
     floor(s) { for (const l of live) { const at = within(l, s.x, s.z); if (at) { const y = l.home.floor(...at, s.y - l.h.y); if (y !== null) return l.h.y + y; } } return null; },
     // Where a camera looking at `from` can stand without going through a wall or ceiling
+    // The home you are in and what you opened and lit there; again() makes it so once more
+    get kept() { return here && { n: here.h.n, open: here.open, lit: here.lit }; },
+    again({ n, open, lit }) { const h = homes.find(h => h.n === n); if (!h) return; const l = wake(h); for (const q of l.leaves) if (open[q.kind] === true) { l.open[q.kind] = true; q.t = 1; } if (lit.length === l.lit.length) { l.lit = h.lit = lit.map(Boolean); l.lit.forEach((on, i) => { l.level[i] = on ? 1 : 0; }); } },
     camera(from, eye) {
       const l = here; if (!l) return; const [u0, v0] = local(l.h, from.x, from.z), [u1, v1] = local(l.h, eye.x, eye.z), y0 = from.y - l.h.y, y1 = eye.y - l.h.y; let t = 1;
       for (let i = 1; i <= 24; i++) { const k = i / 24, u = u0 + (u1 - u0) * k, v = v0 + (v1 - v0) * k, y = y0 + (y1 - y0) * k; if (l.home.rects.some(b => !b.thin && !(b.shut && l.open[b.shut]) && b.y0 < y && b.y1 > y && u > b.x0 - 0.14 && u < b.x1 + 0.14 && v > b.z0 - 0.14 && v < b.z1 + 0.14)) { t = (i - 1) / 24; break; } } eye.lerpVectors(from, eye.clone(), t);
