@@ -2,13 +2,13 @@
 // Every man is made this way. A child is made from the son instead (kidlook.js). What he does not have himself, such as other haircuts, a hood or glasses, comes from src/man/wardrobe.js, moved over from the
 // head and shoulders it was made for to his. look.js says what there is, wardrobe.js how the builds differ.
 import * as THREE from 'three';
-import { CLOTH, HAIRS, SKINS, idOf } from './look.js';
+import { HAIRS, SKINS, idOf } from './look.js';
 import { bodyOf, headOf, restOf } from './father.js';
 import { clamp, ease } from './sculpt.js';
+import { WEAR, tailored, wearOf } from './garments.js';
 
 const mix = (a, b, t) => a + (b - a) * t, bell = (v, at, wide) => Math.exp(-(((v - at) / wide) ** 2));
 export const likeFather = look => !look.sex;
-const WRIST = 0.852; // how far down long sleeves go
 
 // ---- from the one the clothes were made for to him ----
 // How far each is from the middle of the head in every direction, and from the middle of the trunk at every height
@@ -60,15 +60,6 @@ function without(g) {
 }
 // Other bottoms are made of the trousers of the one the wardrobe was made for, which have fewer creases: moved over to his legs, and round the hips to where his own are, under his shirt
 let cloth; const ASIDE = [0.0085, 0.0102]; export const trousersOf = (base, ok) => cloth ??= (() => { const g = base.clone(), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), up = ease(0.66, 0.82, y); P.setX(i, mix(x + Math.sign(x) * ASIDE[0] * ease(0, 0.06, Math.abs(x)), x * 0.975, up)); P.setZ(i, mix(z + ASIDE[1], 0.016 + (z - 0.029) * 0.97, up)); } return { key: 'his', g, dx: ASIDE[0], dz: ASIDE[1], ok }; })();
-// The collar of a polo shirt: up round his neck, over, and down along the shirt
-function collared(g, bones) {
-  const P = g.attributes.position, part = g.attributes.aPart.array, load = g.userData.pack, T = [], ROUND = 44, lines = [], chest = bones.indexOf('chest'); for (let t = 0; t < load; t += 3) { const q = [0, 1, 2].map(k => g.index.array[t + k]); if (part[q[0]] === 4 && q.some(v => P.getY(v) > 1.33)) T.push(q.flatMap(v => [P.getX(v), P.getY(v), P.getZ(v)])); }
-  const top = (x, z) => { let y = -1; for (const [ax, ay, az, bx, by, bz, cx, cy, cz] of T) { const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (!d) continue; const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d; if (u >= 0 && v >= 0 && u + v <= 1) y = Math.max(y, u * ay + v * by + (1 - u - v) * cy); } return y; }; // how high the shirt is there
-  for (let i = 0; i <= ROUND; i++) { const w = mix(0.03, Math.PI * 2 - 0.03, i / ROUND), dx = Math.sin(w), dz = -Math.cos(w); let r = 0.05; while (r < 0.14 && top(dx * r, AXIS + dz * r) < 1.3) r += 0.0015; r += 0.003; const y = top(dx * r, AXIS + dz * r), line = [[r, y]], far = 0.042 + 0.014 * ease(0.75, 0.2, Math.min(w, Math.PI * 2 - w)); let long = 0; while (long < far && r < 0.3) { const [a, b] = line[line.length - 1]; r += 0.002; const c = top(dx * r, AXIS + dz * r); long += Math.hypot(r - a, c - b); line.push([r, c]); } lines.push(line); }
-  const level = lines.map((l, i) => { let s = 0; for (let k = -2; k <= 2; k++) s += lines[Math.min(ROUND, Math.max(0, i + k))][0][1] / 5; return s; });
-  const at = (i, j) => { const e = Math.min(ROUND, Math.max(0, i)), a = Math.floor(e), b = Math.min(ROUND, a + 1), t = e - a, k = Math.min(10, j), spread = 0.05 + 0.2 * ease(3, 10, k), w = mix(spread, Math.PI * 2 - spread, i / ROUND), one = n => { const l = lines[n], [r, y] = [l[0][0], level[n]]; if (k <= 3) return [[r - 0.004, y - 0.006], [r - 0.003, y + 0.012], [r + 0.001, y + 0.0165], [r + 0.007, y + 0.0145]].reduce((s, q, m) => { const f = Math.max(0, 1 - Math.abs(k - m)); return [s[0] + q[0] * f, s[1] + q[1] * f]; }, [0, 0]); const d = (k - 3) / 7 * (l.length - 2) + 1, m = Math.min(l.length - 2, Math.floor(d)), f = d - m, off = 0.0065 + 0.006 * (1 - (k - 3) / 7); return [mix(l[m][0], l[m + 1][0], f) + off * 0.7, mix(l[m][1], l[m + 1][1], f) + off * 0.8]; }, A = one(a), B = one(b), r = mix(A[0], B[0], t); return [Math.sin(w) * r, mix(A[1], B[1], t), AXIS - Math.cos(w) * r]; };
-  const I = Array.from(g.index.array), bag = I.splice(load), a = plus(g, I, closest(g, 4, 0.06, 1.25, -0.1), ROUND, 10, at, p => [p[0], 0.05, p[2] - AXIS], () => [[chest, 1], [0, 0], [0, 0], [0, 0]]); a.setIndex([...a.index.array, ...bag]); a.userData.pack = a.index.count - bag.length; return a;
-}
 const bare = {}, cut = {}, kept = {}, rest = full => kept[full] ??= { body: restOf(bodyOf(full)), head: headOf(full) };
 // The same onto another head, given by the distance to its surface and its middle; size: how much thinner things are on it; low: where a point below the chin goes; down: how much lower things sit on it, by how far forward they are
 export function onto(skull, c, size, low, down) {
@@ -79,16 +70,14 @@ export function onto(skull, c, size, low, down) {
 export const placing = (look, move) => { const q = [0, 0, 0]; return (x, y, z, arm, o) => { over(x, y, z, q); return move(q[0], q[1], q[2], arm, o); }; };
 // J: his joints; move: reshape() of wardrobe.js for his joints
 export function shapeOf(look, move, J, full) {
-  const { body: usual, head: whole } = rest(full), polo = idOf(look, 'top') === 'polo', long = polo ? cut['polo' + full] ??= collared(usual, NAMES) : usual, body = cut[polo + ' ' + full] ??= without(long), head = idOf(look, 'hair') === 'swept' ? whole : bare[full] ??= crowned(whole), top = idOf(look, 'top'), sleeves = top === 'sleeves' || top === 'hoodie', S = J.armR, E = J.foreR, H = J.handR, soft = idOf(look, 'face') === 'soft' ? 1 : 0;
+  const { body: usual, head: whole } = rest(full), top = idOf(look, 'top'), long = tailored(usual, top, [4, 0, 5], J, NAMES, full), body = cut[top + ' ' + full] ??= without(long), head = idOf(look, 'hair') === 'swept' ? whole : bare[full] ??= crowned(whole), soft = idOf(look, 'face') === 'soft' ? 1 : 0;
   function remade(g, head) {
     const a = g.attributes, n = a.position.count, part = a.aPart.array, P = new Float32Array(n * 3), N = new Float32Array(n * 3), o = [0, 0, 0], q = [0, 0, 0], r = [0, 0, 0], e = 1e-3, out = new THREE.BufferGeometry();
     const go = (x, y, z, arm, to) => { if (!head) return move(x, y, z, arm, to); r[0] = x; r[1] = y; r[2] = z; if (soft && y < 1.6) r[0] *= 1 - 0.07 * ease(1.6, 1.52, y) * ease(1.46, 1.5, y); return move(r[0], r[1], r[2], 0, to); };
     for (let i = 0; i < n; i++) {
       let x = a.position.getX(i), y = a.position.getY(i), z = a.position.getZ(i), nx = a.normal.getX(i), ny = a.normal.getY(i), nz = a.normal.getZ(i), arm = 0; const id = part[i], s = x < 0 ? -1 : 1;
       if (!head) { for (let k = 0; k < 4; k++) if (ARM.has(a.skinIndex.array[i * 4 + k])) arm += a.skinWeight.array[i * 4 + k] / 255; if (id > 4.5) arm = 0;
-        if (sleeves && arm > 0.3 && (id === 0 || id === 4)) { // the sleeve is thicker than the arm, and goes on up inside the shirt's own, which lies closer
-          const [A, B] = y > E.y ? [S, E] : [E, H], t = clamp((y - A.y) / (B.y - A.y)), cx = s * mix(A.x, B.x, t), cz = mix(A.z, B.z, t); if (id === 0) { const l = 0.011 * ease(WRIST - 0.004, WRIST + 0.014, y) + 0.005 * ease(1.08, 1.16, y); x += nx * l; y += ny * l; z += nz * l; } else { const k = 1 - 0.2 * ease(1.3, 1.17, y); x = cx + (x - cx) * k; z = cz + (z - cz) * k; }
-        } }
+      }
       go(x, y, z, arm, o); P.set(o, i * 3); // the slope of the new surface, from two steps along the old one
       const ax = Math.abs(ny) < 0.9 ? [nz, 0, -nx] : [0, -nz, ny], al = Math.hypot(...ax) || 1, tx = ax[0] / al, ty = ax[1] / al, tz = ax[2] / al, bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx; go(x + tx * e, y + ty * e, z + tz * e, arm, q); const ux = q[0] - o[0], uy = q[1] - o[1], uz = q[2] - o[2]; go(x + bx * e, y + by * e, z + bz * e, arm, q); const wx = q[0] - o[0], wy = q[1] - o[1], wz = q[2] - o[2], mx = uy * wz - uz * wy, my = uz * wx - ux * wz, mz = ux * wy - uy * wx, ml = Math.hypot(mx, my, mz) || 1; N[i * 3] = mx / ml; N[i * 3 + 1] = my / ml; N[i * 3 + 2] = mz / ml;
     }
@@ -104,18 +93,18 @@ export function shapeOf(look, move, J, full) {
 const lin = hex => new THREE.Color(hex);
 // What src/father.js adds to his material: the same cloth, skin and hair with its folds, pores and strands, in the colours that were chosen
 export function colours(look) {
-  const top = idOf(look, 'top'), hair = idOf(look, 'hair'), cloth = i => ({ value: lin(CLOTH[i][1]) });
-  return { ...TINT, bare: false, uniforms: { uTone: { value: lin(SKINS[look.skin][1]) }, uHair: { value: lin(HAIRS[look.hairColour][1]) }, uTop: cloth(look.topColour),
+  const hair = idOf(look, 'hair');
+  return { ...TINT, bare: false, uniforms: { ...wearOf(look), uTone: { value: lin(SKINS[look.skin][1]) }, uHair: { value: lin(HAIRS[look.hairColour][1]) },
     // uFace: what is on his head (0 his own hair, 1 nothing, 2 another cut), how even his skin is, how thick his brows are (0: his own), a beard
-    uCut: { value: new THREE.Vector4(top === 'sleeves' || top === 'hoodie' ? WRIST : 9, 0, top === 'stripes' ? 1 : top === 'polo' ? 2 : 0, 0) },
-    uFace: { value: new THREE.Vector4(hair === 'swept' ? 0 : hair === 'bald' || hair === 'scarf' ? 1 : 2, idOf(look, 'face') === 'soft' ? 0.8 : 0, idOf(look, 'face') === 'soft' ? 0.006 : 0, look.beard && !look.sex && !0) } } };
+    uFace: { value: new THREE.Vector4(hair === 'swept' ? 0 : hair === 'bald' || hair === 'scarf' ? 1 : 2, idOf(look, 'face') === 'soft' ? 0.8 : 0, idOf(look, 'face') === 'soft' ? 0.006 : 0, look.beard && !look.sex ? 1 : 0) } } };
 }
 export const TINT = {
-  common: `uniform vec3 uTone, uHair, uTop; uniform vec4 uCut, uFace; float smoothed = 0.0;
-  float light(vec3 c) { return dot(c, vec3(0.3, 0.5, 0.2)); }`,
+  common: `uniform vec3 uTone, uHair; uniform vec4 uFace; float smoothed = 0.0;
+  float light(vec3 c) { return dot(c, vec3(0.3, 0.5, 0.2)); }
+${WEAR}`,
   surface: `
   { const vec3 SKIN = vec3(0.455, 0.210, 0.140); vec3 c = diffuseColor.rgb, tint = uTone / SKIN; float side = abs(vRest.x), much = light(c);
-    if (vPart < 0.5 && (side > 0.13 || vRest.y < 1.3)) { c *= tint; if (vRest.y > uCut.x) { c = uTop * (1.0 - 0.3 * smoothstep(0.0015, 0.0, abs(vRest.y - uCut.x - 0.03))); skinned = 0.0; touched = vec4(0.0); vShade = 1.0; smoothed = 1.0; } }
+    if (vPart < 0.5 && (side > 0.13 || vRest.y < 1.3)) c *= tint;
     else if (vPart < 0.5) {
       float front = smoothstep(-0.055, -0.07, vRest.z), ratio = c.r / SKIN.r, grain = texture2D(uPores, vec2(vRest.x * 30.0 + vRest.z * 22.0, vRest.y * 9.0)).b, temple = smoothstep(0.066, 0.076, side) * 0.045;
       float brow = smoothstep(1.6255, 1.6285, vRest.y) * (1.0 - smoothstep(1.652, 1.658, vRest.y)) * front * (1.0 - smoothstep(0.07, 0.075, side)), ear = smoothstep(0.094, 0.098, side) * (1.0 - smoothstep(1.636, 1.646, vRest.y)), crown = (1.0 - brow) * max(smoothstep(1.66, 1.68, vRest.y), smoothstep(-0.055, -0.04, vRest.z + temple) * smoothstep(1.5, 1.53, vRest.y));
@@ -132,9 +121,8 @@ export const TINT = {
         float b = max(jaw, round_) * smoothstep(0.98, 1.16, lips); if (b > 0.0) { float n = grain; b *= smoothstep(0.1, 0.5, b + (n - 0.5) * 0.9); c = mix(c, uHair * (0.55 + 0.9 * n), 0.9 * b); skinned *= 1.0 - b; touched *= 1.0 - b; } }
     }
     else if (isHair) { c = uHair * pow(clamp(much / 0.0075, 0.12, 5.0), 0.6); sheen = c + 0.003; }
-    else if (vPart > 3.5 && vPart < 4.5) { float fold = much / 0.0645; c = uTop * fold;
-      if (uCut.z > 0.5 && uCut.z < 1.5) { float w = abs(fract(vRest.y / 0.062) - 0.5) - 0.17; c = mix(c, (light(uTop) > 0.45 ? vec3(0.05, 0.07, 0.12) : vec3(0.82, 0.8, 0.75)) * fold, smoothstep(0.02, -0.02, w)); }
-      if (uCut.z > 1.5 && vRest.z < 0.0 && vRest.y > 1.3) { c *= 1.0 - 0.45 * smoothstep(0.0016, 0.0004, abs(side - 0.014)); float b = min(length(vec2(vRest.x, vRest.y - 1.33)), length(vec2(vRest.x, vRest.y - 1.38))); c = mix(c, vec3(0.75, 0.73, 0.68), smoothstep(0.0055, 0.0042, b)); } }
+    else if (vPart > 3.5 && vPart < 4.5) { float fold = much / 0.0645;
+      vec4 worn_ = dressed(uCloth * fold, fold, floor((vPart - 4.0) * 10.0 + 0.5) * 0.1, vRest, vWear); c = worn_.rgb; if (worn_.a < 0.5) { c = uTone; skinned = 1.0; vShade = 1.0; smoothed = 1.0; } else if (worn_.a > 1.5) smoothed = 0.5; }
     diffuseColor.rgb = c; }
 `,
   rough: ` if (smoothed > 0.0) roughnessFactor = mix(roughnessFactor, uFace.x < 1.5 && vRest.y > 1.3 ? 0.52 : 0.85, smoothed);

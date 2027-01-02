@@ -88,14 +88,14 @@ function material(mine, full, own) { // own: for somebody made from him, { unifo
   const { map, normalMap, roughnessMap } = pics, m = townMaterial(THREE.MeshStandardMaterial, { map, normalMap, roughnessMap, roughness: roughnessMap ? 1 : 0.8, metalness: 0, vertexColors: true, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? '';
   m.defines = { ...m.defines, IRIS: '0.345', BROWN: '0.32', WHITE: '0.60' }; if (full) m.defines.CLOSE = ''; const eye = { value: new THREE.Vector4(...him.eye) };
   m.onBeforeCompile = (s, r) => { before.call(m, s, r); Object.assign(s.uniforms, { uEye: eye, uGaze: mine.gaze, uPores: { value: poreTexture() }, uLoose: mine.loose, uFold: mine.fold }, own?.uniforms);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; attribute vec3 aAlong;' + (own ? ' attribute vec3 aRest;' : '') + ' uniform vec3 uLoose; varying float vPart; varying vec3 vRest, vAcross, vUp, vAlong;').replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPart; attribute vec3 aAlong;' + (own ? ' attribute vec3 aRest, aWear; varying vec3 vWear;' : '') + ' uniform vec3 uLoose; varying float vPart; varying vec3 vRest, vAcross, vUp, vAlong;').replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
   #ifdef USE_SKINNING
     mat3 turned = normalMatrix * mat3(skinMatrix);
   #else
     mat3 turned = normalMatrix;
   #endif
   vAcross = turned * vec3(1.0, 0.0, 0.0); vUp = turned * vec3(0.0, 1.0, 0.0); vAlong = turned * aAlong;`).replace('#include <begin_vertex>', `#include <begin_vertex>
-  vPart = aPart; vRest = ${own ? 'aRest' : 'position'};
+  vPart = aPart; vRest = ${own ? 'aRest; vWear = aWear' : 'position'};
   if (aPart > 3.5 && aPart < 5.5) { float y = vRest.y, cuff = aPart > 4.5 ? smoothstep(0.1, 0.14, y) * (1.0 - smoothstep(0.14, 0.44, y)) : 0.0, hem = smoothstep(0.76, 0.82, y) * (1.0 - smoothstep(0.84, 1.0, y)) * step(abs(vRest.x), 0.21); transformed.z += ${own?.bare ? '0.0 * ' : ''}cuff * (position.x < 0.0 ? uLoose.x : uLoose.y) + hem * uLoose.z; } // cloth lags a little behind`);
     s.fragmentShader = lit(s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAGMENT.replace('vPart, vShade;', 'vPart; varying vec3 vAlong; uniform float uFold; float vShade = 1.0;') + (own?.common ?? '')).replace('#include <roughnessmap_fragment>', (roughnessMap ? SURFACE : SURFACE.replace('texture2D(roughnessMap, vMapUv).rgb', 'vec3(1.0, 0.8, 0.0)')) + (own?.surface ?? '') + '#include <roughnessmap_fragment>' + ROUGH + (own?.rough ?? '')).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + NORMAL + (own?.normal ?? ''))).replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  if (haired > 0.0) material.specularF90 = 0.15;');
   }; m.customProgramCacheKey = () => key + 'father' + (own ? own.bare ? 'bare' : 'own' : ''); return m;

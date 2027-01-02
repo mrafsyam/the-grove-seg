@@ -8,7 +8,7 @@ import { joinStreet, onStreet } from './passersby.js';
 // Every home, and the people who share it. The first names are made up.
 export const HOUSEHOLDS = [
   { melayu: 'Azman', tudung: 'Salmah' }, { uncle: 'Uncle Lim', aunty: 'Aunty Mei' }, { kurta: 'Ravi', saree: 'Kavitha' }, { turban: 'Harjit', salwar: 'Simran' }, { office: 'Suresh', blouse: 'Priya' }, { casual: 'Jia Hui', jeans: 'Wei Ling', tracksuit: 'Pei Shan' }, { jacket: 'Daniel', skirt: 'Michelle' },
-  { kopiah: 'Haji Osman' }, { batik: 'Hisham' }, { knit: 'Nadia' }, { cardigan: 'Jason' }, { rider: 'Faiz' }, { gardener: 'Pak Din' }, { sweeper: 'En. Bakar' }, { guard: 'Encik Bakar' }, { pyjamas: 'Li Na' }, { longcardigan: 'Aina' }, { hoodie: 'Syafiqah' }, { sweater: 'Grace' }, { tshirt: 'Anita' }, { neighbour: 'Kak Ros' }, { coat: 'Hui Min' }, { teen: 'Alya' }, { maxi: 'Rachel' }, { sundress: 'Sofea' },
+  { kopiah: 'Haji Osman' }, { batik: 'Hisham' }, { knit: 'Nadia' }, { cardigan: 'Jason' }, { rider: 'Faiz' }, { gardener: 'Pak Din' }, { sweeper: 'En. Bakar' }, { guard: 'Encik Rahman' }, { pyjamas: 'Li Na' }, { longcardigan: 'Aina' }, { hoodie: 'Syafiqah' }, { sweater: 'Grace' }, { tshirt: 'Anita' }, { neighbour: 'Kak Ros' }, { coat: 'Hui Min' }, { teen: 'Alya' }, { maxi: 'Rachel' }, { sundress: 'Sofea' },
 ];
 export const NAMES = Object.assign({}, ...HOUSEHOLDS);
 // When each kind of person is sure to be out, and when they are away at work. By day the others come and go: along the road, about the house, and indoors now and then. At night they are at home.
