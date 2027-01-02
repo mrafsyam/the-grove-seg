@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Home } from '../src/homes.js';
-import { LOT, R, UP } from '../src/plans.js';
+import { EAVES, LOT, R, UP } from '../src/plans.js';
 import { newRide, townSolids } from '../src/ride.js';
 import * as V from '../src/villa.js';
 const W = JSON.parse(readFileSync(new URL('../data/world.json', import.meta.url))), G = V.villaOf(W), solids = townSolids(W), home = new Home(G.house[6], G.house[4]);
@@ -20,11 +20,16 @@ test('and down again', () => { const w = walk([...UPSTAIRS.slice(4)].reverse(), 
 test('the railings hold: nobody walks off the deck or into the gap of the stairs', () => { for (const to of [[-10, 6], [-6, 3], [-3.5, 12]]) { const w = walk([[-6.9, 8.25], to], { y: UP }); assert.ok(w.y > 3, JSON.stringify(w)); } const w = walk([[-5.5, 8.2], [-5.5, 9.1]], { y: UP }); assert.ok(w.z < V.STAIR.z0, JSON.stringify(w)); });
 test('under the deck you stay below, also beside the stairs', () => { there(walk([[-7.4, 6.3], [-7.3, 8.1], [-3.6, 8.2], [-3.5, 9]]), [-3.5, 9], 0.16); });
 test('you wade down the steps of the pool and come out by them, not over the side', () => {
-  const inn = walk([[-9.0, 1.3], [-9.8, 2.2], [-11.5, 5]]); there(inn, [-11.5, 5], -1.1); there(walk([[-11.5, 5], [-9.75, 2.15], [-9.0, 1.3]], { y: -1.1 }), [-9.0, 1.3], 0); assert.ok(walk([[-11.5, 5], [-15, 5]], { y: -1.1 }).u > V.POOL.u0); assert.ok(walk([[-11.5, 5]], { low: true }).y > -0.5, 'a child stays afloat');
+  const inn = walk([[-9.0, 1.3], [-10.95, 2.2], [-12.2, 5]]); there(inn, [-12.2, 5], -1.1); there(walk([[-12.2, 5], [-10.9, 2.15], [-9.0, 1.3]], { y: -1.1 }), [-9.0, 1.3], 0); assert.ok(walk([[-11.5, 5], [-15, 5]], { y: -1.1 }).u > V.POOL.u0); assert.ok(walk([[-11.5, 5]], { low: true }).y > -0.5, 'a child stays afloat');
 });
 test('nothing on wheels gets into the pool or the loft', () => { for (const to of [[-11.5, 5], [-5, 6.5]]) { const w = walk([[-8.5, 1], to], { walking: false }); assert.ok(w.y > -0.01 && w.y < 0.1); } });
 test('the wall keeps you in the garden, and the court is free to play on', () => { for (const to of [[-9, -12], [-22, -1], [-18, 7], [-10, 12]]) { const w = walk([[-8.6, 1], to]); assert.ok(Math.abs(w.z) < 9.83 && w.u > -20, JSON.stringify(w)); } there(walk([[-8.6, -3.7], [-14.9, -3.7]]), [-14.9, -3.7], 0); });
 test('the kitchen runs on to where the back gate was, and its back door opens to the side', () => {
   assert.ok(!home.leaves.some(l => l.kind === 'yard')); const at = (x, z) => home.rects.some(r => !r.shut && !r.ridden && r.y0 < 1 && r.y1 > 0.5 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1), k = home.k, door = home.rects.filter(r => r.shut === 'back'); assert.equal(door.length, 1);
   for (const z of [5, 6.5, R, 8, 8.8]) assert.ok(!at(1.75 * k, z), 'free at ' + z); for (const x of [-3.45, -3.2, -2, 0, 1.7]) assert.ok(!at(x * k, V.SIDE_DOOR.z), 'free at ' + x); assert.ok(at(0, LOT - 0.05)); assert.ok(at(-3.45 * k, 7.9)); assert.ok(home.floor(-2 * k, 9, 0) > 0);
+});
+test('there is room to walk between the pool and the loft', () => { assert.ok(V.PAD.u0 - V.POOL.u1 > 1.8); there(walk([[-9.6, 0.8], [-9.6, 8.9]]), [-9.6, 8.9], 0); });
+test('the porch is free from the door to the gate on the side of the garden, and its roof stands on pillars at the gate', () => {
+  const k = home.k, at = (x, z) => home.rects.some(r => !r.shut && !r.ridden && r.y0 < 1 && r.y1 > 0.5 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+  for (let z = -7.3; z < -3; z += 0.2) assert.ok(!at(-3.3 * k, z), 'free at ' + z); assert.ok(at(-3.31 * k, EAVES.near)); assert.ok(at(3.3 * k, EAVES.far));
 });

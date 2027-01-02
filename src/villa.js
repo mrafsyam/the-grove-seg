@@ -4,7 +4,7 @@
 import { Model, night, townMaterial } from './build.js';
 import * as THREE from 'three';
 import { closestOnSegment, forward, inPolygon, right } from './geo.js';
-import { LOT, R, UP } from './plans.js';
+import { EAVES, LOT, R, UP } from './plans.js';
 import { bump } from './ride.js';
 
 export const VILLA = 1024; // in the number of a home
@@ -12,9 +12,9 @@ export const SIDE_DOOR = { z: 8.72, w: 0.86 }; // the back door, from the longer
 const FACE = -3.015, STEP = 0.16; // the end wall of the home; the floor under the loft
 export const LOFT = { u0: -8.3, u1: FACE, z0: 4.9, z1: 9.68 }, PAD = { u0: -8.75, u1: FACE, z0: 4.66, z1: 9.74 };
 export const STAIR = { top: -3.95, foot: -7.05, z0: 8.6, z1: 9.58 }; // along u, down towards the pool
-export const POOL = { u0: -13.6, u1: -9.45, z0: 1.9, z1: 8.0, deep: 1.1, steps: [0.55, 0.95, 1.35] }, COPING = 0.36;
+export const POOL = { u0: -14.2, u1: -10.6, z0: 1.9, z1: 8.0, deep: 1.1, steps: [0.55, 0.95, 1.35] }, COPING = 0.36;
 export const COURT = { u0: -16.55, u1: -8.3, z0: -7.45, z1: 0.05, mid: -3.7, ring: -14.9, post: -17.15 };
-export const PAVING = [[-8.1, 0.25], [-14.75, 0.25], [-14.75, 8.85], [-8.1, 8.85]], BED = [[-14.95, 3.2], [-17.0, 3.2], [-15.1, 9.55], [-14.95, 9.55]];
+export const TILE = 0.9, BED = [[-14.95, 3.2], [-17.0, 3.2], [-15.1, 9.55], [-14.95, 9.55]];
 export const GRILL = { u0: -7.75, u1: -4.3, z0: 4.98, z1: 5.62 }, BAR = { u0: -8.52, u1: -7.92, z0: 7.35, z1: 9.5 }, SHELF = { u0: -5.0, u1: -4.0, z0: 8.85, z1: 9.5 }, TABLE = { u: -5.75, z: 6.95 };
 const flight = u => STEP + (u - STAIR.foot) / (STAIR.top - STAIR.foot) * (UP - STEP);
 
@@ -126,7 +126,7 @@ function loft(m, t) { // m: plaster, stone and concrete; t: timber, steel and fu
 export function side(m, t) { // the end wall of the home towards its garden: dark olive boards over pale plaster, white fins, a tall slit window and a wide sliding door
   const x = FACE, H = 2.93, b = (y, z, h, d, c, o = 0.1, more = {}, M = m) => M.box(x - o / 2, y, z, o, h, d, c, more), OLIVE = '#5d4f31', W = '#ffffff', INK = '#23262b';
   for (const [z, d] of [[-2.5, 0.56], [(-1.48 + 3.72) / 2, 5.2]]) { b(3.42, z, H, d, OLIVE, 0.1); for (let i = 1; i < 8; i++) b(3.42 + i * H / 8, z, 0.022, d, '#3c3320', 0.108); }
-  b(3.42, -1.96, H, 0.5, INK, 0.12); for (const y of [0.29, 0.52]) b(3.42 + H * y, -1.96, H * 0.21, 0.4, GLASS, 0.15, { glow: 0.5 }); b(3.42, -1.59, H, 0.18, W, 0.3); b(3.42, 3.8, H, 0.18, W, 0.3); b(6.32, 0.55, 0.2, 6.7, W, 0.34); b(3.22, -0.7, 0.18, 9.2, W, 0.3);
+  b(3.42, -1.96, H, 0.5, INK, 0.12); for (const y of [0.29, 0.52]) b(3.42 + H * y, -1.96, H * 0.21, 0.4, GLASS, 0.15, { glow: 0.5 }); b(3.42, -1.59, H, 0.18, W, 0.3); b(3.42, 3.8, H, 0.18, W, 0.3); b(6.32, 0.55, 0.2, 6.7, W, 0.34); b(3.22, (EAVES.z + 3.9) / 2, 0.18, 3.9 - EAVES.z, W, 0.3);
   b(4.75, 2.55, 0.66, 1.1, INK, 0.14); for (const z of [2.28, 2.82]) b(4.81, z, 0.54, 0.46, GLASS, 0.16, { glow: 0.5 });
   b(0.05, 2.35, 2.62, 2.4, INK, 0.1); for (const z of [1.57, 2.35, 3.13]) { b(0.13, z, 1.9, 0.7, GLASS, 0.13, { glow: 0.5 }); b(2.1, z, 0.48, 0.7, GLASS, 0.13, { glow: 0.5 }); } for (const z of [1.36, 1.5, 3.2, 3.34]) b(0.13, z, 2.42, 0.12, '#b9b6ad', 0.138); b(2.84, 2.35, 0.13, 3.0, '#f3f3f0', 0.75); b(0, 0.6, 0.1, 8.1, '#9d988e', 0.05);
 }
@@ -144,9 +144,9 @@ export const timber = () => townMaterial(THREE.MeshStandardMaterial, { roughness
 export function lay(V, fence, ground, dress) { // ground(triangles, colour, kind): one layer over another
   const at = V.at, quad = (u0, z0, u1, z1) => { const [a, b, c, d] = [at(u0, z0), at(u1, z0), at(u1, z1), at(u0, z1)]; return [a, b, c, a, c, d]; }, fan = p => p.slice(2).flatMap((q, i) => [at(...p[0]), at(...p[i + 1]), at(...q)]), rect = (r, e = 0) => quad(r.u0 - e, r.z0 - e, r.u1 + e, r.z1 + e);
   const arc = (u, z, r, a0, a1, w = 0.05, n = 28) => Array.from({ length: n }, (_, i) => { const p = k => a0 + (a1 - a0) * k / n, q = (k, e) => at(u + Math.cos(p(k)) * (r + e), z + Math.sin(p(k)) * (r + e)), [a, b, c, d] = [q(i, -w / 2), q(i, w / 2), q(i + 1, w / 2), q(i + 1, -w / 2)]; return [a, b, c, a, c, d]; }).flat(), sector = (u, z, r, a0, a1, n = 28) => Array.from({ length: n }, (_, i) => [at(u, z), ...[i, i + 1].map(k => { const a = a0 + (a1 - a0) * k / n; return at(u + Math.cos(a) * r, z + Math.sin(a) * r); })]).flat();
-  ground(fan([...fence, [FACE, 9.83], [FACE, -8.1]].filter((p, i, a) => i < 6 || true)), '#5f9338', 'grass');
-  ground(fan(PAVING), '#a99f92', 'slab'); ground(quad(PAD.u0 - 0.4, 4.3, FACE, 9.83), '#a99f92', 'slab'); ground(fan(BED), '#6a4b33', 'dirt');
-  { const t = []; for (let u = -14.75; u < -8.1; u += 0.6) t.push(...quad(u - 0.007, 0.25, u + 0.007, 8.85)); for (let z = 0.25, i = 0; z < 8.85; z += 0.6, i++) t.push(...quad(-14.75, z - 0.007, -8.1, z + 0.007)); ground(t, '#77706a', 'slab'); const e = COPING + 0.32, w = 0.05, p = POOL; ground([quad(p.u0 - e, p.z0 - e, p.u1 + e, p.z0 - e + w), quad(p.u0 - e, p.z1 + e - w, p.u1 + e, p.z1 + e), quad(p.u0 - e, p.z0 - e, p.u0 - e + w, p.z1 + e), quad(p.u1 + e - w, p.z0 - e, p.u1 + e, p.z1 + e)].flat(), '#3a3836', 'slab'); } // joints, and the drain round the pool
+  const yard = [...fence, [FACE, 9.83], [FACE, -8.1]]; ground(fan(yard), '#aaa59b', 'slab');
+  { const t = [], cut = (k, v) => { const q = yard.flatMap((a, i) => { const b = yard[(i + 1) % yard.length], d = b[k] - a[k]; return (a[k] - v) * (b[k] - v) < 0 ? [a[1 - k] + (b[1 - k] - a[1 - k]) * (v - a[k]) / d] : []; }); return q.length > 1 && [Math.min(...q), Math.max(...q)]; }, g = 0.008; // where a straight joint meets the walls
+    for (let u = FACE - TILE; u > -22; u -= TILE) { const q = cut(0, u); if (q) t.push(...quad(u - g, q[0], u + g, q[1])); } for (let z = -9.9 + TILE; z < 9.9; z += TILE) { const q = cut(1, z); if (q) t.push(...quad(q[0], z - g, q[1], z + g)); } ground(t, '#6f6b65', 'slab'); ground(fan(BED), '#6a4b33', 'dirt'); const e = COPING + 0.32, w = 0.05, p = POOL; ground([quad(p.u0 - e, p.z0 - e, p.u1 + e, p.z0 - e + w), quad(p.u0 - e, p.z1 + e - w, p.u1 + e, p.z1 + e), quad(p.u0 - e, p.z0 - e, p.u0 - e + w, p.z1 + e), quad(p.u1 + e - w, p.z0 - e, p.u1 + e, p.z1 + e)].flat(), '#3a3836', 'slab'); } // joints, and the drain round the pool
   const C = COURT, H = 3.3, GREEN = '#587553', BLUE = '#3b5472', K = 1.3, FREE = C.ring + 2.5, BASE = C.u0 + 0.35, r = 5.1, turn = Math.asin(H / r), from = C.ring + Math.cos(turn) * r;
   ground(rect(C), GREEN, 'court'); ground([...quad(BASE, C.mid - H, from, C.mid + H), ...sector(C.ring, C.mid, r, -turn, turn)], BLUE, 'court'); ground(quad(BASE, C.mid - K, FREE, C.mid + K), GREEN, 'court');
   const w = 0.05, line = (a, b, c, d) => quad(Math.min(a, c) - w / 2, Math.min(b, d) - w / 2, Math.max(a, c) + w / 2, Math.max(b, d) + w / 2), END = C.u1 - 0.3, E = 3.55;
@@ -172,4 +172,4 @@ export function clear(V, mesh) {
     ${at}`); }; mat.customProgramCacheKey = () => 'ground-pool'; mat.needsUpdate = true; mesh.name = 'pool'; return mesh;
 }
 // Where wild grass does not grow, and where it is mown. For scatter.js
-export const cover = (V, fence) => { const a = p => p.map(q => V.at(...q)), r = (o, e = 0) => a([[o.u0 - e, o.z0 - e], [o.u1 + e, o.z0 - e], [o.u1 + e, o.z1 + e], [o.u0 - e, o.z1 + e]]); return [['#f0f', [{ area: a(fence) }]], ['#000', [{ area: r(COURT, 0.2) }, { area: r(PAD, 0.5) }, { area: a(PAVING), edge: 0.5 }, { area: a(BED), edge: 0.3 }, { line: a(fence), width: 0.7 }]]]; };
+export const cover = (V, fence) => { const a = p => p.map(q => V.at(...q)); return ['#000', [{ area: a([...fence, [FACE, 9.83], [FACE, -8.1]]) }, { line: a(fence), width: 0.7 }]]; }; // nothing grows between the tiles

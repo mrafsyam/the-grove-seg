@@ -2,6 +2,7 @@
 // All have three bathrooms: 3 downstairs, 2 upstairs, and 1 inside the master bedroom. x runs across a home 7 wide, before it is fitted to its lot; z runs from the street to the back lane, in metres.
 export const ROOMS = ['living', 'hall', 'master', 'bed2', 'porch', 'bed3', 'bed4', 'bath1', 'bath2', 'bath3', 'kitchen', 'yard'], [LIVING, HALL, MASTER, BED2, PORCH, BED3, BED4, BATH1, BATH2, BATH3, KITCHEN, YARD] = ROOMS.keys();
 export const F = -2.7, R = 7.4, LOT = 9.9, SIDE = 3.4, LOW = 0.1, UP = 3.2, GATE = -8.25;
+export const EAVES = { z: -8.72, near: -8.2, far: -8.47 }; // the longer porch roof of #313: its front edge, and its two pillars, in the meter pillar and just outside the gate
 const S = SIDE, HALF = 0.95; // HALF: a wall you can look over, beside the stairs
 
 // walls: [axis, at, from, to, room before it, room behind it, holes, options]. axis 'x' runs along x at z = at; axis 'z' runs along z at x = at.

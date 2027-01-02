@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { crown } from './hills.js';
 import { Model } from './build.js';
 import { POST, dress, upstairs, endWall } from './dressup.js';
-import { F, LOT, PLANS, R, lawnOf, planOf } from './plans.js';
+import { EAVES, F, LOT, PLANS, R, lawnOf, planOf } from './plans.js';
 const GLASS = '#33434f', TRIM = '#f2efe8', CONC = '#b9b4aa';
 
 function window_(m, x, y, z, w, h, side = -1) { m.box(x, y - 0.06, z, w + 0.16, h + 0.12, 0.1, TRIM); m.box(x, y, z + side * 0.04, w, h, 0.1, GLASS, { glow: 0.5 }); m.box(x, y, z + side * 0.07, 0.05, h, 0.1, TRIM); }
@@ -61,7 +61,7 @@ export function grove(front, f, H = null, lawn = 0, ajar = false, look = null, P
   const m = new Model(), open = lawn < 0, O = P.over, deep = R - O, mid = (R + O) / 2, W = look?.wall ?? '#ffffff', PANEL = look?.panel ?? OLIVE, b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
   const win = (x, y, z, w, h, side = -1, bar = BLACK) => { if (H) return H.win(m, x, y, z, w, h, side, bar, Math.ceil(h / 0.55), 1); b(x, y, z, w, h, 0.1, BLACK); b(x, y + 0.07, z + side * 0.03, w - 0.14, h - 0.14, 0.1, GLASS, { glow: 0.5, pane: { at: x * f, y, w, h, id: m.panes++ } }); for (let i = 1; i < h / 0.55; i++) b(x, y + i * 0.55, z + side * 0.07, w, 0.06, 0.1, bar); };
   if (!H) { b(0, 0, (F + R) / 2, 7, 3.2, R - F, W); b(0, 3.2, mid, 7, 3.3, deep, W); } b(0, 0, -5.6, 7, 0.07, 5.8, '#cfcbc2');
-  { const z = H ? O : F; b(0, 3.05, (z - 6.35) / 2, 7, 0.3, z + 6.35, '#f3f3f0'); } b(3.3, 0, -6.05, 0.34, 3.1, 0.34, W); if (open) b(-3.3, 0, -6.05, 0.34, 3.1, 0.34, W);
+  { const z = H ? O : F; const end = P.long ? EAVES.z : -6.35; b(0, 3.05, (z + end) / 2, 7, 0.3, z - end, '#f3f3f0'); } b(3.3, 0, P.long ? EAVES.far : -6.05, 0.34, 3.1, 0.34, W); if (open) b(-3.31, 0, P.long ? EAVES.near : -6.05, 0.34, 3.1, 0.34, W);
   m.slab([[-2.8, 6.4], [0, 8.55], [2.8, 6.4]], deep, W, { axis: 'z', x: -0.35 * f, z: mid }); for (const e of [-1, 1]) m.slab([[0, 8.5], [3.1 * e, 6.2], [3.1 * e, 6.7], [0, 8.98]], deep + 0.9, TILE, { axis: 'z', x: -0.35 * f, z: mid - 0.1 }); // two slopes: slab() needs convex outlines
   for (const e of [-1, 1]) m.box(-0.35 * f + e * 2.95, 6.05, O - 0.35, 0.34, 0.62, 0.34, BLACK);
   b(0, 6.45, mid - 0.1, 7, 0.16, deep + 0.3, '#f3f3f0');
