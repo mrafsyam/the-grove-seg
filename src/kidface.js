@@ -2,6 +2,7 @@
 // Lengths are in metres; `f` is how far forward a point is.
 import * as THREE from 'three';
 import HEAD from './kid/head.js';
+import { girlish } from './girl.js';
 import { clamp, ease } from './sculpt.js';
 
 export const FACES = [['neutral', 'Neutral'], ['joy', 'Joyful'], ['angry', 'Pouting'], ['wow', 'Surprised'], ['sad', 'Sad'], ['silly', 'Silly'], ['firm', 'Determined'], ['yuck', 'Disgusted'], ['sleepy', 'Sleepy'], ['scared', 'Scared']].map(([id, label]) => ({ id, label }));
@@ -28,6 +29,7 @@ const SHAPES = Object.keys(LOOK).filter(n => n !== 'neutral'), [EX, EY, EZ, ER] 
 export const EYE = { x: -EX, y: EY, z: EZ, r: ER }, FACE_BONES = ['eyeL', 'eyeR', 'jaw', 'tongue', 'tears'];
 // The head was made to an earlier sheet. On the full-body sheet the child is younger: eyes closer together, nose, mouth and chin higher, all of it narrower. Everything on the head passes through here.
 export const younger = (x, y, z) => [x - 0.003 * Math.tanh(x / 0.0075), y + 0.0064 * ease(0.8535, 0.8205, y), z];
+const hers = (() => { const f = girlish([younger(EYE.x, EYE.y, EYE.z)[0], EYE.y, EYE.z]); return (x, y, z) => f(...younger(x, y, z)); })(); export const shapeOf = girl => girl ? hers : younger;
 const JAW = [0, 0.838, 0.03], TONGUE = [0, 0.7945, -0.0214];
 export const faceJoints = drop => [[-EYE.x, EY, EZ], [EYE.x, EY, EZ], JAW, TONGUE, [0, EY, EZ]].map(p => { const [x, y, z] = younger(...p); return [x, y - drop, z]; });
 
@@ -62,20 +64,23 @@ function moved(L) { // where every point of the head goes for a look
   return out;
 }
 const normals = P => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setIndex(new THREE.BufferAttribute(decode().I, 1)); q.computeVertexNormals(); const N = q.attributes.normal.array, n = HEAD.lid, row = 4 * n - 2; for (let j = 0; j < 2 * row; j++) if (j % row >= 2 * n) { const i = HEAD.own + j; N[i * 3] = 0; N[i * 3 + 1] = -0.5; N[i * 3 + 2] = -0.85; } return N; };
-let skin; export function headGeometry(drop) {
-  if (skin) return skin; const { P: made, uv, c, I } = decode(), young = a => { const b = a.slice(); for (let i = 0; i < b.length; i += 3) b.set(younger(b[i], b[i + 1], b[i + 2]), i); return b; }, P = young(made), N = normals(P), G = new THREE.BufferGeometry(), less = (a, b) => a.map((v, i) => v - b[i]), linear = new Float32Array(c.length); for (let i = 0; i < c.length; i++) linear[i] = (c[i] / 255) ** 2.2;
+// How much further forward or back each point of a girl's face is between the lids and the forehead, where his is hollow: as a cloth drawn over it would lie
+function calmed(P) { const { I } = decode(), n = HEAD.own, from = HEAD.loops[2], near = new Float32Array(n), next = new Map(); for (let i = from; i < n; i++) { const X = Math.abs(P[i * 3]), y = P[i * 3 + 1]; if (P[i * 3 + 2] > 0) continue; near[i] = ease(0.856, 0.864, y) * ease(0.902, 0.890, y) * ease(0.056, 0.042, X) * ease(1.12, 1.45, Math.hypot((X - EYE.x) / (EW * 1.16), (y - EY) / (HI * 1.16))); if (near[i]) next.set(i, new Set()); }
+  for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], s = next.get(a); if (s) for (const q of [1, 2]) { const b = I[t + (k + q) % 3]; if (b < n) s.add(b); } } const Z = Float32Array.from({ length: n }, (_, i) => P[i * 3 + 2]), was = Z.slice(); for (let k = 0; k < 140; k++) for (const [i, s] of next) { let sum = 0; for (const b of s) sum += Z[b]; Z[i] += (sum / s.size - Z[i]) * near[i]; } return Z.map((v, i) => v - was[i]); }
+const skins = []; export function headGeometry(girl = false) {
+  if (skins[+girl]) return skins[+girl]; const form = shapeOf(girl), longer = P => { if (girl) { const { from } = decode(), n = HEAD.lid, row = 4 * n - 2; for (let j = 0; j < 2 * row; j++) if (j % row >= 3 * n - 1) { const i = HEAD.own + j, k = from[j], out = P[i * 3] < 0 ? -1 : 1, far = Math.abs(P[i * 3]) - 0.026; for (let q = 0; q < 3; q++) P[i * 3 + q] += (P[i * 3 + q] - P[k * 3 + q]) * 0.55; P[i * 3] += out * 0.0012 * ease(0, 0.014, far); P[i * 3 + 1] += 0.0008 * ease(-0.01, 0.01, far); } } return P; }; /* her lashes */ const { P: made, uv, c, I } = decode(), placed = a => { const b = a.slice(); for (let i = 0; i < b.length; i += 3) b.set(form(b[i], b[i + 1], b[i + 2]), i); return b; }, young = a => { const b = placed(a); if (flat) for (let i = 0; i < flat.length; i++) b[i * 3 + 2] += flat[i]; return longer(b); }, flat = girl ? calmed(placed(made)) : null, P = young(made), N = normals(P), G = new THREE.BufferGeometry(), less = (a, b) => a.map((v, i) => v - b[i]), linear = new Float32Array(c.length); for (let i = 0; i < c.length; i++) linear[i] = (c[i] / 255) ** 2.2;
   G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 3)); G.setAttribute('uv', uv); G.setAttribute('color', new THREE.BufferAttribute(linear, 3)); G.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(HEAD.n), 1)); G.setIndex(new THREE.BufferAttribute(I, 1)); G.morphTargetsRelative = true; G.morphAttributes = { position: [], normal: [] };
   for (const id of SHAPES) { const q = young(moved(LOOK[id])), b = new THREE.BufferAttribute(less(q, P), 3); b.name = id; G.morphAttributes.position.push(b); G.morphAttributes.normal.push(new THREE.BufferAttribute(less(normals(q), N), 3)); }
-  return skin = G;
+  return skins[+girl] = G;
 }
 
 // The cornea adds only what it mirrors, so that the iris behind it stays dark
 export const corneaMaterial = () => new THREE.MeshPhysicalMaterial({ color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, roughness: 0.05, ior: 1.4, specularIntensity: 0.3, clearcoat: 0.35, clearcoatRoughness: 0.04 });
 // ---- eyeballs, teeth, tongue and tears ----
 const col = hex => new THREE.Color(hex).toArray(), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), TAU = Math.PI * 2;
-export function buildInside(fig, bone, fine = true) {
+export function buildInside(fig, bone, fine = true, girl = false) {
   const M = fine ? 80 : 32, L = fine ? 52 : 25;
-  const WHITE = col('#c2b6ad'), EDGE = col('#d9b3a4'), IRIS = col('#26140b'), LIGHT = col('#4c2b19'), BLACK = col('#050303'), iris = 0.48, pupil = 0.205;
+  const WHITE = col('#c2b6ad'), EDGE = col('#d9b3a4'), IRIS = col('#26140b'), LIGHT = col('#4c2b19'), BLACK = col('#050303'), iris = girl ? 0.54 : 0.48, pupil = girl ? 0.24 : 0.205;
   for (const s of [false, true]) { const tie = [bone(s ? 'eyeL' : 'eyeR')]; // two shells: the white with a sunken iris, and the clear cornea that bulges in front of it
     const shell = (at, paint) => { const q = new THREE.SphereGeometry(ER, M, L, 0, TAU, 0, 1.75), p = q.attributes.position, C = []; for (let i = 0; i < p.count; i++) { const A = i % (M + 1) / M * TAU, j = Math.floor(i / (M + 1)) / L, a = j < 0.68 ? j / 0.68 * 0.5 : 0.5 + (j - 0.68) / 0.32 * 1.25, R = ER * at(a); p.setXYZ(i, Math.sin(a) * Math.cos(A) * R, Math.sin(a) * Math.sin(A) * R, -Math.cos(a) * R); C.push(...paint(a, A, Math.sin(a) * Math.sin(A) * R)); } // denser rings near the iris
       const I = q.index.array; for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; q.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); q.computeVertexNormals(); const N = q.attributes.normal; for (let j = 0; j <= L; j++) for (const [k, l] of [[0, M], [M, 0]]) if (k < l) { const a = j * (M + 1), v = [0, 1, 2].map(c => N.getComponent(a, c) + N.getComponent(a + M, c)), m = Math.hypot(...v) || 1; for (const e of [a, a + M]) N.setXYZ(e, v[0] / m, v[1] / m, v[2] / m); } if (N.getZ((M + 1) * (L >> 1)) > 0) for (let i = 0; i < N.array.length; i++) N.array[i] *= -1; for (let i = 0; i <= M; i++) N.setXYZ(i, 0, 0, -1); return q.translate(EYE.x, EY, EZ); };
