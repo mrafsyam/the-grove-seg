@@ -28,7 +28,7 @@ export function restyle(mesh, style, flags) {
 }
 const load = { child: () => import('./court/player.js'), grown: () => import('./court/marcus.js') }, Q = new THREE.Quaternion(), E = new THREE.Euler();
 export async function makePlayer(t) {
-  const [shape, pics] = await Promise.all([load[t.grown ? 'grown' : 'child'](), pictures({ map: url(t.name), normalMap: url(t.grown ? 'marcus' : 'player', '-n') })]), body = makeWalkerBody({ shape: shape.default, mat: clothes(pics) }, 'LR', t.grown ? 1.35 : 1.15, false, 'LR', true, t.name !== 'meixin'), { root, mesh, bones: b } = body;
+  const [shape, pics] = await Promise.all([load[t.grown ? 'grown' : 'child'](), pictures({ map: url(t.name), normalMap: url(t.grown ? 'marcus' : 'player', '-n') })]), body = makeWalkerBody({ shape: shape.default, mat: clothes(pics) }, 'LR', t.grown ? 1.35 : 1.15, false, 'LR', true, t.name === 'meixin' ? 'her' : 'him', ['down']), { root, mesh, bones: b } = body;
   if (!t.grown) { restyle(mesh, HAIR[t.name], Uint8Array.from(atob(shape.default.hair), c => c.charCodeAt(0))); mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.75, 0), 1.3); } root.scale.setScalar(t.size); const now = {}, palm = new THREE.Vector3(), other = new THREE.Vector3(), grip = t.grown ? 0.13 : 0.085;
   const POSES = { // for each arm: forward, outward, turned in; the forearm: forward, inward; the hand: up
     aim: () => [0.75, 0.12, 0, 1.75, 0.42, 0.25], look: () => [0.45, 0.14, 0, 1.45, 0.4, 0], pass: k => [0.6 + 0.75 * k, 0.1, 0, 1.45 - 1.2 * k, 0.3, 0], shoot: k => [0.75 + 2.0 * k, 0.1, 0, 1.75 - 1.35 * k, 0.42 - 0.3 * k, 0.25 - 0.8 * Math.max(0, k * 1.6 - 1)],
