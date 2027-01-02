@@ -27,6 +27,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Done
 
+- [ ] Basketball: the same jump shot for everybody who plays, also the five neighbours on the main park's court
 - [x] Basketballs: two at the main park's court, the same balls for all players and the neighbours who play there, and the ball of #313 is seen by everybody, also in somebody else's hands
 - [x] The street sweeper is called En. Bakar instead of Kak Rohana, and the guard Encik Rahman
 - [x] Character maker, tops: men see 20 tops for men and women 25 for women, as on Raf's two pictures; the 25 that were missing are made, and the Kid has them too, apart from a few

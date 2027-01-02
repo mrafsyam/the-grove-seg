@@ -21,9 +21,10 @@ const JOINTS = { //  ready        dip           set           leaving       rele
   shinR:  [[-0.1],      [-1.14],      [-0.52],      [-0.06],      [-0.12],     [-0.18],     [-0.38],      [-0.86],      [-0.1]],
   sole:   [[0],         [0],          [-0.06],      [-0.62],      [-0.6],      [-0.42],     [-0.12],      [0],          [0]], // how far the toes point down, against the ground
 };
-// The ball, from the middle between the shoulders, for a grown-up and for a child, whose arms are short and whose head is big. Out round the face on its way up
+// The ball, from the middle between the shoulders, for a grown-up, for a bigger child (those on the court of the main park) and for the Son and his like, whose arms are short and whose head is big. Out round the face on its way up
 const PATH = [0, 0.18, 0.28, 0.38, 0.47, RELEASE], BALLS = {
   man: [[0.02, -0.2, -0.37], [0.07, -0.34, -0.33], [0.06, 0.1, -0.42], [0.02, 0.45, -0.22], [0.025, 0.53, -0.23], [0.05, 0.62, -0.36]],
+  child: [[0.007, -0.13, -0.285], [0.04, -0.22, -0.27], [0.026, 0.115, -0.32], [0.013, 0.33, -0.22], [0.013, 0.365, -0.22], [0.02, 0.4, -0.27]],
   kid: [[0.005, -0.1, -0.22], [0.03, -0.17, -0.21], [0.02, 0.09, -0.25], [0.01, 0.31, -0.19], [0.01, 0.335, -0.19], [0.015, 0.345, -0.215]] };
 // The hands: where the fingers point and where the palm looks; `along`: how far up the hand the ball touches it. It rolls off the fingertips of the right one
 const HANDS = [0, 0.18, 0.28, 0.38, 0.47, RELEASE, 0.68, 0.86, DONE];
@@ -46,10 +47,10 @@ function track(at, rows, turns = false) {
 const quats = (at, rows) => { const f = track(at, rows, true); return t => new THREE.Quaternion().fromArray(f(t)).normalize(); }, places = (at, rows) => { const f = track(at, rows); return t => V(...f(t)); };
 const joint = Object.fromEntries(Object.entries(JOINTS).map(([n, rows]) => [n, quats(AT, rows.map(turn))])), DOWN = V(0, -1, 0);
 const hand = { R: quats(HANDS, RIGHT.map(([f, m]) => from(DOWN, V(-1, 0, 0), V(...f), V(...m)).toArray())), L: quats(HANDS, LEFT.map(([f, m]) => from(DOWN, V(1, 0, 0), V(...f), V(...m)).toArray())) };
-const way = { man: places(PATH, BALLS.man), kid: places(PATH, BALLS.kid) }, along = track(HANDS, ALONG), elbow = places(HANDS, ELBOWS), after = { R: places(AFTER, UPHELD), L: places(AFTER, ASIDE) };
+const way = { man: places(PATH, BALLS.man), child: places(PATH, BALLS.child), kid: places(PATH, BALLS.kid) }, along = track(HANDS, ALONG), elbow = places(HANDS, ELBOWS), after = { R: places(AFTER, UPHELD), L: places(AFTER, ASIDE) };
 const snap = t => t < RELEASE ? 0 : 0.3 * exp(-(t - RELEASE) * 22) * sin((t - RELEASE) * 70); // the wrist springs a little as the ball leaves it
 
-// Bends a body into the shot, on top of what it was doing. t: seconds since the press, 0 while the ball is only held. Returns where the ball is, and how high the jump is. Everything in the frame of body.person
+// Bends a body into the shot, on top of what it was doing. kid: true for the Son and his like, 'child' for a bigger child. t: seconds since the press, 0 while the ball is only held. Returns where the ball is, and how high the jump is. Everything in the frame of body.person
 export function shootPose({ person, bones: b, rig }, t, kid = false) {
   const J = rig.J, k = weight(t), tall = person.scale.y, hips = b[rig.hips], trunk = b.chest ?? hips, inv = new THREE.Quaternion(), flip = new THREE.Matrix4(), feet = ['L', 'R'];
   const fresh = () => { person.updateWorldMatrix(true, true); inv.copy(person.getWorldQuaternion(new THREE.Quaternion())).invert(); flip.copy(person.matrixWorld).invert(); }, turned = o => inv.clone().multiply(o.getWorldQuaternion(new THREE.Quaternion())), place = o => o.getWorldPosition(V()).applyMatrix4(flip);
@@ -58,7 +59,7 @@ export function shootPose({ person, bones: b, rig }, t, kid = false) {
     for (const s of feet) { b['thigh' + s].quaternion.slerp(joint['thigh' + s](t), k); b['shin' + s].quaternion.slerp(joint['shin' + s](t), k); const up = hips.quaternion.clone().multiply(b['thigh' + s].quaternion).multiply(b['shin' + s].quaternion), flat = joint.sole(t); E.setFromQuaternion(up, 'YXZ'); flat.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), E.y)); b['foot' + s].quaternion.slerp(up.invert().multiply(flat), k); }
     fresh(); let low = 9; for (const s of feet) for (const z of [rig.toe, rig.heel]) low = min(low, b['foot' + s].localToWorld(V(0, -rig.ground, z)).applyMatrix4(flip).y); hips.position.y -= low * k; // as low as the legs let it, with a foot on the ground
   }
-  fresh(); const left = place(b.armL), right = place(b.armR), mid = left.clone().add(right).multiplyScalar(0.5), ball = way[kid ? 'kid' : 'man'](t).add(mid), hold = 1 - ease(RELEASE, RELEASE + 0.07, t), keep = 1 - ease(0.8, DONE, t), wide = kid ? 0.55 : 1, r = BALL / tall + (kid ? 0.008 : 0.018);
+  fresh(); const left = place(b.armL), right = place(b.armR), mid = left.clone().add(right).multiplyScalar(0.5), ball = way[kid === 'child' ? kid : kid ? 'kid' : 'man'](t).add(mid), hold = 1 - ease(RELEASE, RELEASE + 0.07, t), keep = 1 - ease(0.8, DONE, t), wide = kid === 'child' ? 0.75 : kid ? 0.55 : 1, r = BALL / tall + (kid ? 0.008 : 0.018);
   for (const [s, d, shoulder] of [['L', -1, left], ['R', 1, right]]) {
     const A = b['arm' + s], F = b['fore' + s], H = b['hand' + s], a = J['fore' + s].clone().sub(J['arm' + s]), f = J['hand' + s].clone().sub(J['fore' + s]), l0 = a.length(), l1 = f.length(), was = [A, F, H].map(o => o.quaternion.clone());
     const q = hand[s](t); if (d > 0) q.premultiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -snap(t))); const fingers = V(0, -1, 0).applyQuaternion(q), palm = V(-d, 0, 0).applyQuaternion(q), on = ball.clone().addScaledVector(palm, -r).addScaledVector(fingers, -along(t)[0] * wide);

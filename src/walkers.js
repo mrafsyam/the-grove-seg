@@ -29,5 +29,5 @@ export function makeWalkerBody({ shape, mat }, swing = 'LR', pace = 1.2, long = 
     root.position.set(n.x, n.y, n.z); root.rotation.y = -n.h; if (stance) for (const s of 'LR') for (const l of ['thigh', 'shin', 'foot', 'hand']) b[l + s].rotation.set(0, 0, 0); stride(b, J, { w: Math.sin(far), c: Math.cos(far), big, much, run, leg, swing, arm: 0.12 + Math.min(v, 2) * 0.16, air: Math.sin(t * 1.8) * 0.008, look, skirt: long }); if (build && much > 0.9 !== away) { away = !away; if (away) stance = hers(choose(ways)); } if (stance && much < 1) { const k = 1 - much, air = Math.sin(t * 1.8) * 0.008; standAs(stance, b, k); b.chest.rotation.x += air * k; b.head.rotation.x -= air * k; b.head.rotation.y -= look * k; } if (gone > 0.001) runPose(rig, far, step, long ? 0 : Math.max(0, run * 2 - 1), gone * much, { side: 1, look, swing, lean: swing ? 1 : 0.12 }); // long clothes: shorter steps
     const k = strength(n.act); if (mat.userData.smile) mat.userData.smile.value = n.act?.smile ? k : 0; if (k > 0) n.act.wave && side ? wave(b, side, k, t, n.act.high) : nod(b, k, n.act.t);
   }
-  return { root, mesh, bones: b, J, pose, tall, swing, long };
+  return { root, mesh, bones: b, J, rig, pose, tall, swing, long };
 }
