@@ -28,7 +28,7 @@ export function makeMaker($, lobby, { saved, done }) {
     }
   }
   function mark() {
-    box.style.setProperty('--samples', `url("${sheet[look.sex]}")`); BODIES.forEach(([id], i) => { inputs.body[i].parentElement.hidden = !look.sex && HERS.has(id); }); inputs.beard.parentElement.hidden = !!look.sex || isChild(look); groups.face.hidden = isChild(look); rack(); cutsOf.forEach(({ list, title }, sex) => { list.hidden = title.hidden = sex !== look.sex; }); // men and women each have their own cuts, and all have the mixed ones
+    box.style.setProperty('--samples', `url("${sheet[look.sex]}")`); BODIES.forEach(([id], i) => { inputs.body[i].parentElement.hidden = !look.sex && HERS.has(id); }); inputs.beard.parentElement.hidden = !!look.sex || isChild(look); inputs.pack.parentElement.hidden = groups.face.hidden = isChild(look); rack(); cutsOf.forEach(({ list, title }, sex) => { list.hidden = title.hidden = sex !== look.sex; }); // men and women each have their own cuts, and all have the mixed ones
     for (const part in inputs) { const i = inputs[part]; if (Array.isArray(i)) i[look[part]].checked = true; else i.checked = !!look[part]; }
     for (const [part, colours] of [['skin', SKINS], ['hairColour', HAIRS], ['wrapColour', CLOTH], ['topColour', CLOTH], ['legsColour', CLOTH], ['shoeColour', CLOTH]]) chosen[part].textContent = colours[look[part]][0];
     const head = idOf(look, 'hair'), wrapped = WRAPPED.has(head); groups.wrapColour.hidden = !wrapped; groups.wrapColour.querySelector('legend').firstChild.data = (HAIR[look.hair][1] + ' colour '); groups.hairColour.hidden = head === 'bald' || head === 'scarf'; undo.hidden = !before; more();

@@ -23,16 +23,16 @@ export function farEnd(from, h, clear, { slope = 0, reach = REACH, floor = () =>
 export class Blaster {
   constructor() { this.bolts = []; this.asleep = new Map(); this.wait = 0; this.out = 0; this.pitch = 0; } // asleep: n -> who; out: seconds until it is put away
   get ready() { return this.wait <= 0; }
-  fire(from, end, target = null) { // target: { n, tall }
-    this.wait = PAUSE; this.out = OUT; const d = Math.hypot(end.x - from.x, end.y - from.y, end.z - from.z) || 1; this.pitch = Math.asin((end.y - from.y) / d); const b = { from, end, target, x: from.x, y: from.y, z: from.z, gone: 0, dir: [(end.x - from.x) / d, (end.y - from.y) / d, (end.z - from.z) / d], left: d }; this.bolts.push(b); return b;
+  fire(from, end, target = null, tone) { // target: { n, tall }
+    this.wait = PAUSE; this.out = OUT; const d = Math.hypot(end.x - from.x, end.y - from.y, end.z - from.z) || 1; this.pitch = Math.asin((end.y - from.y) / d); const b = { tone, from, end, target, x: from.x, y: from.y, z: from.z, gone: 0, dir: [(end.x - from.x) / d, (end.y - from.y) / d, (end.z - from.z) / d], left: d }; this.bolts.push(b); return b;
   }
-  show(from, end) { const d = Math.hypot(end.x - from.x, end.y - from.y, end.z - from.z) || 1; this.bolts.push({ from, end, target: null, ...from, gone: 0, dir: [(end.x - from.x) / d, (end.y - from.y) / d, (end.z - from.z) / d], left: d }); } // somebody else's shot
+  show(from, end, tone) { const d = Math.hypot(end.x - from.x, end.y - from.y, end.z - from.z) || 1; this.bolts.push({ tone, from, end, target: null, ...from, gone: 0, dir: [(end.x - from.x) / d, (end.y - from.y) / d, (end.z - from.z) / d], left: d }); } // somebody else's shot
   stun(t) { if (t.mate || this.shared) return; /* the server says whether it counts */ t.n.stun = STUN; t.n.act = null; this.asleep.set(t.n, t); }
   step(dt) { // returns { hits: [{ x, y, z, target }], awake: [who] }
     this.wait -= dt; this.out -= dt; const hits = [], awake = [];
     for (const b of this.bolts) {
       if (b.target) b.end = chest(b.target); const dx = b.end.x - b.x, dy = b.end.y - b.y, dz = b.end.z - b.z, d = Math.hypot(dx, dy, dz), go = Math.min(SPEED * dt, d); if (d > 0.01) b.dir = [dx / d, dy / d, dz / d];
-      b.x += b.dir[0] * go; b.y += b.dir[1] * go; b.z += b.dir[2] * go; b.gone += go; b.left = d - go; if (b.left > 0.02) continue; b.done = true; if (b.target) this.stun(b.target); if (b.target || b.end.wall) hits.push({ x: b.x, y: b.y, z: b.z, target: b.target });
+      b.x += b.dir[0] * go; b.y += b.dir[1] * go; b.z += b.dir[2] * go; b.gone += go; b.left = d - go; if (b.left > 0.02) continue; b.done = true; if (b.target) this.stun(b.target); if (b.target || b.end.wall) hits.push({ x: b.x, y: b.y, z: b.z, target: b.target, tone: b.tone });
     }
     this.bolts = this.bolts.filter(b => !b.done); for (const [n, t] of this.asleep) if ((n.stun -= dt) <= 0) { n.stun = 0; this.asleep.delete(n); awake.push(t); } return { hits, awake };
   }

@@ -3,6 +3,8 @@
 // carries its distance to the nearest seams (aSeam), and uv holds [which cloth, how much of the fourth seam to show].
 import * as THREE from 'three';
 import { townMaterial } from './build.js';
+import { WEAR } from './garments.js';
+import { poreTexture } from './skin.js';
 import { clamp, column, ease, limb, soft } from './sculpt.js';
 
 const rgb = hex => new THREE.Color(hex).toArray();
@@ -46,8 +48,11 @@ export function collar(n, m) {
 export const HEM = 0.2645, hem = (x, z) => HEM + 0.03 * (z - 0.03);
 const LEG = 0.0592, shortsFolds = pressed([[1, 0.02, 0.376, 0.055, 0.4, 0.007, 0.0026], [1, 0.022, 0.361, 0.07, 0.374, 0.0065, 0.0022], [1, 0.026, 0.346, 0.06, 0.346, 0.0055, 0.0013], [1, 0.02, 0.398, 0.07, 0.416, 0.0065, 0.0014], [1, 0.09, 0.33, 0.05, 0.305, 0.009, 0.0014], [1, 0.03, 0.31, 0.034, 0.27, 0.01, 0.0012], [1, 0.085, 0.3, 0.08, 0.266, 0.009, 0.0012],
   [-1, 0.022, 0.368, 0.055, 0.384, 0.008, 0.003], [-1, 0.026, 0.352, 0.075, 0.357, 0.007, 0.0024], [-1, 0.028, 0.336, 0.065, 0.33, 0.0065, 0.0014], [-1, 0.02, 0.385, 0.075, 0.402, 0.008, 0.0015], [-1, 0.085, 0.33, 0.06, 0.29, 0.009, 0.0016], [-1, 0.035, 0.31, 0.03, 0.27, 0.01, 0.0014]], 0.032);
-const shortsWhole = (() => { const leg = column([[0.25, 0.0562, -0.0275, 0.0885], [0.2915, 0.056, -0.0305, 0.0905], [0.322, 0.0552, -0.0352, 0.095], [0.352, 0.054, -0.0402, 0.1], [0.382, 0.051, -0.0437, 0.108], [0.4126, 0.04, -0.04, 0.104], [0.43, 0.03, -0.02, 0.085]], 2.4), hips = column([[0.355, 0.05, 0.004, 0.06], [0.3605, 0.088, -0.02, 0.086], [0.3665, 0.103, -0.0345, 0.099], [0.3735, 0.1085, -0.0415, 0.1065], [0.3826, 0.1105, -0.0441, 0.1106], [0.4126, 0.1095, -0.0505, 0.1165], [0.4265, 0.1075, -0.053, 0.1155], [0.445, 0.095, -0.045, 0.1]], 2.4); return (x, y, z) => { const a = leg(Math.abs(x) - LEG, y, z), d = y < 0.335 ? a : soft(a, hips(x, y, z), 0.016); return Math.abs(d) < 0.01 ? d + shortsFolds(x, y, z) : d; }; })();
+const wholeTo = (...low) => { const leg = column([...low, [0.25, 0.0562, -0.0275, 0.0885], [0.2915, 0.056, -0.0305, 0.0905], [0.322, 0.0552, -0.0352, 0.095], [0.352, 0.054, -0.0402, 0.1], [0.382, 0.051, -0.0437, 0.108], [0.4126, 0.04, -0.04, 0.104], [0.43, 0.03, -0.02, 0.085]], 2.4), hips = column([[0.355, 0.05, 0.004, 0.06], [0.3605, 0.088, -0.02, 0.086], [0.3665, 0.103, -0.0345, 0.099], [0.3735, 0.1085, -0.0415, 0.1065], [0.3826, 0.1105, -0.0441, 0.1106], [0.4126, 0.1095, -0.0505, 0.1165], [0.4265, 0.1075, -0.053, 0.1155], [0.445, 0.095, -0.045, 0.1]], 2.4); return (x, y, z) => { const a = leg(Math.abs(x) - LEG, y, z), d = y < 0.335 ? a : soft(a, hips(x, y, z), 0.016); return Math.abs(d) < 0.01 ? d + shortsFolds(x, y, z) : d; }; }, shortsWhole = wholeTo();
 const ended = (d, over) => -soft(-d, over, 0.003); export const shortsSolid = (x, y, z) => ended(shortsWhole(x, y, z), y - hem(x, z)), shortsShape = (x, y, z) => { const d = shortsWhole(x, y, z), over = y - hem(x, z); return Math.max(ended(d, over), -Math.max(d + 0.0066, over - 0.02)); }, /* hollow at the end of the legs */ shortsPlain = (x, y, z) => Math.max(shortsSolid(x, y, z), -Math.max(Math.abs(x) - 0.0046, y - 0.352)); // for a coarse mesh: the legs further apart, or they grow together
+// Long trousers, for a child that a player made: the same hips, with legs down to the ankle
+const ANKLE = 0.113, trousersWhole = wholeTo([0.105, 0.0415, -0.01, 0.079], [0.135, 0.0425, -0.012, 0.079], [0.18, 0.046, -0.017, 0.082], [0.215, 0.05, -0.0225, 0.0855]);
+export const trousersShape = (x, y, z) => { const d = trousersWhole(x, y, z), over = y - ANKLE; return Math.max(ended(d, over), -Math.max(d + 0.0066, over - 0.02)); }, trousersPlain = (x, y, z) => Math.max(ended(trousersWhole(x, y, z), y - ANKLE), -Math.max(Math.abs(x) - 0.0046, y - 0.352)), trousersSeam = (x, y, z) => [y - ANKLE - 0.0125, ...shortsSeam(x, y, z).slice(1)];
 // The hem of each leg: a band of its own round the end, so that the edge is clean
 export function shortsBand(n) { const P = [], I = [], edge = [[0.0142, -0.0012], [0.0132, 0.0005], [0.0065, 0.0007], [0.001, 0.0006], [-0.0005, 0], [-0.0009, -0.0012], [-0.0005, -0.0026], [0.004, -0.0036], [0.01, -0.0036]];
   for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), y0 = 0.276; let r = s < -0.5 ? LEG / -s - 0.0006 : 0.075; r = Math.min(r, 0.085); for (let k = 0; k < 24; k++) r -= clamp(shortsShape(LEG + s * r, y0, 0.0305 + c * r), 0, 0.01) * 0.8; for (const [t, o] of edge) { const x = LEG + s * (r + o), z = 0.0305 + c * (r + o); P.push(x, hem(x, z) + t, z); } }
@@ -67,20 +72,34 @@ let map; export function spotMap() {
 }
 
 // The cloth of the kid: seams as fine grooves, a trace of the weave, and the print on the shirt
+// style: what is printed on the shirt (0 the son's spots, 1 what a player chose, see garments.js), and 1 for a line down the side of the trousers
+// What is drawn on the tops of the grown-ups goes by where it is on them, so a place on the child is first taken over to a man: 1.862 times as high up, 1.7 times as wide
+export const manly = y => 0.85 + (y - 0.432) * 1.862;
 export function clothMaterial() {
+  const style = { value: new THREE.Vector2(0, 0) }, worn = { uWear: { value: new THREE.Vector2() }, uCloth: { value: new THREE.Color() }, uOpen: { value: new THREE.Vector4() } }; // uOpen: half of how wide it is open, at four heights, or -1
   const m = townMaterial(THREE.MeshPhysicalMaterial, { roughness: 0.86, specularIntensity: 0.25, sheen: 0.06, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff') }), before = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.uSpots = { value: spotMap() };
+  m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.uSpots = { value: spotMap() }; s.uniforms.uStyle = style; if (m.defines?.WORN !== undefined) Object.assign(s.uniforms, worn, { uPores: { value: poreTexture() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aSeam; varying vec4 vSeam; varying vec3 vRest; varying vec2 vPiece;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeam = aSeam; vRest = position; vPiece = uv;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSeam; varying vec3 vRest; varying vec2 vPiece; uniform sampler2D uSpots;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSeam; varying vec3 vRest; varying vec2 vPiece; uniform sampler2D uSpots; uniform vec2 uStyle;\n#ifdef WORN\nuniform sampler2D uPores; uniform vec4 uOpen;' + WEAR.replace('varying vec3 vWear;', '') + '\n#endif\n')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec4 seamPx = fwidth(vSeam) + 1e-6, seamOn = vec4(1.0, vSeam.w < 0.0 || vPiece.y < 0.5 || vPiece.x > 1.5 ? 1.0 : 0.0, 1.0, vPiece.y);
         vec4 seamLine = seamOn * (1.0 - smoothstep(vec4(0.00022), vec4(0.0005) + seamPx, abs(vSeam))) * min(vec4(1.0), 0.0009 / seamPx), seamShade = seamOn * exp(-vSeam * vSeam / 4.5e-6);
         diffuseColor.rgb *= (1.0 - 0.42 * max(max(seamLine.x, seamLine.y), max(seamLine.z, seamLine.w))) * (1.0 - 0.09 * max(max(seamShade.x, seamShade.y), max(seamShade.z, seamShade.w)));
         float threadPx = max(max(fwidth(vRest.x), fwidth(vRest.y)), fwidth(vRest.z)), threads = sin(vRest.x * 3600.0) * sin(vRest.y * 3600.0) + sin(vRest.z * 3600.0) * sin(vRest.y * 3100.0); diffuseColor.rgb *= 1.0 + 0.035 * threads * smoothstep(0.0007, 0.0002, threadPx);
-        if (vPiece.x > 0.9 && vPiece.x < 1.1 && vRest.z < 0.01) { vec2 at = (vRest.xy - vec2(${MAP.x}, ${MAP.y})) / vec2(${MAP.w}, ${MAP.h}); if (all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) { float d = texture2D(uSpots, at).r - 0.5, px = fwidth(d) + 0.02; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.44, 0.35), smoothstep(px, -px, d)); } }`)
+        bool isShirt = vPiece.x > 0.9 && vPiece.x < 1.1;
+        #ifdef WORN
+        if (isShirt) { float side = abs(vRest.x), up = vRest.y, past = side - 0.0945 - 0.13 * (up - 0.62) - 2.2 * (up - 0.672) * (up - 0.672), high = 0.85 + (up - 0.432) * 1.862; bool band = vPiece.x < 0.98, trim = vPiece.x > 1.02, arm = !band && !trim && past > 0.0, open = uOpen.x > 0.0; vec3 r = vec3(vRest.x * 1.7, high, 0.055 + (vRest.z - 0.03) * 1.7), w = vec3(0.0, 1.0, (up - 0.432) * 1.862); float layer = 0.1;
+          if (arm) { vec2 axis = up > 0.588 ? mix(vec2(0.1325, 0.046), vec2(0.086, 0.045), (up - 0.588) / 0.128) : mix(vec2(0.1555, 0.011), vec2(0.1325, 0.046), (up - 0.481) / 0.107); r.x = sign(vRest.x) * (mix(0.19, 0.266, clamp((1.36 - high) / 0.28, 0.0, 1.0)) + max(0.0, 1.06 - high) * 0.23 + (side - axis.x) * 1.7); r.z = 0.055 + (vRest.z - axis.y) * 1.7; w = vec3(1.0, 1.0, vSeam.x < 0.9 ? (vSeam.x + 0.0125) * 1.8 : 1.0); }
+          else if (trim) { layer = 0.2; w = vec3(0.0, 0.03, 7.0); } else if (band) { if (open) layer = 0.0; else w.y = 0.005; }
+          if (open && !arm && !trim && !band && vRest.z < 0.02) { float t = clamp((high - 0.85) / 0.2, 0.0, 2.999), a = t < 1.0 ? mix(uOpen.x, uOpen.y, t) : t < 2.0 ? mix(uOpen.y, uOpen.z, t - 1.0) : mix(uOpen.z, uOpen.w, t - 2.0); w.y = abs(r.x) - a; if (w.y < 0.0) layer = 0.0; else diffuseColor.rgb *= 1.0 - 0.35 * exp(-w.y * 260.0); }
+          if (uWear.y > 2.5 && arm) layer = 0.0; // a vest has no sleeves: those are of the T-shirt under it
+          float shade = layer < 0.05 && !arm && !band ? 1.0 - 0.3 * exp(w.y * 160.0) : 1.0; vec3 plain = diffuseColor.rgb; diffuseColor.rgb = dressed(plain, shade, layer, r, w).rgb; if (!band && !trim && abs(past) < 1.6 * fwidth(past)) diffuseColor.rgb = (layer < 0.05 ? vec3(0.8, 0.79, 0.76) : plain) * 0.8; } // the seam at the armhole
+        #endif
+        if (uStyle.y > 0.5 && vPiece.x > 1.9 && vPiece.x < 2.1 && abs(vRest.x) > 0.07) { float at = abs(vRest.z - 0.032); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.8, 0.75), smoothstep(0.008, 0.007, at) * (1.0 - smoothstep(0.0018, 0.001, at))); }
+        if (uStyle.x < 0.5 && isShirt && vRest.z < 0.01) { vec2 at = (vRest.xy - vec2(${MAP.x}, ${MAP.y})) / vec2(${MAP.w}, ${MAP.h}); if (all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) { float d = texture2D(uSpots, at).r - 0.5, px = fwidth(d) + 0.02; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.44, 0.35), smoothstep(px, -px, d)); } }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec4 dent = seamOn * 0.00042 * 2.0 * vSeam / 1.2e-6 * exp(-vSeam * vSeam / 1.2e-6) * clamp(0.0016 / seamPx, 0.0, 1.0); // the slope of each groove
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec2 h = vec2(dot(dent, dFdx(vSeam)), dot(dent, dFdy(vSeam)));
           normal = normalize(abs(det) * normal - sign(det) * (h.x * r1 + h.y * r2)); }`); };
-  m.customProgramCacheKey = () => key + 'kidcloth'; return m;
+  m.customProgramCacheKey = () => key + 'kidcloth'; m.userData.style = style; m.userData.worn = worn; return m;
 }

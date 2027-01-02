@@ -75,8 +75,8 @@ class Cloth {
   }
   // Leaves out the scraps that a cut has left over
   tidy(big = 0.09) {
-    const id = this.welded(), up = new Map(), root = v => { while ((up.get(v) ?? v) !== v) v = up.get(v); return v; }, I = this.I, box = new Map(); for (let t = 0; t < I.length; t += 3) { const a = root(id[I[t]]); for (const k of [1, 2]) { const b = root(id[I[t + k]]); if (a !== b) up.set(b, a); } }
-    for (const v of I) { const r = root(id[v]), b = box.get(r) ?? box.set(r, [9, -9, 9, -9, 9, -9]).get(r); for (let k = 0; k < 3; k++) { b[k * 2] = Math.min(b[k * 2], this.p[v * 3 + k]); b[k * 2 + 1] = Math.max(b[k * 2 + 1], this.p[v * 3 + k]); } } this.I = I.filter((_, i) => { const b = box.get(root(id[I[i - i % 3]])); return Math.hypot(b[1] - b[0], b[3] - b[2], b[5] - b[4]) > big; });
+    const id = this.welded(), up = Uint32Array.from(id, (_, v) => v), root = v => { while (up[v] !== v) { up[v] = up[up[v]]; v = up[v]; } return v; }, { I, p } = this, box = new Float64Array(this.count * 6).fill(-9), J = []; for (let t = 0; t < I.length; t += 3) { const a = root(id[I[t]]); for (let k = 1; k < 3; k++) { const b = root(id[I[t + k]]); if (a !== b) up[b] = a; } }
+    for (let i = 0; i < I.length; i++) { const v = I[i], r = root(id[v]) * 6; for (let k = 0; k < 3; k++) { const q = p[v * 3 + k]; if (q > box[r + k]) box[r + k] = q; if (-q > box[r + 3 + k]) box[r + 3 + k] = -q; } } for (let t = 0; t < I.length; t += 3) { const r = root(id[I[t]]) * 6; if (Math.hypot(box[r] + box[r + 3], box[r + 1] + box[r + 4], box[r + 2] + box[r + 5]) > big) J.push(I[t], I[t + 1], I[t + 2]); } this.I = J;
   }
   // Gives the open edges the thickness of cloth, and a strip of the inside
   hemmed(thick, deep, keep = () => true) {
@@ -174,7 +174,7 @@ function overOf(f, cut, full) {
   for (let v = 0; v < c.count; v++) { const [x, y, z] = c.at(v), arm = c.wear[v * 3]; c.wear[v * 3 + 2] = arm > 0.5 ? (cut.cuff ? y - end : 1) : Math.max(0, waist || drop < 0 ? y - low : ends.hem(x, y, z) + drop); if (!cut.cuff && arm > 0.5) { c.wear[v * 3 + 2] = Math.max(0, ends[x < 0 ? -1 : 1](x, y, z)); } } // metres to the hem or to the end of the sleeve
   if (cut.tuck) for (let v = 0; v < c.count; v++) if (c.wear[v * 3] < 0.3) { const [x, y, z] = c.at(v), k = 1 - 0.045 * ease(0.05, 0.03, y - low) + 0.02 * bell(y, low + 0.08, 0.03); c.p[v * 3] = x * k; c.p[v * 3 + 2] = AXIS + (z - AXIS) * k; } // gathered at the hem
   if (cut.cap) { for (let v = 0; v < c.count; v++) { c.wear[v * 3 + 1] = 1; if (c.wear[v * 3] >= 0.05) c.wear[v * 3 + 2] = 0.05; }
-    for (const row of loops(c).sleeves) { const s = Math.sign(mean(c, row, 0)); lengthen(c, row, 5, (P, t) => { const [cx, cz] = f.line(P[1]), w = Math.atan2(P[2] - cz, P[0] * s - cx), out = Math.max(0, Math.cos(w * 0.5)) ** 2, r = (0.024 * t + 0.005 * t * Math.sin(w * 12)) * out; return [P[0] + s * Math.cos(w) * r, P[1] - 0.042 * t * out, P[2] + Math.sin(w) * r]; }, f.sleeve, (v, t) => [1, 1, 0.05 * (1 - t)], plainUv); } } // short frilled sleeves
+    for (const row of loops(c).sleeves) { const s = Math.sign(mean(c, row, 0)); lengthen(c, row, 5, (P, t) => { const [cx, cz] = f.line(P[1]), w = Math.atan2(P[2] - cz, P[0] * s - cx), out = Math.max(0, Math.cos(w * 0.5)) ** 2, r = (0.012 * t + 0.0035 * t * Math.sin(w * 12)) * out; return [P[0] + s * Math.cos(w) * r, P[1] - 0.042 * t * out, P[2] + Math.sin(w) * r]; }, f.sleeve, (v, t) => [1, 1, 0.05 * (1 - t)], plainUv); } } // short frilled sleeves
   if (cut.open) { const open = (x, y, z) => Math.abs(x) - cut.open(y) + 12 * Math.max(0, z); if (full) c.finer(open); c.clip(open); } if (cut.neck) { if (full) c.finer(cut.neck); c.clip(cut.neck); } if (cut.hole) { const hole = (x, y, z, v) => f.clear ? cut.hole(x, y, y > 1.17 ? f.line(y)[0] - 0.065 - 0.14 * Math.max(0, 1.24 - y) : 0.19) : Math.min(cut.hole(x, y), c.wear[v * 3] > 0.05 ? 0.09 * (0.42 - c.wear[v * 3]) : 1); if (full) c.finer(hole); c.clip(hole); } c.tidy(); c.slopes();
   const source = p => ({ w: plain, b: f.trunk(p), uv: plainUv });
   const top = rays(c, 1, (x, y) => y > 1.3 && Math.abs(x) < 0.24), front = rays(c, 2, (x, y, z) => z < 0.06), T = f.SHIRT + LAYER.trim, more = []; c.hemmed(0.0035, cut.hole ? 0.007 : 0.02);
@@ -195,6 +195,7 @@ function hipsOf(f) {
 function round(more, f, { collar, stand, hood }, top, full) {
   const N = full ? 48 : 20, from = (collar ?? stand)?.from ?? 0.16, far = collar?.long ?? 0.02, lines = [];
   for (let i = 0; i <= N; i++) { const w = mix(from, Math.PI * 2 - from, i / N), dx = Math.sin(w), dz = -Math.cos(w); let r = 0.05; while (r < 0.16 && !(top(dx * r, AXIS + dz * r) > 1.3)) r += 0.0015; r += 0.002; const front = ease(1.3, 0.3, Math.min(w, Math.PI * 2 - w)), line = [[r, top(dx * r, AXIS + dz * r)]], goal = far * (0.72 + 0.28 * front); let long = 0; while (long < goal && r < 0.3) { const [a, b] = line.at(-1); r += 0.002; let y = top(dx * r, AXIS + dz * r); if (!(y > 1.1)) y = b - 0.002; long += Math.hypot(r - a, y - b); line.push([r, y]); } lines.push(line); }
+  const sound = l => l[0][1] > 1.3; for (let i = 0; i <= N; i++) if (!sound(lines[i])) for (let k = 1; k <= N; k++) { const l = [lines[i - k], lines[i + k]].find(q => q && sound(q)); if (l) { lines[i] = l; break; } } // where there is no cloth, as beside it
   const even = k => lines.map((_, i) => { let s = 0, n = 0; for (let q = -3; q <= 3; q++) { const l = lines[i + q]; if (l && l[0][k] > 0) { const m = 4 - Math.abs(q); s += l[0][k] * m; n += m; } } return s / n; }), R = even(0), Y = even(1), T = f.SHIRT + LAYER.trim, ang = (i, spread) => mix(from + spread, Math.PI * 2 - from - spread, i / N);
   const spot = (w, r, y) => [Math.sin(w) * r, y, AXIS - Math.cos(w) * r], away = p => [p[0], 0.06, p[2] - AXIS];
   if (collar) { const rows = 12; more.push([N, rows, (i, j) => { const l = lines[i], r = R[i], y = Y[i]; if (j < 4) { const [a, b] = [[-0.004, -0.012], [-0.003, 0.008], [0.0015, 0.0155], [0.0075, 0.0135]][j]; return spot(ang(i, 0), r + a, y + b); } const t = (j - 3) / (rows - 3), d = t * (l.length - 2) + 1, m = Math.min(l.length - 2, Math.floor(d)), k = d - m, lift = 0.0095 * (1 - t) + 0.0045; return spot(ang(i, 0.05 * ease(0.2, 1, t) * (from > 0.3 ? 0.4 : 1.6)), mix(l[m][0], l[m + 1][0], k) + lift * 0.6 + (r - l[0][0]) * (1 - t), mix(l[m][1], l[m + 1][1], k) + lift * 0.8 + (y - l[0][1]) * (1 - t)); }, away, T, (i, j) => [0, j < 4 ? 0.03 : Math.min((12 - j) * 0.0055, Math.min(i, N - i) * 0.012), 7]]); more.push([N, 2, (i, j) => { const l = lines[i], [r, y] = l.at(-1); return spot(ang(i, 0.05 * (from > 0.3 ? 0.4 : 1.6)), r + (1 - j) * 0.0027, y + (1 - j) * 0.0036 - 0.001); }, p => [p[0], -0.05, p[2] - AXIS], T, () => [0, 0, 7]]); }
@@ -218,6 +219,12 @@ export function tailored(g, top, ids, J, bones, full) {
   a.userData = { ...g.userData, pack: keep.length }; a.setIndex([...keep, ...bag]); return made[top] = a;
 }
 
+// The same for a child, who has a shirt of his own (youngrider.js): which pieces it takes, how wide it is open at four heights, and how much further out a point goes and how much lower
+export function smallOf(top) {
+  const c = cutOf(top) ?? {}, off = typeof c.off === 'function' ? c.off : () => c.off ?? 0, open = c.open;
+  return { sleeves: (c.cuff ?? 2) < 1.05, neck: c.hood ? 'hood' : c.collar ? 'polo' : '', open: open ? [0.85, 1.05, 1.25, 1.45].map(open) : null, bare: top === 'vest', out: (y, arm) => Math.max(0, off(y, arm)) * 0.55 + (c.loose?.[1] > 0.03 ? 0.006 * arm : 0), down: Math.max(0, c.drop ?? 0) * 0.6 };
+}
+
 // ---- what is drawn on it ----
 const at = id => TOPS.findIndex(t => t[0] === id), is = (...ids) => '(' + ids.map(id => `abs(uWear.x - ${at(id)}.0) < 0.5`).join(' || ') + ')';
 // Denim stays denim: the usual colours give it a blue wash, and only the others dye it
@@ -237,7 +244,7 @@ export const WEAR = `
     return c; }
   vec4 dressed(vec3 plain, float fold, float layer, vec3 r, vec3 w) {
     float side = abs(r.x), id = uWear.x; bool under = layer < 0.05 && uWear.y > 0.5, trim = layer > 0.15 && layer < 0.25, cord = layer > 0.35, arm = w.x > 0.5; vec3 c = plain; float kind = 1.0;
-    if (under) { if (uWear.y > 1.5) return vec4(0.0); return vec4(vec3(0.80, 0.79, 0.76) * fold, 1.0); }
+    if (under) { if (uWear.y > 1.5 && uWear.y < 2.5) return vec4(0.0); return vec4(vec3(0.80, 0.79, 0.76) * fold, 1.0); }
     if (cord) return vec4(vec3(0.82, 0.8, 0.76), 1.0);
     bool front = r.z < 0.02, cut = uWear.y > 0.5 || w.y < 0.9; float ax = mix(0.19, 0.266, clamp((1.36 - r.y) / 0.28, 0.0, 1.0)) + max(0.0, 1.06 - r.y) * 0.23, turn = atan(r.z - 0.055, side - ax), u = arm ? turn * 0.055 : atan(r.x, 0.03 - r.z) * 0.165; vec2 p = vec2(u, r.y); float grain = texture2D(uPores, p * 21.0).b - 0.5;
     float line = 0.0, rib = 0.0, buttons = 0.0, zip = 0.0; // line: how dark a seam is
