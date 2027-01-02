@@ -3,6 +3,8 @@
 // carries its distance to the nearest seams (aSeam), and uv holds [which cloth, how much of the fourth seam to show].
 import * as THREE from 'three';
 import { townMaterial } from './build.js';
+import { WEAR, is as near } from './garments.js';
+import { poreTexture } from './skin.js';
 import { clamp, column, ease, limb, soft } from './sculpt.js';
 
 const rgb = hex => new THREE.Color(hex).toArray();
@@ -67,25 +69,33 @@ let map; export function spotMap() {
 }
 
 // The cloth of the kid: seams as fine grooves, a trace of the weave, and the print on the shirt
-// style: what is printed on the shirt (0 the son's spots, 1 nothing, 2 stripes, 3 the buttons of a polo shirt)
+// style: what is printed on the shirt (0 the son's spots, 1 what a player chose, see garments.js)
+// What is drawn on the tops of the grown-ups goes by where it is on them, so a place on the child is first taken over to a man: 1.862 times as high up, 1.7 times as wide
+export const manly = y => 0.85 + (y - 0.432) * 1.862;
 export function clothMaterial() {
-  const style = { value: 0 };
+  const style = { value: 0 }, worn = { uWear: { value: new THREE.Vector2() }, uCloth: { value: new THREE.Color() }, uOpen: { value: new THREE.Vector4() } }; // uOpen: half of how wide it is open, at four heights, or -1
   const m = townMaterial(THREE.MeshPhysicalMaterial, { roughness: 0.86, specularIntensity: 0.25, sheen: 0.06, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff') }), before = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.uSpots = { value: spotMap() }; s.uniforms.uStyle = style;
+  m.onBeforeCompile = (s, r) => { before.call(m, s, r); s.uniforms.uSpots = { value: spotMap() }; s.uniforms.uStyle = style; if (m.defines?.WORN !== undefined) Object.assign(s.uniforms, worn, { uPores: { value: poreTexture() } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aSeam; varying vec4 vSeam; varying vec3 vRest; varying vec2 vPiece;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeam = aSeam; vRest = position; vPiece = uv;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSeam; varying vec3 vRest; varying vec2 vPiece; uniform sampler2D uSpots; uniform float uStyle;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vSeam; varying vec3 vRest; varying vec2 vPiece; uniform sampler2D uSpots; uniform float uStyle;\n#ifdef WORN\nuniform sampler2D uPores; uniform vec4 uOpen;' + WEAR.replace('varying vec3 vWear;', '') + '\n#endif\n')
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec4 seamPx = fwidth(vSeam) + 1e-6, seamOn = vec4(1.0, vSeam.w < 0.0 || vPiece.y < 0.5 || vPiece.x > 1.5 ? 1.0 : 0.0, 1.0, vPiece.y);
         vec4 seamLine = seamOn * (1.0 - smoothstep(vec4(0.00022), vec4(0.0005) + seamPx, abs(vSeam))) * min(vec4(1.0), 0.0009 / seamPx), seamShade = seamOn * exp(-vSeam * vSeam / 4.5e-6);
         diffuseColor.rgb *= (1.0 - 0.42 * max(max(seamLine.x, seamLine.y), max(seamLine.z, seamLine.w))) * (1.0 - 0.09 * max(max(seamShade.x, seamShade.y), max(seamShade.z, seamShade.w)));
         float threadPx = max(max(fwidth(vRest.x), fwidth(vRest.y)), fwidth(vRest.z)), threads = sin(vRest.x * 3600.0) * sin(vRest.y * 3600.0) + sin(vRest.z * 3600.0) * sin(vRest.y * 3100.0); diffuseColor.rgb *= 1.0 + 0.035 * threads * smoothstep(0.0007, 0.0002, threadPx);
-        bool isShirt = vPiece.x > 0.9 && vPiece.x < 1.1; float bright = dot(diffuseColor.rgb, vec3(0.3, 0.5, 0.2));
-        if (isShirt && uStyle > 1.5 && uStyle < 2.5) { float w = abs(fract(vRest.y / 0.034) - 0.5) - 0.17, px = fwidth(vRest.y) / 0.034 + 0.01; diffuseColor.rgb = mix(diffuseColor.rgb, bright > 0.42 ? vec3(0.05, 0.07, 0.12) : vec3(0.82, 0.8, 0.75), smoothstep(px, -px, w)); }
-        if (isShirt && uStyle > 2.5 && vRest.z < 0.0 && vRest.y > 0.672) { diffuseColor.rgb *= 1.0 - 0.4 * smoothstep(0.0011, 0.0003, abs(abs(vRest.x) - 0.0085)); float b = min(length(vRest.xy - vec2(0.0, 0.69)), length(vRest.xy - vec2(0.0, 0.718))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.73, 0.68), smoothstep(0.0036, 0.0027, b)); }
+        bool isShirt = vPiece.x > 0.9 && vPiece.x < 1.1;
+        #ifdef WORN
+        if (isShirt) { float side = abs(vRest.x), up = vRest.y, past = side - 0.0945 - 0.13 * (up - 0.62) - 2.2 * (up - 0.672) * (up - 0.672), high = 0.85 + (up - 0.432) * 1.862; bool band = vPiece.x < 0.98, trim = vPiece.x > 1.02, arm = !band && !trim && past > 0.0, open = uOpen.x > 0.0; vec3 r = vec3(vRest.x * 1.7, high, 0.055 + (vRest.z - 0.03) * 1.7), w = vec3(0.0, 1.0, (up - 0.432) * 1.862); float layer = 0.1;
+          if (arm) { vec2 axis = up > 0.588 ? mix(vec2(0.1325, 0.046), vec2(0.086, 0.045), (up - 0.588) / 0.128) : mix(vec2(0.1555, 0.011), vec2(0.1325, 0.046), (up - 0.481) / 0.107); r.x = sign(vRest.x) * (mix(0.19, 0.266, clamp((1.36 - high) / 0.28, 0.0, 1.0)) + max(0.0, 1.06 - high) * 0.23 + (side - axis.x) * 1.7); r.z = 0.055 + (vRest.z - axis.y) * 1.7; w = vec3(1.0, 1.0, vSeam.x < 0.9 ? (vSeam.x + 0.0125) * 1.8 : 1.0); }
+          else if (trim) { layer = 0.2; w = vec3(0.0, 0.03, 7.0); } else if (band) { if (open) layer = 0.0; else w.y = 0.005; }
+          if (open && !arm && !trim && !band && vRest.z < 0.02) { float t = clamp((high - 0.85) / 0.2, 0.0, 2.999), a = t < 1.0 ? mix(uOpen.x, uOpen.y, t) : t < 2.0 ? mix(uOpen.y, uOpen.z, t - 1.0) : mix(uOpen.z, uOpen.w, t - 2.0); w.y = abs(r.x) - a; if (w.y < 0.0) layer = 0.0; else diffuseColor.rgb *= 1.0 - 0.35 * exp(-w.y * 260.0); }
+          if (uWear.y > 2.5 && arm) layer = 0.0; // a vest has no sleeves: those are of the T-shirt under it
+          float shade = layer < 0.05 && !arm && !band ? 1.0 - 0.3 * exp(w.y * 160.0) : 1.0; vec3 plain = diffuseColor.rgb; diffuseColor.rgb = dressed(plain, shade, layer, r, w).rgb; if (!band && !trim && abs(past) < 1.6 * fwidth(past)) diffuseColor.rgb = (layer < 0.05 ? vec3(0.8, 0.79, 0.76) : ${near('stripes', 'linen')} ? diffuseColor.rgb : plain) * 0.8; } // the seam at the armhole
+        #endif
         if (uStyle < 0.5 && isShirt && vRest.z < 0.01) { vec2 at = (vRest.xy - vec2(${MAP.x}, ${MAP.y})) / vec2(${MAP.w}, ${MAP.h}); if (all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) { float d = texture2D(uSpots, at).r - 0.5, px = fwidth(d) + 0.02; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.44, 0.35), smoothstep(px, -px, d)); } }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         { vec4 dent = seamOn * 0.00042 * 2.0 * vSeam / 1.2e-6 * exp(-vSeam * vSeam / 1.2e-6) * clamp(0.0016 / seamPx, 0.0, 1.0); // the slope of each groove
           vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec2 h = vec2(dot(dent, dFdx(vSeam)), dot(dent, dFdy(vSeam)));
           normal = normalize(abs(det) * normal - sign(det) * (h.x * r1 + h.y * r2)); }`); };
-  m.customProgramCacheKey = () => key + 'kidcloth'; m.userData.style = style; return m;
+  m.customProgramCacheKey = () => key + 'kidcloth'; m.userData.style = style; m.userData.worn = worn; return m;
 }
