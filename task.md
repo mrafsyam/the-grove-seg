@@ -5,6 +5,8 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] The woman in the character maker is made from Aina's model
+- [ ] The street sweeper is called En. Bakar instead of Kak Rohana, and the guard Encik Rahman (changed and tested, not live yet)
 - [ ] Character maker, tops: men see 20 tops for men and women 25 for women, as on Raf's two pictures; the 25 that were missing are made, and the Kid has them too, apart from a few (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)
