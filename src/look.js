@@ -34,7 +34,7 @@ export const SUITS = [{ face: 0, hair: 0 }, { face: 1, hair: 5 }];
 // Everything by chance, but male or female as asked, and the shirt and the trousers never in the same colour. rand: 0 to 1
 export function surprise(rand = Math.random, sex = +(rand() < 0.5)) {
   const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; if (!sex && idOf(o, 'hair') === 'scarf') o.hair = 10; if (sex || isChild(o)) o.beard = 0;
-  for (const part in FOR) { const any = FOR[part][sex]; o[part] = FIELDS[part].findIndex(c => c[0] === any[Math.min(any.length - 1, Math.floor(rand() * any.length))]); } return o;
+  for (const part in FOR) { const any = FOR[part][sex], id = any[Math.min(any.length - 1, Math.floor(rand() * any.length))]; o[part] = FIELDS[part].findIndex(c => c[0] === id); } return o;
 }
 // The small pictures of these are beside each other in man/samples.webp, and as women in samples-f.webp, in this order (tools/shoot-samples.mjs)
 export const SAMPLE_COLUMNS = 8, SAMPLES = ['body', 'face', 'hair', 'top'].flatMap(part => FIELDS[part].map(([id], i) => [part, i, id]));
