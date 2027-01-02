@@ -14,6 +14,7 @@ import { PACE, clockText, hash, partOf, worldClock, wrap } from './day.js';
 import { NAMES, Neighbourhood, atHome, giveHomes, lightsOf, wants } from './residents.js';
 import { appear, giveWay, newCompany, sidestep, stroll } from './company.js';
 import { NEXT } from './gait.js';
+import { bumpInto, cameraUnder, floorAt } from './villa.js';
 import { FIT, HEAR, Social, attend, greeting, line, pitch, tick } from './greet.js';
 import { makeBubbles } from './bubbles.js';
 import { layDown, pickUp, posture, wakeUp } from './sleep.js';
@@ -97,7 +98,7 @@ function hop() { // off the scooter, or back on
 const panel = $('#menu'); lobby = makeLobby(renderer, fx, $('#view'), () => { const r = (document.body.classList.contains('making') ? $('#maker') : panel).getBoundingClientRect(), bar = 72; return r.width < innerWidth * 0.9 ? { x: r.right, y: 0, w: innerWidth - r.right, h: innerHeight - bar } : (up => ({ x: 0, y: up, w: innerWidth, h: r.top - 92 - up }))(mine && !document.body.classList.contains('making') ? 46 : 0); }, world, scene.fog.color, touch);
 
 const G = W.grove, solids = townSolids(W), openRoads = new RoadIndex(W.roads.filter(r => !r.s)), zones = zonesOf(W), homes = world.homes; for (const h of homes.all) h.box = solids.houses[h.n];
-const cars = new Cars(W, solids, (x, z) => homes.all.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return h.car && d < (m ? Math.hypot(m.x - x, m.z - z) : 7) ? h : m; }, null)), clearCar = s => keepClear(s, s.long, (p, r) => { solids.resolve(p, r); homes.resolve(p, r, false); keepOff(p, parked, r); motos.keepOff(p, r); });
+const cars = new Cars(W, solids, (x, z) => homes.all.reduce((m, h) => { const d = Math.hypot(h.x - x, h.z - z); return h.car && d < (m ? Math.hypot(m.x - x, m.z - z) : 7) ? h : m; }, null)), clearCar = s => keepClear(s, s.long, (p, r) => { solids.resolve(p, r); homes.resolve(p, r, false); keepOff(p, parked, r); motos.keepOff(p, r); if (world.villa) bumpInto(world.villa, p, r, false); });
 const motos = new Bikes(W, solids), garage = makeBikePark(scene, motos, (x, z) => world.hill.at(x, z), { near: opts.shade, far: opts.far * 0.5 });
 
 // ---- who lives here ----
@@ -248,26 +249,34 @@ const showPace = () => { const p = running ? 'run' : pace; if ($('#pace').datase
 const naming = makeNaming($, names, { say: t => toast(t, 1800), letGo() { for (const k in keys) keys[k] = false; fingers.clear(); pressed(); letGo(); } });
 if (online) { players = makePlayers($, online, { letGo: quiet, mates }); $('#talkkey').hidden = false; for (const k of ['act', 'hop', 'jump', 'crouch', 'cat', 'fire', 'hi', 'horn', 'reset']) { const f = DO[k]; DO[k] = () => { if (!mates.frozen) f(); }; } DO.talk = () => mates.open(); }
 // ---- your username, and starting ----
-const registry = online && accountsAt(SERVER); let account = saved.account?.key ? saved.account : null, starting = false; // { name, key, left: changes of character, who: the one you play as }
+const registry = online && accountsAt(SERVER); let account = saved.account?.key ? saved.account : null, starting = false, choosing = false; // { name, key, left: changes of character, who: the one you play as }; choosing: a returning player has asked for another character
 const ME = () => mine ? 'me:' + write(own) : chosen === 'rt5' ? 'dad' : 'son', CALLED = { dad: 'Father', son: 'Son' }, changing = () => !!(account?.who && account.who !== ME());
 const setAccount = a => { account = a; save({ account: a ?? undefined }); showChanges(); };
 function wearKept() { // the character that goes with the username, also on a new device
   const w = account?.who; if (!w || w === ME()) return; if (w.startsWith('me:')) { const look = read(w.slice(3)); if (!look) return; own = look; save({ look: w.slice(3) }); pick('rt5', true); showMine(); } else pick(w === 'dad' ? 'rt5' : 'kid');
 }
+// Somebody who has played before is not asked who to be: the menu greets them, and the characters are one press away.
+const known = () => !!online && !!account?.who && mode === 'menu', returning = () => known() && !choosing && !changing();
+function hello() {
+  const on = returning(), left = account?.left ?? 0, who = CALLED[account?.who] ?? 'your own character', img = $('#hello img'), cv = $('#hello canvas'); document.body.classList.toggle('returning', on); $('#hello').hidden = !on;
+  $('#as').hidden = !online || !account || mode !== 'menu' || known(); $('#other').hidden = !on || !left; $('#other').textContent = `Change character (${left} left)`; $('#notme').hidden = !on; $('#keep').hidden = on || !known(); $('#keep').textContent = `Stay as ${who}`; $('#have').hidden = !online || !!account || mode !== 'menu'; if (!starting) $('#free span').textContent = on ? 'Continue' : 'Start'; if (!on) return;
+  $('#helloname span').textContent = account.name; $('#helloas').textContent = `Playing as ${who}`; img.hidden = mine; cv.hidden = !mine; if (mine) lobby.portrait(cv, own); else { const src = $(`[data-who=${ME()}] img`).getAttribute('src'); if (img.getAttribute('src') !== src) img.src = src; }
+}
+const choose = on => { choosing = on; if (!on) wearKept(); showChanges(); panel.scrollTop = 0; (on ? $('#picker [aria-pressed=true]') : $('#free')).focus({ preventScroll: true }); };
 function showChanges() {
   const left = account?.left ?? 3, inLobby = mode === 'menu', spent = !!account?.who && !left, b = $('#change'), note = $('#changenote'); b.querySelector('small').textContent = online ? `(${left}x left)` : ''; b.disabled = !!online && spent;
-  $('#as').hidden = !online || !account || !inLobby; $('#asname').textContent = account?.name ?? ''; for (const c of document.querySelectorAll('[data-who]')) c.disabled = !!online && spent && !(account.who === c.dataset.who || account.who.startsWith('me:') && c.dataset.who === 'me'); $('#edit').disabled = !!online && spent;
+  hello(); $('#asname').textContent = account?.name ?? ''; for (const c of document.querySelectorAll('[data-who]')) c.disabled = !!online && spent && !(account.who === c.dataset.who || account.who.startsWith('me:') && c.dataset.who === 'me'); $('#edit').disabled = !!online && spent;
   const t = !online || !account?.who || !inLobby ? '' : spent ? 'You have used all 3 character changes.' : changing() ? `Starting as ${mine ? 'your own character' : CALLED[ME()]} uses 1 of your ${left} ${left === 1 ? 'change' : 'changes'}.` : ''; note.textContent = t; note.hidden = !t;
 }
 async function start() { // the one button: into the world, where everybody is
   if (starting) return; sound.start(); if (!online) return ride(); if (!account) return panelOf.open('name');
-  if (account.who !== ME()) { starting = true; const b = $('#free'), text = b.querySelector('span'); b.disabled = true; text.textContent = 'Starting…'; const r = await registry.change(account.name, account.key, ME()); starting = false; b.disabled = false; text.textContent = 'Start';
+  if (account.who !== ME()) { starting = true; const b = $('#free'), text = b.querySelector('span'); b.disabled = true; text.textContent = 'Starting…'; const r = await registry.change(account.name, account.key, ME()); starting = false; b.disabled = false; showChanges();
     if (r.ok) setAccount({ ...account, left: r.left, who: r.who }); else if (r.why === 'wrong') { setAccount(null); return panelOf.open('enter', 'Please enter your password again.'); } else if (r.why === 'none') { await refresh(); return; } else if (account.who) { wearKept(); return toast('The game server does not answer, so your character stays the same. Try again.', 4000); } }
-  ride(); if (['off', 'name', 'twice', 'full', 'refused', 'old'].includes(online.state)) online.join(account);
+  choosing = false; ride(); if (['off', 'name', 'twice', 'full', 'refused', 'old'].includes(online.state)) online.join(account);
 }
 const panelOf = online && makeAccount($, registry, { enter(a, back) { setAccount({ name: a.name, key: a.key, left: a.left, who: a.who }); if (back) { online.leave(); wearKept(); } start(); }, alone: () => ride() });
 async function refresh() { if (!online || !account) return; const r = await registry.see(account.name, account.key); if (r.ok) { setAccount({ ...account, name: r.name, left: r.left, who: r.who }); wearKept(); } else if (r.why === 'wrong') setAccount(null); }
-if (online) { panelOf.kept = a => setAccount({ name: a.name, key: a.key, left: a.left, who: a.who }); $('#switch').addEventListener('click', () => panelOf.open('enter')); }
+if (online) { panelOf.kept = a => setAccount({ name: a.name, key: a.key, left: a.left, who: a.who }); for (const b of ['#switch', '#notme', '#have']) $(b).addEventListener('click', () => panelOf.open('enter')); $('#other').addEventListener('click', () => choose(true)); $('#keep').addEventListener('click', () => choose(false)); }
 function turnedAway(why) { players?.show(); if (why === 'name') { setAccount(null); if (mode !== 'menu') openLobby(); return panelOf.open('enter', 'Please enter your password again.'); } toast({ twice: 'You are now playing on another device or page.', full: 'The Grove is full. You are playing alone for now.', old: 'There is a new version of the game. Reload the page.' }[why] ?? 'The game server did not let you in. Reload the page.', 6000); if (shared.on) { shared.end(); settleIn(); } }
 addEventListener('keydown', e => {
   if (mates?.typing) return;
@@ -317,7 +326,7 @@ for (const b of document.querySelectorAll('[data-key]')) { b.addEventListener('p
 document.addEventListener('contextmenu', e => { if (touch) e.preventDefault(); }); // a long press must not let go of a button
 for (const b of document.querySelectorAll('[data-do]')) { let done = 0; b.addEventListener('click', () => { if (performance.now() - done > 500) DO[b.dataset.do](); b.blur(); }); b.addEventListener('pointerup', e => { if (e.pointerType === 'touch' && !e.isPrimary) { done = performance.now(); DO[b.dataset.do](); } }); } // a second finger, while another holds Go, makes no click
 $('#free').addEventListener('click', start);
-$('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', openLobby);
+$('#resume').addEventListener('click', () => { sound.start(); resume(); }); $('#change').addEventListener('click', () => { choosing = true; openLobby(); });
 function pictured() { const b = document.body.classList; return b.contains('pictured') && !b.contains('making'); } // the menu shows the front picture, not the 3D square
 const pick = (k, my = false) => { // `kid` is the son, `rt5` the father; everybody begins on the scooter. my: the player's own character
   mine = my && !!own; chosen = kind = k; save({ kind: k, who: mine ? 'me' : undefined }); const son = k !== 'rt5', now = mine ? 'me' : son ? 'son' : 'dad'; for (const b of document.querySelectorAll('[data-who]')) b.setAttribute('aria-pressed', b.dataset.who === now);
@@ -370,7 +379,7 @@ function look(dt, t) {
   if (cam === 2) { eye.set(s.x - fx * (kid ? 0.05 : 0.1) + Math.cos(s.h) * Math.sin(s.lean) * 1.5, (kid ? 0.88 : kind === 'walk' ? 1.66 : kind === 'car' ? 1.22 : 1.56) * Math.cos(s.lean), s.z - fz * (kid ? 0.05 : 0.1) + Math.sin(s.h) * Math.sin(s.lean) * 1.5); aim.set(eye.x + fx * 10, eye.y - (kid ? 2.2 : 1.7) - view.pitch * 9, eye.z + fz * 10); camera.up.set(Math.cos(s.h) * Math.sin(s.lean * 0.6), 1, Math.sin(s.h) * Math.sin(s.lean * 0.6)); }
   else if (homes.inside) { eye.set(s.x - fx * 1.7, kid ? 1.32 : 1.95, s.z - fz * 1.7); aim.set(s.x + fx * 1.2, kid ? 0.62 : 1.15, s.z + fz * 1.2); camera.up.set(0, 1, 0); }
   else { const d = (cam ? 7.5 : 4.1) * S + v * 0.035, h = (cam ? 3.6 : 2.05) * (kid ? 0.72 : kind === 'car' ? 1.3 : 1); eye.set(s.x - fx * d, h, s.z - fz * d); aim.set(s.x + fx * 5, kid ? 0.6 : 1.0, s.z + fz * 5); camera.up.set(Math.cos(s.h) * Math.sin(s.lean * 0.12), 1, Math.sin(s.h) * Math.sin(s.lean * 0.12)); }
-  if (cam !== 2) eye.y += view.pitch * Math.hypot(eye.x - s.x, eye.z - s.z); aim.y += s.y; eye.y = Math.max(eye.y + s.y, world.hill.at(eye.x, eye.z) + 0.5); if (homes.room >= 0 && cam !== 2) { head.set(s.x, s.y + (kid ? 0.95 : 1.6), s.z); homes.camera(head, eye); if (Math.hypot(eye.x - s.x, eye.z - s.z) < 0.42) { bike.person.visible = false; aim.copy(eye).addScaledVector(head.set(fx, -0.15, fz), 3); } } camera.position.copy(eye); camera.lookAt(aim); camera.fov = (innerHeight > innerWidth ? 74 : 60) + Math.min(14, v * 0.4);
+  if (cam !== 2) eye.y += view.pitch * Math.hypot(eye.x - s.x, eye.z - s.z); aim.y += s.y; eye.y = Math.max(eye.y + s.y, world.hill.at(eye.x, eye.z) + 0.5); if (homes.room >= 0 && cam !== 2) { head.set(s.x, s.y + (kid ? 0.95 : 1.6), s.z); homes.camera(head, eye); if (Math.hypot(eye.x - s.x, eye.z - s.z) < 0.42) { bike.person.visible = false; aim.copy(eye).addScaledVector(head.set(fx, -0.15, fz), 3); } } if (world.villa && cam !== 2) cameraUnder(world.villa, s, eye); camera.position.copy(eye); camera.lookAt(aim); camera.fov = (innerHeight > innerWidth ? 74 : 60) + Math.min(14, v * 0.4);
   if (sights.near > 0) { // in over your shoulder, and closer
     const k = sights.near, e = k * k * (3 - 2 * k); if (sights.on) scope.p.set(sights.eye.x, sights.eye.y, sights.eye.z), scope.d.set(Math.sin(sights.h) * Math.cos(sights.tilt), Math.sin(sights.tilt), -Math.cos(sights.h) * Math.cos(sights.tilt)); scope.q.copy(camera.quaternion); camera.position.lerp(scope.p, e); camera.up.set(0, 1, 0); aim.copy(camera.position).add(scope.d); camera.lookAt(aim); camera.quaternion.slerpQuaternions(scope.q, scope.r.copy(camera.quaternion), e); camera.fov = 2 / Math.PI * 180 * Math.atan(Math.tan(camera.fov * Math.PI / 360) / (1 + (sights.zoom - 1) * e));
   }
@@ -378,15 +387,16 @@ function look(dt, t) {
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(); cross.draw(sights, dt, camera, sights.target && (NAMES[sights.target.name] ?? sights.target.label) || '', sights.target?.n.stun ?? 0);
 }
 let edgeT = 0, hitT = 0, asked = false, stuck = false; // asked: you want to go somewhere; stuck: something is in the way
+const outside = (n, low) => { const G = world.villa; if (!G || Math.abs(n.x - G.x) > 25 || Math.abs(n.z - G.z) > 25) return null; const [u, z] = G.local(n.x, n.z); return floorAt(u, z, n.y, low); }; // the loft, its stairs and the pool of #313
 function stand() { // on the ground, tipped the way it slopes
-  const floor = homes.floor(s); if (floor !== null) { s.y = floor; s.climb = s.tilt = 0; return; }
+  const floor = homes.floor(s) ?? outside(s, kind === 'walk' && small()); if (floor !== null) { s.y = floor; s.climb = s.tilt = 0; return; }
   const [ax, az] = world.hill.slope(s.x, s.z), [fx, fz] = forward(s.h), [rx, rz] = right(s.h); s.y = world.hill.at(s.x, s.z); s.climb = Math.atan(ax * fx + az * fz); s.tilt = Math.atan(ax * rx + az * rz);
 }
 function roadway(dt) { if (Math.abs(s.v) > 0.3 && !shared?.on) for (const n of [...everybody.map(p => p.n), ...cats.map(c => c.n), ...extras.near()]) if (n && Math.abs(n.x - s.x) < 14 && Math.abs(n.z - s.z) < 14 && makeWay(n, s, KINDS[cars.driven.kind], dt)) ground.settle(n); }
 function sim(dt) {
   const near = roads.nearest(s.x, s.z, 40), surface = near && near.edge < 1.8 ? (near.road.k === 'track' ? 0.8 : 1) : 0.5;
   const held0 = s.move?.still || mates?.frozen, x0 = s.x, z0 = s.z, steady = sights.on && kind === 'walk', p = push(), foot = kind === 'walk' && p.much > 0 && !mates?.frozen; if (steady) sights.walk(s, (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || p.x, (keys.gas ? 1 : 0) - (keys.brake ? 1 : 0) || -p.y, dt); else if (foot) s.h = walkTowards(s.h, facing(), p, dt);
-  if (!steady) step(s, held0 ? { gas: 0, brake: s.v > 0.1 ? 1 : 0, steer: 0 } : { gas: keys.gas ? 1 : foot ? p.much : joy.gas, brake: keys.brake ? 1 : joy.brake, steer: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (foot ? 0 : steering(p.x)) }, surface, dt, spec()); if (kind === 'car') { clearCar(s); roadway(dt); } else { const r = spec().radius; solids.resolve(s, r, kind === 'walk'); homes.resolve(s, r, kind === 'walk'); if (kind !== 'walk') keepOff(s, parked, r); motos.keepOff(s, r); } if (kind === 'walk') keepOff(s, parked, SPECS.walk.radius); if (homes.inside) s.v = Math.min(s.v, 1.5); stand();
+  if (!steady) step(s, held0 ? { gas: 0, brake: s.v > 0.1 ? 1 : 0, steer: 0 } : { gas: keys.gas ? 1 : foot ? p.much : joy.gas, brake: keys.brake ? 1 : joy.brake, steer: (keys.right ? 1 : 0) - (keys.left ? 1 : 0) || (foot ? 0 : steering(p.x)) }, surface, dt, spec()); if (kind === 'car') { clearCar(s); roadway(dt); } else { const r = spec().radius; solids.resolve(s, r, kind === 'walk'); homes.resolve(s, r, kind === 'walk'); if (world.villa) { bumpInto(world.villa, s, r, kind === 'walk'); if (s.y < -0.3) s.v = Math.min(s.v, 1.1); } if (kind !== 'walk') keepOff(s, parked, r); motos.keepOff(s, r); } if (kind === 'walk') keepOff(s, parked, SPECS.walk.radius); if (homes.inside) s.v = Math.min(s.v, 1.5); stand();
   asked = !steady && !held0 && (foot || keys.gas || keys.brake || joy.gas > 0.1 || joy.brake > 0.1); stuck = kind === 'walk' && asked && Math.hypot(s.x - x0, s.z - z0) < 0.25 * dt;
   if (s.hit > 2.5 && hitT <= 0) { sound.thud(s.hit); hitT = 0.4; if (s.hit > (kind === 'walk' ? 3.5 : 3) && !s.move?.still) begin(s, bike.kit, kind === 'walk' ? 'stumble' : 'crash', true); } hitT -= dt; edgeT -= dt;
   if (near && near.edge < 0) lastRoad = near;
@@ -451,5 +461,5 @@ const manReady = Promise.all([loadMan(), loadKid()]); // starts now, awaited bel
 // the lettering on the scooters is drawn with the web font, so give it a moment to arrive
 await manReady; loadNeighbour().then(() => { her.body = Object.assign(makeNeighbour(), { tall: 1.6 }); her.body.root.visible = false; scene.add(her.body.root); }).catch(() => console.warn('The neighbour could not come today.')).then(async () => { for (const p of passers) try { p.body = makeWalkerBody(await loadWalker(p), p.swing, p.pace || 1, p.long, p.name === 'knit' ? '' : p.swing, ['jeans', 'tracksuit', 'turban'].includes(p.name)); p.body.root.visible = false; scene.add(p.body.root); } catch { console.warn(`${p.name} could not come today.`); } }); // the game does not wait for her
 await Promise.race([Promise.allSettled(['800 90px', 'italic 800 90px', '600 44px'].map(f => document.fonts.load(`${f} "Barlow Condensed"`))), new Promise(r => setTimeout(r, 1800))]);
-pick(kind, mine); showMine(); document.body.classList.add('ready'); refresh(); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
+pick(kind, mine); showMine(); wearKept(); document.body.classList.add('ready'); refresh(); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
 if (import.meta.env.DEV) window.game = { maker, online, others, mates, flock, cats, extras, sights, aiming, aimOn, aimOff, aimedShot, look3: look, cross, facing, view, get parked() { return parked; }, everybody, blaster, laser, shoot, shots, cars, motos, garage, get kind() { return kind; }, get s() { return s; }, set s(v) { s = v; }, get mode() { return mode; }, shared, start, get account() { return account; }, W, renderer, keys, ride, setTime, placeAt, sim, solids, set cam(c) { cam = c; }, cam3: camera, setCam(h) { camH = h; }, fx, world, scene, lobby, pick, get bike() { return bike; }, get pal() { return her.n; }, town, flock, cats, names, DOit: DO, get held() { return held; }, get crows() { return crows; }, get hour() { return hour; }, social, DO, get pace() { return pace; }, get neighbour() { return her.body; }, passers, streets, ground, get kind() { return kind; }, get parked() { return parked; }, hop, pushing: push, look: view };

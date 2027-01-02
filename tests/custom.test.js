@@ -14,7 +14,7 @@ test('every corner lot with a lawn is open to it, and only house 313 is bare', (
 });
 test('no wall stands between a porch and its lawn, and the gate is free, but the house itself is closed', () => {
   const hit = (home, x, z) => home.rects.some(r => !r.shut && !r.car && r.y0 < 1 && r.y1 > 0.5 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
-  for (const [, , , , w, , v] of corners) { const k = w / 7, open = new Home(v, w), walled = new Home(v & 127, w), s = (v & 4 ? -1 : 1) * 3.45 * k, [a, b] = open.gateAt, way = (a + b) / 2 * open.f * k; assert.ok(!hit(open, s, -4.5)); assert.ok(hit(walled, s, -4.5)); assert.ok(hit(open, s, 2)); assert.ok(hit(open, -s, -4.5)); assert.ok(!hit(open, s, 8.5)); assert.ok(hit(open, s * 0.7, -7.9), 'the meter pillar is on the lawn side'); assert.ok(!hit(open, way, -7.9)); assert.ok(way * s < 0, 'the gate is on the other side'); }
+  for (const [, , , , w, , v] of corners) { const k = w / 7, open = new Home(v, w), walled = new Home(v & 127, w), s = (v & 4 ? -1 : 1) * 3.45 * k, [a, b] = open.gateAt, way = (a + b) / 2 * open.f * k; assert.ok(!hit(open, s, -4.5)); assert.ok(hit(walled, s, -4.5)); assert.ok(hit(open, s, 2)); assert.ok(hit(open, -s, -4.5)); if (!(v & 1024)) assert.ok(!hit(open, s, 8.5)); assert.ok(hit(open, s * 0.7, -7.9), 'the meter pillar is on the lawn side'); assert.ok(!hit(open, way, -7.9)); assert.ok(way * s < 0, 'the gate is on the other side'); }
 });
 test('a car in an open porch fits through the gate', () => {
   for (const [, x, z, , w, , v] of corners) { const u = -porchOf(v).u * (v & 1 ? -1 : 1), home = new Home(v, w), [a, b] = home.gateAt.map(q => q * home.f * w / 7).sort((p, q) => p - q); assert.ok(u - 0.92 > a - 0.05 && u + 0.92 < b + 0.05, `${u} in ${a}..${b}`); }

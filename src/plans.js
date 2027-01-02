@@ -47,12 +47,21 @@ const pineB = {
   beside: [['x', F + 0.14, 1.75, LIVING, 1], ['z', 0.34, 7.1, KITCHEN, -1], ['z', 0.44, 0.7, HALL, 1]],
   evening: [[0.9, 0.9, -3, -0.4], [-1.9, 5.3, -3.3, 5.3], [-1.6, 0.9, 0.6, 0.4]], daytime: [[-1.9, 5.3, -3.3, 5.3], [0.9, 0.9, 1.9, -0.1], [1.7, -1.9, -0.6, -4]],
 };
+// The Maple of #313: its kitchen runs on over the yard to where the back gate was (long), with its back door at the side, towards the garden.
+const longMaple = { ...maple, name: 'Maple', long: LOT, back: [0, 0.86], side: 8.72,
+  rear: [[0.75, 1.08, 2.7, 1.15], ...maple.rear.filter(w => w[1] > 3)],
+  rooms: { ...maple.rooms, [KITCHEN]: [...maple.rooms[KITCHEN], [-S, S, R, LOT]] },
+  down: [...maple.down.map(w => w[1] === -0.45 && w[3] === R ? w.with(3, R - 0.1) : w), ['x', R - 0.05, -S, -0.45, BED4, KITCHEN], ['x', R - 0.05, -0.45, 1.38, BATH3, KITCHEN]],
+  things: [...maple.things, ['worktop', KITCHEN, 0.75, LOT - 0.16, 2, 4.0], ['bar', KITCHEN, -0.5, R + 0.02, 0, 1.7]],
+  lamps: [...maple.lamps, [KITCHEN, -1.6, 8.6], [KITCHEN, 1.7, 8.6]],
+};
 export const PLANS = [maple, pineA, pineB];
 // What is in the number of a home: 1 mirrored, 2 the other front of a Maple, 4 and 8 a corner lot, 16 Pine, 32 Pine B, 64 a gate to the back lane.
 // 128 a corner lot whose porch is open to its lawn, 256 as built: bare windows standing open and no car.
+// 512 an empty porch, 1024 the renovated corner home with the long kitchen (see villa.js).
 // lawnOf: on which side of the plan the lawn of an open corner lot lies, -1 or 1 (0: none). On side -1 the gate and the meter pillar change places.
 export const lawnOf = v => v & 128 ? (v & 4 ? -1 : 1) * (v & 1 ? -1 : 1) : 0;
-export const planOf = v => v & 16 ? v & 32 ? pineB : pineA : maple;
+export const planOf = v => v & 1024 ? longMaple : v & 16 ? v & 32 ? pineB : pineA : maple;
 export const inside = (rects, x, z, pad = 0) => rects.some(([a, b, c, d]) => x > a - pad && x < b + pad && z > c - pad && z < d + pad);
 // A point of a thing against a wall: u along it and v away from it in metres, for a home fitted by k. Returns [x, z] on the plan.
 export const beside = (x, z, turn, u, v, k) => [[x + u / k, z + v], [x + v / k, z - u], [x - u / k, z - v], [x - v / k, z + u]][turn];

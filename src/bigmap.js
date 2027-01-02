@@ -1,5 +1,6 @@
 // The big map of The Grove: every house with its number, you, your scooter and the other players. M or a click on the small map opens it.
 // Zoomed out, each row shows its first and last number; closer in, every house shows its own. Clicking a house, or typing its number, pins it.
+import { COURT, PAD, POOL, villaOf } from './villa.js';
 const INK = '#17302f', FILL = { Maple: '#bfe3dc', 'Pine A': '#ffe3a3', 'Pine B': '#f6c5b0' }, FAR = 9, CLOSE = 3.9; // CLOSE: pixels to the metre from where a house's own number can be read
 export const pinText = no => '#' + no;
 // Houses that stand side by side, with numbers that follow each other, as [first, ..., last]
@@ -29,6 +30,7 @@ export function makeBigMap($, W, { letGo, look }) { // look(): { you: {x, z, h},
     const open = W.roads.filter(r => !r.s), line = (r, tone, more) => { path(r.p); c.strokeStyle = tone; c.lineWidth = r.w + more; c.stroke(); };
     for (const r of open) if (r.k === 'lane') line(r, '#a9adab', 0); const streets = open.filter(r => r.k !== 'lane' && r.k !== 'track'); for (const r of streets) line(r, '#8b9088', 0.9); for (const r of streets) line(r, '#fff', 0);
     for (const b of W.gardens) slab(b.x, b.z, b.h, b.w, b.d, '#8ecb6b'); for (const b of [...W.substations, W.court]) slab(b.x, b.z, b.h, b.w, b.d, '#8a6f4e');
+    { const G = villaOf(W), patch = (r, tone) => { const [x, z] = G.at((r.u0 + r.u1) / 2, (r.z0 + r.z1) / 2); slab(x, z, G.h, r.u1 - r.u0, r.z1 - r.z0, tone); }; if (G) { patch(COURT, '#5f80a8'); patch(PAD, '#a77b55'); patch(POOL, '#58b9d6'); } } // the garden of #313
     path(W.outline); c.strokeStyle = '#1d5b55'; c.lineWidth = 2.4; c.stroke();
     for (const h of homes) { const b = W.houses[h.index]; slab(b[1], b[2], b[3], b[4], b[5], FILL[h.plan], Math.min(0.35, 1 / v.k)); }
     const own = v.k >= CLOSE, s = t => Math.max(t, 12 / v.k); // no writing smaller than 12 pixels

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { crown } from './hills.js';
 import { Model } from './build.js';
 import { POST, dress, upstairs, endWall } from './dressup.js';
-import { F, LOT, PLANS, R, lawnOf } from './plans.js';
+import { F, LOT, PLANS, R, lawnOf, planOf } from './plans.js';
 const GLASS = '#33434f', TRIM = '#f2efe8', CONC = '#b9b4aa';
 
 function window_(m, x, y, z, w, h, side = -1) { m.box(x, y - 0.06, z, w + 0.16, h + 0.12, 0.1, TRIM); m.box(x, y, z + side * 0.04, w, h, 0.1, GLASS, { glow: 0.5 }); m.box(x, y, z + side * 0.07, 0.05, h, 0.1, TRIM); }
@@ -44,13 +44,21 @@ function behind(P, b, win, H, lawn = 0, paint = '#f1efe9') { // lawn: the side o
   b(0, 0, (R + LOT) / 2, 7, 0.08, LOT - R, '#a9a8a3'); for (const s of [-1, 1]) if (s !== lawn) b(s * 3.44, 0, (R + LOT) / 2, 0.12, YARD, LOT - R, paint); for (const [l, r] of [[-3.5, P.yard - OUT / 2], [P.yard + OUT / 2, 3.5]].filter((q, i) => i * 2 - 1 !== lawn)) { b((l + r) / 2, 0, LOT - 0.07, r - l, YARD, 0.14, paint); b((l + r) / 2, YARD, LOT - 0.07, r - l, 0.06, 0.2, '#d9d6cd'); }
   b(-2.2, 2.75, R + 0.2, 0.95, 0.62, 0.34, '#e6e8e6'); b(-2.2, 2.83, R + 0.38, 0.6, 0.46, 0.02, '#8d9296'); b(3.2, 0, R + 0.08, 0.09, 6.1, 0.09, '#dcdcd6'); b(P.back[0] + 0.95, 0.5, R + 0.06, 0.05, 0.05, 0.1, '#8d9296');
 }
+function longer(P, b, win, H, lawn) { // no yard: the kitchen runs on to the back lane under a flat roof, with a wide window and an awning at the back, and a door with an awning at the side
+  const Z = (R + LOT) / 2, W = '#ffffff', DARK = '#3b3e43'; if (!H) { b(0, 0, Z, 7, 3.1, LOT - R, W); }
+  for (const [x, y, w, h] of P.rear) { if (y > 3) { win(x, y, R, w, h, 1); b(x, y + h + 0.08, R + 0.2, w + 0.3, 0.07, 0.4, '#f3f3f0'); } else win(x, y, LOT, w, h, 1); }
+  b(0, 3.06, Z + 0.06, 7.06, 0.12, LOT - R + 0.16, '#c9c6bd'); for (const x of [-3.45, 3.45]) b(x, 3.1, Z + 0.06, 0.16, 0.26, LOT - R + 0.16, W); b(0, 3.1, LOT + 0.06, 7.06, 0.26, 0.16, W); b(0, 3.36, LOT + 0.06, 7.1, 0.04, 0.22, DARK);
+  const awning = (x, z, w, deep, along) => { for (let i = 0; i < 9; i++) { const q = -w / 2 + (i + 0.5) * w / 9; along ? b(x + lawn * deep / 2, 2.42, z + q, deep, 0.035, w / 9 - 0.006, i % 2 ? '#c8bda6' : '#8a6a45') : b(x + q, 2.5, z + deep / 2, w / 9 - 0.006, 0.035, deep, i % 2 ? '#c8bda6' : '#8a6a45'); } along ? b(x + lawn * deep, 2.38, z, 0.05, 0.1, w, DARK) : b(x, 2.46, z + deep, w, 0.1, 0.05, DARK); for (const s of [-1, 1]) along ? b(x + lawn * deep / 2, 2.38, z + s * w / 2, deep, 0.08, 0.04, DARK) : b(x + s * w / 2, 2.46, z + deep / 2, 0.04, 0.08, deep, DARK); };
+  awning(0.75, LOT, 3.4, 0.62, false); awning(lawn * 3.5, P.side, 1.35, 0.72, true); b(0, 0, LOT + 0.01, 7, 0.14, 0.03, '#9d988e'); b(3.1, 0, LOT + 0.05, 0.09, 3.1, 0.09, '#dcdcd6');
+  const x = lawn * 3.5, w = P.back[1]; for (const s of [-1, 1]) b(x, 0.05, P.side + s * (w / 2 + 0.03), 0.1, 2.2, 0.06, DARK); b(x, 2.2, P.side, 0.1, 0.06, w + 0.12, DARK); if (H) H.side(P.side, w); else { b(x, 0.1, P.side, 0.06, 2.1, w, '#8a5a38'); b(x, 1.15, P.side, 0.08, 0.8, w * 0.62, GLASS, { glow: 0.5 }); }
+}
 export function yardEnd(P, open, f) { // the end of a yard at the back lane: a gate, or a closed wall
   const m = new Model(), b = (x, y, z, w, h, d, c) => m.box(x * f, y, z, w, h, d, c), x = P.yard, z = LOT - 0.07; if (!open) { b(x, 0, z, OUT, YARD, 0.14, '#f1efe9'); b(x, YARD, z, OUT, 0.06, 0.2, '#d9d6cd'); return m.geometry(); }
   backGate((u, y, w, h, d, c) => b(x - OUT / 2 + u, y, z, w, h, d, c)); return m.geometry();
 }
 export function backGate(q) { const c = '#5b6166'; for (const y of [0.1, 1.0, 1.88]) q(OUT / 2, y, OUT - 0.02, 0.06, 0.05, c); q(OUT / 2, 0.12, OUT - 0.06, 0.9, 0.025, '#6f767b'); for (let i = 0; i < 8; i++) q(0.04 + i * (OUT - 0.08) / 7, 0.1, 0.035, 1.84, 0.035, c); q(OUT - 0.1, 0.98, 0.1, 0.14, 0.09, '#b9bbbb'); }
-export function grove(front, f, H = null, lawn = 0, ajar = false, look = null) { // lawn: the side of a corner lot, as in the photos: the meter pillar stands on that side and no wall between porch and lawn. ajar: its windows stand open. look: what its people changed, see dressup.js. front 0: olive panels and charcoal frames, 1: white fins. f: 1 or -1 mirrors it
-  const m = new Model(), open = lawn < 0, P = PLANS[0], O = P.over, deep = R - O, mid = (R + O) / 2, W = look?.wall ?? '#ffffff', PANEL = look?.panel ?? OLIVE, b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
+export function grove(front, f, H = null, lawn = 0, ajar = false, look = null, P = PLANS[0]) { // lawn: the side of a corner lot, as in the photos: the meter pillar stands on that side and no wall between porch and lawn. ajar: its windows stand open. look: what its people changed, see dressup.js. front 0: olive panels and charcoal frames, 1: white fins. f: 1 or -1 mirrors it
+  const m = new Model(), open = lawn < 0, O = P.over, deep = R - O, mid = (R + O) / 2, W = look?.wall ?? '#ffffff', PANEL = look?.panel ?? OLIVE, b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
   const win = (x, y, z, w, h, side = -1, bar = BLACK) => { if (H) return H.win(m, x, y, z, w, h, side, bar, Math.ceil(h / 0.55), 1); b(x, y, z, w, h, 0.1, BLACK); b(x, y + 0.07, z + side * 0.03, w - 0.14, h - 0.14, 0.1, GLASS, { glow: 0.5, pane: { at: x * f, y, w, h, id: m.panes++ } }); for (let i = 1; i < h / 0.55; i++) b(x, y + i * 0.55, z + side * 0.07, w, 0.06, 0.1, bar); };
   if (!H) { b(0, 0, (F + R) / 2, 7, 3.2, R - F, W); b(0, 3.2, mid, 7, 3.3, deep, W); } b(0, 0, -5.6, 7, 0.07, 5.8, '#cfcbc2');
   { const z = H ? O : F; b(0, 3.05, (z - 6.35) / 2, 7, 0.3, z + 6.35, '#f3f3f0'); } b(3.3, 0, -6.05, 0.34, 3.1, 0.34, W); if (open) b(-3.3, 0, -6.05, 0.34, 3.1, 0.34, W);
@@ -75,7 +83,7 @@ export function grove(front, f, H = null, lawn = 0, ajar = false, look = null) {
   if (ajar) { const sash = (x, top, z, w, h) => { const t = 0.55; for (const [W_, H_, d, c, g] of [[w, h, 0.035, BLACK, 0], [w - 0.1, h - 0.1, 0.05, '#7f919b', 0]]) m.box(x * f, top - h / 2 * Math.cos(t) - H_ / 2, z - h / 2 * Math.sin(t), W_, H_, d, c, { rx: t, glow: g }); }; // top-hung panes, standing open
     for (const i of [1, 2, 3]) { if (front) sash(-2.1, 3.7 + (i + 1) * 0.46 + 0.46 * 0.96, O - 0.1, 1.6, 0.44); sash(-1.15, 0.5 + (i + 1) * 0.475 - 0.02, -2.82, 1.14, 0.45); } }
   if (look) dress(m, f, look);
-  behind(P, b, win, H, lawn, look?.wall);
+  P.long ? longer(P, b, win, H, lawn) : behind(P, b, win, H, lawn, look?.wall);
   H?.finish(m); return m.geometry();
 }
 export function sideOf(f, S) { const m = new Model(); endWall(f, S)(m); return m.geometry(); }
@@ -190,7 +198,7 @@ export function shop() { // 6.6 wide, 14 deep: three-storey shoplot with a five-
   return m.geometry();
 }
 export function lampHead() { const m = new Model(); m.box(2.1, 7.25, 0, 0.62, 0.05, 0.2, '#fff0cf', { glow: 1 }); return m.geometry(); }
-export function lot(v) { const f = v & 1 ? -1 : 1; return v & 16 ? longRoof(f, PLANS[v & 32 ? 2 : 1], null, lawnOf(v)) : grove(v >> 1 & 1, f, null, lawnOf(v), !!(v & 256)); } // the plain copy of an open corner lot
+export function lot(v) { const f = v & 1 ? -1 : 1; return v & 16 ? longRoof(f, PLANS[v & 32 ? 2 : 1], null, lawnOf(v)) : grove(v >> 1 & 1, f, null, lawnOf(v), !!(v & 256), null, planOf(v)); } // the plain copy of an open corner lot
 export function lamp(arms = 1) { // a slim mast that bends over in a wide curve, with a flat dark head; on the strip between the two carriageways it has an arm each way
   const m = new Model(), C = '#8b9296'; m.cyl(0, 0, 0, 0.17, 0.17, 0.04, '#77797b', {}, 8); m.cyl(0, 0, 0, 0.1, 0.07, 5.7, C, {}, 8); for (const s of arms > 1 ? [1, -1] : [1]) { let a = [0, 5.65, 0]; for (let i = 1; i <= 7; i++) { const t = i / 7 * 1.5, q = [s * 1.75 * (1 - Math.cos(t)), 5.65 + 1.68 * Math.sin(t), 0]; m.limb(a, q, 0.066 - i * 0.003, 0.063 - i * 0.003, C, 6); a = q; } m.box(s * 2.08, 7.3, 0, 0.78, 0.09, 0.26, '#3b4046', { rz: s * 0.06 }); if (s < 0) m.box(-2.1, 7.25, 0, 0.62, 0.05, 0.2, '#fff0cf', { glow: 1 }); } return m.geometry();
 }

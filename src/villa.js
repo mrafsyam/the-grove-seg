@@ -1,0 +1,175 @@
+// The renovated corner home, #313, from Raf's two sheets of pictures: a concrete wall with railings, half a basketball court, a pool,
+// and a loft of two storeys with a grill, a lounge and stairs outside. Places are in metres from the middle of the home:
+// u to the right when you look out of its front door (so its garden is at -u), z towards the back lane.
+import { Model, night, townMaterial } from './build.js';
+import * as THREE from 'three';
+import { closestOnSegment, forward, inPolygon, right } from './geo.js';
+import { LOT, R, UP } from './plans.js';
+import { bump } from './ride.js';
+
+export const VILLA = 1024; // in the number of a home
+export const SIDE_DOOR = { z: 8.72, w: 0.86 }; // the back door, from the longer kitchen to the loft
+const FACE = -3.015, STEP = 0.16; // the end wall of the home; the floor under the loft
+export const LOFT = { u0: -8.3, u1: FACE, z0: 4.9, z1: 9.68 }, PAD = { u0: -8.75, u1: FACE, z0: 4.66, z1: 9.74 };
+export const STAIR = { top: -3.95, foot: -7.05, z0: 8.6, z1: 9.58 }; // along u, down towards the pool
+export const POOL = { u0: -13.6, u1: -9.45, z0: 1.9, z1: 8.0, deep: 1.1, steps: [0.55, 0.95, 1.35] }, COPING = 0.36;
+export const COURT = { u0: -16.55, u1: -8.3, z0: -7.45, z1: 0.05, mid: -3.7, ring: -14.9, post: -17.15 };
+export const PAVING = [[-8.1, 0.25], [-14.75, 0.25], [-14.75, 8.85], [-8.1, 8.85]], BED = [[-14.95, 3.2], [-17.0, 3.2], [-15.1, 9.55], [-14.95, 9.55]];
+export const GRILL = { u0: -7.75, u1: -4.3, z0: 4.98, z1: 5.62 }, BAR = { u0: -8.52, u1: -7.92, z0: 7.35, z1: 9.5 }, SHELF = { u0: -5.0, u1: -4.0, z0: 8.85, z1: 9.5 }, TABLE = { u: -5.75, z: 6.95 };
+const flight = u => STEP + (u - STAIR.foot) / (STAIR.top - STAIR.foot) * (UP - STEP);
+
+export function villaOf(W) { // the one home that has all this, and its frame
+  const house = W.houses.find(h => h[6] & VILLA); if (!house) return null; const [, x, z, h] = house, [rx, rz] = right(h), [fx, fz] = forward(h);
+  return { x, z, h, house, at: (u, q) => [x + rx * u - fx * q, z + rz * u - fz * q], local: (a, b) => [(a - x) * rx + (b - z) * rz, -(a - x) * fx - (b - z) * fz] };
+}
+const within = (r, u, z, pad = 0) => u > r.u0 - pad && u < r.u1 + pad && z > r.z0 - pad && z < r.z1 + pad;
+const poolDepth = (u, z) => { const m = Math.max(POOL.u1 - u, z - POOL.z0), i = POOL.steps.findIndex(s => m < s); return i < 0 ? POOL.deep : POOL.deep * (i + 1) / 4; };
+
+// Height of the floor at a place, from where you are now (y): the terrace, the stairs, the upper deck, or the bottom of the pool; null on plain ground. low: a child stays afloat
+export function floorAt(u, z, y, low = false) {
+  if (within(POOL, u, z)) return -Math.min(low ? 0.42 : 9, poolDepth(u, z)); const all = [];
+  if (within(PAD, u, z)) all.push(STEP); const hole = u > STAIR.foot && u < STAIR.top && z > STAIR.z0 && z < STAIR.z1;
+  if (hole) all.push(flight(u)); else if (within(LOFT, u, z)) all.push(UP);
+  if (!all.length) return null; const reach = all.filter(h => h <= y + 0.5); return reach.length ? Math.max(...reach) : Math.min(...all);
+}
+// What you bump into in the garden: [u0, u1, z0, z1, from, to]
+const box = (r, y0, y1) => [r.u0, r.u1, r.z0, r.z1, y0, y1], post = (u, z, r, y0, y1) => [u - r, u + r, z - r, z + r, y0, y1];
+export const BUMPS = (() => {
+  const out = [box(GRILL, 0, 1.1), box(BAR, 0, 1.05), box(SHELF, 0, 1.1), [TABLE.u - 1.15, TABLE.u + 1.15, TABLE.z - 0.75, TABLE.z + 0.75, 0, 1], post(-8.15, 5.05, 0.22, 0, 6), post(-8.15, 9.53, 0.16, 0, 6), post(-3.2, 9.53, 0.12, 0, 6), post(COURT.post, COURT.mid, 0.2, 0, 3)];
+  const rail = (a, b, c, d) => out.push([a, b, c, d, UP - 0.15, UP + 1.1]); rail(LOFT.u0 - 0.05, LOFT.u0 + 0.06, LOFT.z0, LOFT.z1); rail(LOFT.u0, LOFT.u1, LOFT.z0 - 0.05, LOFT.z0 + 0.06); rail(LOFT.u0, LOFT.u1, LOFT.z1 - 0.06, LOFT.z1 + 0.05); rail(STAIR.foot - 0.1, STAIR.top, STAIR.z0 - 0.06, STAIR.z0); rail(STAIR.foot - 0.12, STAIR.foot - 0.05, STAIR.z0, STAIR.z1); rail(FACE - 0.1, FACE + 0.1, R, LOFT.z1); // round the deck and the stairs
+  for (let u = STAIR.foot + 0.1; u < STAIR.top; u += 0.3) { const y = flight(u); for (const z of [STAIR.z0, STAIR.z1]) out.push([u - 0.16, u + 0.16, z - 0.04, z + 0.02, y - 1.2, y + 0.95]); } out.push([-5.1, -5.02, STAIR.z0, STAIR.z1, 0, 1.75]); // the sides of the stairs, and under them where you would hit your head
+  out.push([-6.75, -4.5, 5.1, 5.95, UP, UP + 0.8], [-6.15, -5.05, 6.55, 7.15, UP, UP + 0.4], post(-7.35, 6.0, 0.4, UP, UP + 0.8), post(-7.35, 7.5, 0.4, UP, UP + 0.8), post(-4.35, 7.95, 0.3, UP, UP + 0.8)); // the lounge upstairs
+  const p = POOL, e = 0.14; out.push([p.u0 - e, p.u0, p.z0 - e, p.z1 + e, -2, -0.05], [p.u1, p.u1 + e, p.z0 - e, p.z1 + e, -2, -0.05], [p.u0 - e, p.u1 + e, p.z0 - e, p.z0, -2, -0.05], [p.u0 - e, p.u1 + e, p.z1, p.z1 + e, -2, -0.05]); return out; // out of the deep end only by the steps
+})(), WHEELS = [box(POOL, -1, 2), box(PAD, -1, 2)]; // and where nothing on wheels goes
+export function bumpInto(V, s, r, walking) {
+  let [u, z] = V.local(s.x, s.z); if (u > 0 || u < -22 || Math.abs(z) > 12) return;
+  for (const [u0, u1, z0, z1, y0, y1] of walking ? BUMPS : [...BUMPS, ...WHEELS]) {
+    if (!(y0 < s.y + 0.8 && y1 > s.y + 0.25)) continue; const cu = Math.min(u1, Math.max(u0, u)), cz = Math.min(z1, Math.max(z0, z)); let nu = u - cu, nz = z - cz, d = Math.hypot(nu, nz), deep; if (d >= r) continue;
+    if (d > 1e-6) { nu /= d; nz /= d; deep = r - d; } else { const q = [[u - u0, -1, 0], [u1 - u, 1, 0], [z - z0, 0, -1], [z1 - z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; [deep, nu, nz] = q; deep += r; }
+    u += nu * deep; z += nz * deep; const [X, Z] = V.at(u, z), dx = X - s.x, dz = Z - s.z, l = Math.hypot(dx, dz) || 1, [fx, fz] = forward(s.h), into = -(fx * dx + fz * dz) / l * s.v; s.x = X; s.z = Z; if (into > 0) bump(s, into, walking);
+  }
+}
+// Keeps the camera on the same side of the deck and the roof as you are
+export function cameraUnder(V, s, eye) {
+  const [u, z] = V.local(s.x, s.z); let [a, b] = V.local(eye.x, eye.z); if (within(LOFT, u, z)) { const da = a - u, db = b - z, d = Math.hypot(da, db) || 1; for (let t = 1; t > 1.5 / d && !within(LOFT, a, b, 0.4); t -= 0.05) { a = u + da * t; b = z + db * t; } [eye.x, eye.z] = V.at(a, b); } if (u > -2.5 || u < -25 || !within(LOFT, a, b, 0.35) && !within(LOFT, u, z)) return; if (s.y < 1.6) { if (within(LOFT, a, b, 0.35)) eye.y = Math.min(eye.y, 2.55); } else eye.y = Math.min(eye.y, 5.35);
+}
+
+// ---- what stands there ----
+const CONC = '#b7b2a8', CAP = '#55565a', IRON = '#1d2024', STEEL = '#2f343b', OAK = ['#8f6549', '#82593f', '#98704f', '#885f44'], STONE = ['#8f8a80', '#a29c90', '#7c7871', '#b0a999', '#96877a'], CREAM = '#e4ddd0', GLASS = '#33434f', PALE = '#c9c2b2';
+const CEILING = ['#c39a74', '#b88d66', '#cba37c'], spots = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * (i + 0.5) / n), rnd = i => { const v = Math.sin(i * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
+// The wall on the line of the old fence. Every run: [from, to, its bays], a bay being 'rail' (open over its whole width), 'slot' (a short opening) or 'plain'; 'start' and 'end' are open on one side.
+export const GATE_END = -4.02; // the narrow gate, between the meter pillar and the first pillar of the wall
+export function runs(p) { const [a, b, c, d, e, f] = p; return [[[GATE_END - 0.2, a[1]], b, ['start', 'rail', 'end']], [b, c, ['slot']], [c, d, ['slot', 'slot']], [d, e, ['slot', 'slot', 'slot']], [e, f, ['rail', 'rail', 'rail', 'rail']]]; }
+function wall(m, iron, p) {
+  const LOW = 1.0, HIGH = 1.62, T = 0.22;
+  const pillar = (u, z, ry, lamp) => { m.box(u, 0, z, 0.44, 1.78, 0.44, CONC, { ry }); m.box(u, 1.78, z, 0.54, 0.09, 0.54, CAP, { ry }); if (!lamp) return; for (const s of [-1, 1]) { const du = Math.sin(ry) * s * 0.25, dz = Math.cos(ry) * s * 0.25; iron.box(u + du, 1.28, z + dz, 0.11, 0.2, 0.09, IRON, { ry }); for (const y of [1.255, 1.48]) m.box(u + du * 1.02, y, z + dz * 1.02, 0.08, 0.03, 0.07, '#ffe2ad', { ry, glow: 2 }); } };
+  runs(p).forEach(([[u0, z0], [u1, z1], bays], n) => {
+    const L = Math.hypot(u1 - u0, z1 - z0), du = (u1 - u0) / L, dz = (z1 - z0) / L, ry = -Math.atan2(dz, du), put = (M, t, y, w, h, d, c, o = {}) => M.box(u0 + du * t, y, z0 + dz * t, w, h, d, c, { ry, ...o }), w = L / bays.length;
+    bays.forEach((kind, i) => {
+      const a = i * w, mid = a + w / 2, hole = kind === 'rail' ? [a + 0.18, a + w - 0.18] : kind === 'end' ? [a + 0.18, a + w * 0.6] : kind === 'start' ? [a + w * 0.38, a + w - 0.18] : kind === 'slot' ? [mid - w * (n === 1 ? 0.19 : 0.28), mid + w * (n === 1 ? 0.19 : 0.28)] : null;
+      put(m, mid, 0, w + (i ? 0 : 0.0), LOW, T, CONC); put(m, mid, 0, w, 0.09, T + 0.05, '#9d988e'); put(m, mid, HIGH, w + 0.02, 0.075, T + 0.08, CAP);
+      for (const [l, r] of hole ? [[a, hole[0]], [hole[1], a + w]] : [[a, a + w]]) { if (r - l < 0.02) continue; put(m, (l + r) / 2, LOW, r - l, HIGH - LOW, T, CONC); if (r - l > 0.5) for (const y of [1.14, 1.3, 1.46]) put(m, (l + r) / 2, y, r - l, 0.018, T + 0.008, '#7f7b73'); }
+      if (hole) { const [l, r] = hole, k = Math.round((r - l) / 0.115); for (const y of [LOW + 0.06, HIGH - 0.09]) put(iron, (l + r) / 2, y, r - l, 0.035, 0.035, IRON); for (const t of spots(l, r, k)) put(iron, t, LOW, 0.02, HIGH - LOW, 0.02, IRON); put(m, (l + r) / 2, LOW, r - l, 0.03, T + 0.04, CAP); }
+      if (i || n === 0) pillar(u0 + du * a, z0 + dz * a, ry, n === 0 || n === 4 || i % 2);
+    });
+    if (n === 1 || n === 2) m.box(u0, 0, z0, 0.3, HIGH, 0.3, CONC, { ry: ry + 0.4 }); if (n >= 3) pillar(u0, z0, ry, true);
+  });
+  const z = p[0][1], g0 = -3.03, g1 = GATE_END; for (const y of [0.12, 1.0, 1.66]) iron.box((g0 + g1) / 2, y, z, g0 - g1, 0.06, 0.05, IRON); for (const u of spots(g1, g0, 9)) iron.box(u, 0.1, z, 0.03, 1.6, 0.03, IRON); iron.box(g1 + 0.12, 0.92, z, 0.1, 0.18, 0.09, '#6f757a'); // the narrow gate
+}
+function court(iron) { // a black post with a bent arm, a white frame round a clear board, a red ring
+  const { post: u, mid: z, ring } = COURT, B = ring - 0.42, K = '#17191c'; iron.box(u, 0, z, 0.6, 0.05, 0.6, '#6d6f71'); iron.box(u, 0.05, z, 0.24, 2.75, 0.24, K); for (const s of [-1, 1]) { iron.limb([u, 2.72, z + s * 0.07], [B - 0.1, 3.42, z + s * 0.2], 0.05, 0.045, K, 6); iron.limb([u, 2.1, z + s * 0.07], [B - 0.1, 2.98, z + s * 0.2], 0.04, 0.035, K, 6); } iron.box(B - 0.1, 2.95, z, 0.06, 0.55, 0.55, K);
+  iron.box(B, 2.9, z, 0.03, 1.05, 1.8, '#dfe5e6'); const W = '#ffffff'; for (const y of [2.88, 3.9]) iron.box(B, y, z, 0.07, 0.07, 1.86, W); for (const s of [-1, 1]) { iron.box(B, 2.88, z + s * 0.9, 0.07, 1.09, 0.07, W); iron.box(B + 0.02, 3.06, z + s * 0.29, 0.02, 0.46, 0.045, '#c4342c'); } for (const y of [3.06, 3.48]) iron.box(B + 0.02, y, z, 0.02, 0.045, 0.6, '#c4342c');
+  iron.box(B + 0.08, 2.98, z, 0.16, 0.12, 0.18, '#c4342c'); iron.add(new THREE.TorusGeometry(0.23, 0.015, 8, 24), '#d0402c', { x: ring, y: 3.05, z, rx: Math.PI / 2 });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832, b = (i + 1) / 12 * 6.2832, c = (i - 1) / 12 * 6.2832, q = (t, r, y) => [ring + Math.cos(t) * r, y, z + Math.sin(t) * r]; iron.limb(q(a, 0.23, 3.04), q(b, 0.15, 2.66), 0.006, 0.006, '#eef0ee', 4); iron.limb(q(a, 0.23, 3.04), q(c, 0.15, 2.66), 0.006, 0.006, '#eef0ee', 4); } // its net
+}
+const boards = (m, n, put) => { for (let i = 0; i < n; i++) put(i, OAK[Math.floor(rnd(i + n) * 4)]); };
+function loft(m, t) { // m: plaster, stone and concrete; t: timber, steel and furniture
+  const { u0, u1, z0, z1 } = LOFT, U = (u0 + u1) / 2, Z = (z0 + z1) / 2, w = u1 - u0, d = z1 - z0, MET = '#86684a';
+  // the floor below: paving on a step
+  m.box((PAD.u0 + PAD.u1) / 2, 0, (PAD.z0 + PAD.z1) / 2, PAD.u1 - PAD.u0, STEP, PAD.z1 - PAD.z0, '#aaa092'); m.box((PAD.u0 + PAD.u1) / 2 - 0.16, 0, (PAD.z0 + PAD.z1) / 2 - 0.14, PAD.u1 - PAD.u0 + 0.3, STEP / 2, PAD.z1 - PAD.z0 + 0.28, '#9c9285');
+  for (let u = PAD.u0 + 0.6; u < PAD.u1; u += 0.6) m.box(u, STEP, (PAD.z0 + PAD.z1) / 2, 0.012, 0.002, PAD.z1 - PAD.z0, '#7d766b'); for (let z = PAD.z0 + 0.45; z < PAD.z1; z += 0.45) m.box((PAD.u0 + PAD.u1) / 2, STEP, z, PAD.u1 - PAD.u0, 0.002, 0.012, '#7d766b');
+  // posts, two of them on concrete
+  for (const [u, z, base] of [[u0 + 0.15, z0 + 0.15, 1], [u0 + 0.15, z1 - 0.15, 1], [u1 - 0.17, z0 + 0.15, 0], [u1 - 0.17, z1 - 0.15, 0]]) { if (base) { m.box(u, STEP, z, 0.46, 0.78, 0.46, CONC); m.box(u, STEP + 0.78, z, 0.5, 0.05, 0.5, '#9d988e'); } t.box(u, STEP, z, 0.25, 5.62, 0.25, OAK[0]); for (const s of [-0.06, 0.05]) { t.box(u + s, STEP + 0.85, z, 0.006, 4.9, 0.254, '#6b4731'); t.box(u, STEP + 0.85, z + s, 0.254, 4.9, 0.006, '#6b4731'); } }
+  // the upper deck: a steel edge, joists, planks and lamps in the ceiling. The stairs come up through a gap
+  const S = STAIR, gap = z => z > S.z0 && z < S.z1; for (const [u, z, a, b] of [[u0, Z, 0.12, d + 0.12], [U, z0, w, 0.12], [U, z1, w, 0.12]]) t.box(u, 2.84, z, a, 0.34, b, STEEL); for (const [u, z, a, b] of [[(S.foot + S.top) / 2, S.z0, S.top - S.foot, 0.07], [S.top, (S.z0 + S.z1) / 2, 0.07, S.z1 - S.z0], [S.foot, (S.z0 + S.z1) / 2, 0.07, S.z1 - S.z0]]) t.box(u, 2.9, z, a, 0.28, b, STEEL);
+  const n = 34; boards(t, n, (i, c) => { const z = z0 + (i + 0.5) * d / n; for (const [a, b] of gap(z) ? [[u0, S.foot], [S.top, u1]] : [[u0, u1]]) t.box((a + b) / 2, UP - 0.05, z, b - a, 0.05, d / n - 0.008, CEILING[i % 3], { glow: 0.07 }); }); for (const u of spots(u0, u1, 7)) { const z = gap(0) ? 0 : u > S.foot - 0.05 && u < S.top + 0.05 ? [z0, S.z0] : [z0, z1]; t.box(u, 2.93, (z[0] + z[1]) / 2, 0.09, 0.2, z[1] - z[0], OAK[1]); }
+  const spot = (u, y, z) => t.cyl(u, y - 0.03, z, 0.06, 0.06, 0.03, '#ffe7bd', { glow: 2 }, 14); for (const u of [-7.2, -5.6, -4.0]) for (const z of [5.9, 7.7]) spot(u, 2.94, z);
+  // the roof: beams, planks above them, a dark edge that hangs over
+  const a0 = u0 - 0.35, a1 = u1 + 0.02, b0 = z0 - 0.35, b1 = z1 + 0.3, A = (a0 + a1) / 2, B = (b0 + b1) / 2; for (const u of spots(u0, u1, 6)) t.box(u, 5.72, B, 0.1, 0.2, b1 - b0 - 0.1, OAK[1]); for (const z of [z0 + 0.15, z1 - 0.15]) t.box(U, 5.6, z, w + 0.3, 0.2, 0.14, OAK[0]); for (const u of [u0 + 0.15, u1 - 0.1]) t.box(u, 5.6, Z, 0.14, 0.2, d, OAK[0]);
+  boards(t, 26, (i, c) => t.box(A, 5.92, b0 + (i + 0.5) * (b1 - b0) / 26, a1 - a0, 0.05, (b1 - b0) / 26 - 0.01, CEILING[i % 3], { glow: 0.07 })); m.box(A, 5.97, B, a1 - a0, 0.1, b1 - b0, '#3b3e43'); for (const [u, z, p, q] of [[a0, B, 0.07, b1 - b0 + 0.07], [A, b0, a1 - a0, 0.07], [A, b1, a1 - a0, 0.07]]) t.box(u, 5.88, z, p, 0.26, q, STEEL); for (const u of [-7.2, -5.6, -4.0]) for (const z of [5.9, 7.9]) spot(u, 5.74, z);
+  // railings of flat bars
+  const rail = (p, q, y0 = UP, y1 = UP, step = 1.2) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]), k = Math.max(1, Math.round(L / step)); for (let i = 0; i <= k; i++) { const f = i / k, y = y0 + (y1 - y0) * f; t.box(p[0] + (q[0] - p[0]) * f, y - 0.1, p[1] + (q[1] - p[1]) * f, 0.05, 1.1, 0.05, IRON); } for (let i = 0; i < 7; i++) { const h = 0.14 + i * 0.142, r = i === 6 ? 0.026 : 0.011; t.limb([p[0], y0 + h, p[1]], [q[0], y1 + h, q[1]], r, r, IRON, 5); } };
+  rail([u0, z0], [u0, z1]); rail([u0, z0], [u1, z0]); rail([u0, z1], [u1, z1]); rail([S.foot - 0.08, S.z0 - 0.03], [S.top, S.z0 - 0.03]); rail([S.foot - 0.08, S.z0], [S.foot - 0.08, S.z1]); rail([u1 - 0.04, 8.3], [u1 - 0.04, z1]);
+  // the stairs
+  const steps = 16; for (let i = 1; i < steps; i++) { const f = i / steps, u = S.foot + (S.top - S.foot) * f; t.box(u, flight(u) - 0.05, (S.z0 + S.z1) / 2, 0.27, 0.05, S.z1 - S.z0 - 0.08, OAK[i % 4]); } const A1 = Math.atan2(UP - STEP, S.top - S.foot), L1 = Math.hypot(UP - STEP, S.top - S.foot); for (const z of [S.z0 + 0.03, S.z1 - 0.03]) { t.add(new THREE.BoxGeometry(L1, 0.26, 0.05), STEEL, { x: (S.foot + S.top) / 2, y: (UP + STEP) / 2 - 0.1, z, rz: A1 }); rail([S.foot, z], [S.top, z], STEP, UP, 1.0); }
+  // the end wall of the home behind it: plaster, a strip of timber, sliding doors, lamps
+  const x = u1, face = (M, y, z, h, q, c, o = 0.05, more = {}) => M.box(x - o / 2, y, z, o, h, q, c, more); face(t, STEP, (4.95 + LOT) / 2, 2.72, LOT - 4.95, CREAM, 0.04, { glow: 0.11 }); face(t, UP, (4.95 + R) / 2, 2.55, R - 4.95, CREAM, 0.05, { glow: 0.11 }); t.box(x - 0.02, UP - 0.1, (R + 8.3) / 2, 0.14, 2.66, 8.3 - R, CREAM, { glow: 0.11 }); // the glow is the light of the lamps at night
+  for (const y of [STEP, UP]) { for (let i = 0; i < 20; i++) face(t, y + i * 0.128, 5.28, 0.12, 0.72, OAK[Math.floor(rnd(i + y) * 4)], 0.08);
+    const z = 6.72, W = 1.42; face(t, y, z, 2.25, W, IRON, 0.09); for (const s of [-1, 0, 1]) face(m, y + 0.09, z + s * (W / 3 - 0.01), 2.05, W / 3 - 0.07, GLASS, 0.11, { glow: 0.5 }); face(t, y + 0.5, z, 0.03, W - 0.1, IRON, 0.13); face(t, y + 1.0, z + 0.2, 0.3, 0.03, '#b9bdbf', 0.17);
+    for (const q of [5.82, 7.66]) { face(t, y + 1.72, q, 0.24, 0.1, IRON, 0.12); for (const e of [1.69, 1.96]) face(t, y + e, q, 0.03, 0.07, '#ffe2ad', 0.11, { glow: 2 }); } }
+  // the grill at the street side, clad in rough stone, and a timber counter that runs on to the wall
+  const G = GRILL, top = (r, y, c = '#8d8b86') => m.box((r.u0 + r.u1) / 2, y, (r.z0 + r.z1) / 2, r.u1 - r.u0 + 0.08, 0.07, r.z1 - r.z0 + 0.08, c), cut = -4.85; m.box((G.u0 + cut) / 2, STEP, (G.z0 + G.z1) / 2, cut - G.u0, 0.8, G.z1 - G.z0, '#85807a');
+  for (let row = 0; row < 6; row++) { let u = G.u0 - 0.02, i = row * 17; while (u < cut - 0.02) { const l = Math.min(cut + 0.02 - u, 0.16 + rnd(i) * 0.24); for (const [z, s] of [[G.z0, -1], [G.z1, 1]]) m.box(u + l / 2, STEP + row * 0.133 + 0.004, z + s * 0.015, l - 0.014, 0.122, 0.05 + rnd(i + 5) * 0.03, STONE[Math.floor(rnd(i + 2) * 5)]); u += l; i++; } for (const u2 of [G.u0, cut]) { let z = G.z0; while (z < G.z1 - 0.02) { const l = Math.min(G.z1 - z, 0.16 + rnd(i) * 0.2); m.box(u2, STEP + row * 0.133 + 0.004, z + l / 2, 0.05 + rnd(i + 5) * 0.03, 0.122, l - 0.014, STONE[Math.floor(rnd(i + 2) * 5)]); z += l; i++; } } }
+  top({ ...G, u1: cut }, STEP + 0.8); t.box((cut + G.u1) / 2, STEP + 0.8, (G.z0 + G.z1) / 2, G.u1 - cut, 0.06, G.z1 - G.z0, OAK[2]); for (let i = 0; i < 6; i++) t.box((cut + G.u1) / 2, STEP + 0.06 + i * 0.12, G.z0 + 0.06, G.u1 - cut, 0.11, 0.03, OAK[i % 4]); for (let i = 0; i < 6; i++) t.box((cut + G.u1) / 2, STEP + 0.06 + i * 0.12, G.z1 - 0.06, G.u1 - cut, 0.11, 0.03, OAK[(i + 1) % 4]);
+  const grill = (u, y, z, turn) => { const q = (a, b, c, e, f, g, col) => turn ? t.box(u + c, y + b, z + a, g, f, e, col) : t.box(u + a, y + b, z + c, e, f, g, col); q(0, 0, 0, 0.72, 0.2, 0.5, '#8f9497'); q(0, 0.02, -0.255, 0.66, 0.12, 0.01, '#55595c'); for (const s of [-1, 0, 1]) q(s * 0.2, 0.05, -0.27, 0.05, 0.05, 0.03, '#1b1d1f'); t.add(new THREE.CylinderGeometry(0.24, 0.24, 0.7, 18, 1, false, 0, Math.PI), '#a3a8ab', turn ? { x: u, y: y + 0.2, z, rx: Math.PI / 2, rz: 0, ry: 0 } : { x: u, y: y + 0.2, z, rz: Math.PI / 2, ry: 0 }); q(0, 0.3, -0.27, 0.5, 0.025, 0.03, '#d4d8d9'); };
+  grill(-6.55, STEP + 0.87, 5.3, false);
+  const C = BAR; m.box((C.u0 + C.u1) / 2, STEP, (C.z0 + C.z1) / 2, C.u1 - C.u0, 0.78, C.z1 - C.z0, CONC); top(C, STEP + 0.78, '#a39e94'); grill(-8.2, STEP + 0.85, 7.95, true); t.box(-8.2, STEP + 0.853, 8.95, 0.4, 0.008, 0.6, '#3f4447'); t.box(-8.38, STEP + 0.85, 8.95, 0.03, 0.26, 0.03, '#c8ccce'); t.box(-8.3, STEP + 1.1, 8.95, 0.18, 0.025, 0.03, '#c8ccce'); // the counter at the pool, with a grill and a sink
+  const H = SHELF; m.box((H.u0 + H.u1) / 2, STEP, (H.z0 + H.z1) / 2, H.u1 - H.u0, 0.8, H.z1 - H.z0, '#9a958b'); top(H, STEP + 0.8, '#6f6d69'); t.box(-4.75, STEP + 0.87, 9.2, 0.2, 0.26, 0.2, '#c9b48a'); t.cyl(-4.3, STEP + 0.87, 9.2, 0.09, 0.12, 0.16, '#5f7a68');
+  // the dining table with six chairs
+  const q = (u, y, z, a, b, c, col) => t.box(TABLE.u + u, STEP + y, TABLE.z + z, a, b, c, col); for (let i = 0; i < 6; i++) q(0, 0.72, -0.37 + i * 0.148, 1.9, 0.045, 0.14, OAK[i % 4]); for (const s of [-1, 1]) { for (const r of [-1, 1]) q(s * 0.85, 0, r * 0.34, 0.06, 0.72, 0.06, IRON); q(s * 0.85, 0.62, 0, 0.05, 0.06, 0.7, IRON); }
+  const chair = (u, z, du, dz) => { q(u, 0.43, z, 0.44, 0.04, 0.44, MET); for (const s of [-1, 1]) for (const r of [-1, 1]) q(u + s * 0.19, 0, z + r * 0.19, 0.03, r * dz + s * du > 0 ? 0.88 : 0.43, 0.03, IRON); for (let i = 0; i < 3; i++) q(u + du * 0.2, 0.55 + i * 0.13, z + dz * 0.2, du ? 0.03 : 0.42, 0.07, du ? 0.42 : 0.03, MET); }; for (const u of [-0.55, 0.55]) for (const s of [-1, 1]) chair(u, s * 0.62, 0, s); for (const s of [-1, 1]) chair(s * 1.2, 0, s, 0);
+  q(0, 0.765, 0, 0.3, 0.06, 0.3, '#e8e2d4'); t.ball(TABLE.u, STEP + 0.86, TABLE.z, 0.09, '#5f8a4a', {}, 8);
+  // the lounge upstairs
+  const seat = (u, z, W2, ry) => { const o = (a, y, b, e, h, f, c, more = {}) => t.box(u + Math.cos(ry) * a + Math.sin(ry) * b, UP + y, z - Math.sin(ry) * a + Math.cos(ry) * b, e, h, f, c, { ry, ...more }); o(0, 0.08, 0, W2, 0.24, 0.78, MET); o(0, 0.3, -0.36, W2, 0.46, 0.07, MET); for (const s of [-1, 1]) { o(s * (W2 / 2 - 0.05), 0.3, 0, 0.09, 0.3, 0.78, MET); for (const r of [-1, 1]) o(s * (W2 / 2 - 0.05), 0, r * 0.33, 0.06, 0.1, 0.06, IRON); } const k = Math.max(1, Math.round((W2 - 0.2) / 0.68)); for (const c of spots(-W2 / 2 + 0.1, W2 / 2 - 0.1, k)) { o(c, 0.32, 0.03, (W2 - 0.2) / k - 0.02, 0.14, 0.66, PALE); o(c, 0.44, -0.25, (W2 - 0.2) / k - 0.05, 0.36, 0.14, PALE, { rx: -0.18 }); } };
+  seat(-5.62, 5.5, 2.2, 0); seat(-7.35, 6.0, 0.8, Math.PI / 2); seat(-7.35, 7.5, 0.8, Math.PI / 2); seat(-4.35, 7.95, 0.8, Math.PI); t.box(-5.6, UP + 0.32, 6.85, 1.1, 0.05, 0.6, OAK[2]); for (const s of [-1, 1]) for (const r of [-1, 1]) t.box(-5.6 + s * 0.48, UP, 6.85 + r * 0.24, 0.05, 0.32, 0.05, IRON); t.cyl(-5.5, UP + 0.37, 6.85, 0.05, 0.08, 0.14, '#d8d2c4');
+}
+export function side(m, t) { // the end wall of the home towards its garden: dark olive boards over pale plaster, white fins, a tall slit window and a wide sliding door
+  const x = FACE, H = 2.93, b = (y, z, h, d, c, o = 0.1, more = {}, M = m) => M.box(x - o / 2, y, z, o, h, d, c, more), OLIVE = '#5d4f31', W = '#ffffff', INK = '#23262b';
+  for (const [z, d] of [[-2.5, 0.56], [(-1.48 + 3.72) / 2, 5.2]]) { b(3.42, z, H, d, OLIVE, 0.1); for (let i = 1; i < 8; i++) b(3.42 + i * H / 8, z, 0.022, d, '#3c3320', 0.108); }
+  b(3.42, -1.96, H, 0.5, INK, 0.12); for (const y of [0.29, 0.52]) b(3.42 + H * y, -1.96, H * 0.21, 0.4, GLASS, 0.15, { glow: 0.5 }); b(3.42, -1.59, H, 0.18, W, 0.3); b(3.42, 3.8, H, 0.18, W, 0.3); b(6.32, 0.55, 0.2, 6.7, W, 0.34); b(3.22, -0.7, 0.18, 9.2, W, 0.3);
+  b(4.75, 2.55, 0.66, 1.1, INK, 0.14); for (const z of [2.28, 2.82]) b(4.81, z, 0.54, 0.46, GLASS, 0.16, { glow: 0.5 });
+  b(0.05, 2.35, 2.62, 2.4, INK, 0.1); for (const z of [1.57, 2.35, 3.13]) { b(0.13, z, 1.9, 0.7, GLASS, 0.13, { glow: 0.5 }); b(2.1, z, 0.48, 0.7, GLASS, 0.13, { glow: 0.5 }); } for (const z of [1.36, 1.5, 3.2, 3.34]) b(0.13, z, 2.42, 0.12, '#b9b6ad', 0.138); b(2.84, 2.35, 0.13, 3.0, '#f3f3f0', 0.75); b(0, 0.6, 0.1, 8.1, '#9d988e', 0.05);
+}
+export function plants(t) { // the bed between the pool and the wall: ferns, tall grass and low shrubs
+  const leaf = (u, z, a, L, up, w, c) => { const s = Math.sin(a), k = Math.cos(a), g = new THREE.BufferGeometry(), P = (r, y, o) => [u + k * r - s * o, y, z + s * r + k * o], q = [[0, 0.03, 0], [L * 0.5, up, 0], [L, up * 0.55, 0]], v = []; const A = P(...q[0]), B = P(q[1][0], q[1][1], w), C = P(q[1][0], q[1][1], -w), D = P(...q[2]); for (const f of [[A, B, C], [B, D, C], [A, C, B], [B, C, D]]) v.push(...f.flat()); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); t.add(g, c); };
+  const G = ['#4d7a33', '#3f6a2c', '#64923f', '#7ba24c'], xs = BED.map(p => p[0]), zs = BED.map(p => p[1]), u0 = Math.min(...xs), u1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); let made = 0;
+  for (let i = 0; made < 46 && i < 400; i++) { const u = u0 + rnd(i * 3) * (u1 - u0), z = z0 + rnd(i * 3 + 1) * (z1 - z0); if (!inPolygon(u, z, BED) || BED.some((p, k) => closestOnSegment(u, z, ...p, ...BED[(k + 1) % BED.length]).d < 0.22)) continue; made++; const kind = made % 3, n = kind === 0 ? 11 : 15, L = kind === 0 ? 0.62 : kind === 1 ? 0.5 : 0.36; for (let k = 0; k < n; k++) leaf(u, z, k * 2.4 + i, L * (0.7 + rnd(i + k) * 0.5), kind === 1 ? 0.75 + rnd(k + i) * 0.35 : 0.34 + rnd(k) * 0.25, kind === 1 ? 0.018 : 0.05, G[(k + made) % 4]); }
+}
+export function parts(fence) { // [plaster and stone, timber and steel] of everything in the garden; fence: its corners
+  const m = new Model(), t = new Model(); wall(m, t, fence); court(t); loft(m, t); side(m, t); plants(t); return [m.geometry(), t.geometry()];
+}
+export const timber = () => townMaterial(THREE.MeshStandardMaterial, { roughness: 0.72, metalness: 0 });
+
+// ---- what lies on the ground ----
+export function lay(V, fence, ground, dress) { // ground(triangles, colour, kind): one layer over another
+  const at = V.at, quad = (u0, z0, u1, z1) => { const [a, b, c, d] = [at(u0, z0), at(u1, z0), at(u1, z1), at(u0, z1)]; return [a, b, c, a, c, d]; }, fan = p => p.slice(2).flatMap((q, i) => [at(...p[0]), at(...p[i + 1]), at(...q)]), rect = (r, e = 0) => quad(r.u0 - e, r.z0 - e, r.u1 + e, r.z1 + e);
+  const arc = (u, z, r, a0, a1, w = 0.05, n = 28) => Array.from({ length: n }, (_, i) => { const p = k => a0 + (a1 - a0) * k / n, q = (k, e) => at(u + Math.cos(p(k)) * (r + e), z + Math.sin(p(k)) * (r + e)), [a, b, c, d] = [q(i, -w / 2), q(i, w / 2), q(i + 1, w / 2), q(i + 1, -w / 2)]; return [a, b, c, a, c, d]; }).flat(), sector = (u, z, r, a0, a1, n = 28) => Array.from({ length: n }, (_, i) => [at(u, z), ...[i, i + 1].map(k => { const a = a0 + (a1 - a0) * k / n; return at(u + Math.cos(a) * r, z + Math.sin(a) * r); })]).flat();
+  ground(fan([...fence, [FACE, 9.83], [FACE, -8.1]].filter((p, i, a) => i < 6 || true)), '#5f9338', 'grass');
+  ground(fan(PAVING), '#a99f92', 'slab'); ground(quad(PAD.u0 - 0.4, 4.3, FACE, 9.83), '#a99f92', 'slab'); ground(fan(BED), '#6a4b33', 'dirt');
+  { const t = []; for (let u = -14.75; u < -8.1; u += 0.6) t.push(...quad(u - 0.007, 0.25, u + 0.007, 8.85)); for (let z = 0.25, i = 0; z < 8.85; z += 0.6, i++) t.push(...quad(-14.75, z - 0.007, -8.1, z + 0.007)); ground(t, '#77706a', 'slab'); const e = COPING + 0.32, w = 0.05, p = POOL; ground([quad(p.u0 - e, p.z0 - e, p.u1 + e, p.z0 - e + w), quad(p.u0 - e, p.z1 + e - w, p.u1 + e, p.z1 + e), quad(p.u0 - e, p.z0 - e, p.u0 - e + w, p.z1 + e), quad(p.u1 + e - w, p.z0 - e, p.u1 + e, p.z1 + e)].flat(), '#3a3836', 'slab'); } // joints, and the drain round the pool
+  const C = COURT, H = 3.3, GREEN = '#587553', BLUE = '#3b5472', K = 1.3, FREE = C.ring + 2.5, BASE = C.u0 + 0.35, r = 5.1, turn = Math.asin(H / r), from = C.ring + Math.cos(turn) * r;
+  ground(rect(C), GREEN, 'court'); ground([...quad(BASE, C.mid - H, from, C.mid + H), ...sector(C.ring, C.mid, r, -turn, turn)], BLUE, 'court'); ground(quad(BASE, C.mid - K, FREE, C.mid + K), GREEN, 'court');
+  const w = 0.05, line = (a, b, c, d) => quad(Math.min(a, c) - w / 2, Math.min(b, d) - w / 2, Math.max(a, c) + w / 2, Math.max(b, d) + w / 2), END = C.u1 - 0.3, E = 3.55;
+  ground([line(BASE, C.mid - E, END, C.mid - E), line(BASE, C.mid + E, END, C.mid + E), line(BASE, C.mid - E, BASE, C.mid + E), line(END, C.mid - E, END, C.mid + E), line(BASE, C.mid - H, from, C.mid - H), line(BASE, C.mid + H, from, C.mid + H), arc(C.ring, C.mid, r, -turn, turn), line(BASE, C.mid - K, FREE, C.mid - K), line(BASE, C.mid + K, FREE, C.mid + K), line(FREE, C.mid - K, FREE, C.mid + K), arc(FREE, C.mid, K, -Math.PI / 2, Math.PI / 2), arc(C.ring, C.mid, 1.15, -Math.PI / 2, Math.PI / 2), line(BASE, C.mid - 1.15, C.ring, C.mid - 1.15), line(BASE, C.mid + 1.15, C.ring, C.mid + 1.15)].flat(), '#eef0ea', 'court');
+  ground(rect(POOL, COPING), '#cfc8bb', 'slab'); { const t = [], p = POOL; for (let u = p.u0; u <= p.u1 + 0.01; u += (p.u1 - p.u0) / 7) for (const [a, b] of [[p.z0 - COPING, p.z0], [p.z1, p.z1 + COPING]]) t.push(...quad(u - 0.006, a, u + 0.006, b)); for (let z = p.z0; z <= p.z1 + 0.01; z += (p.z1 - p.z0) / 10) for (const [a, b] of [[p.u0 - COPING, p.u0], [p.u1, p.u1 + COPING]]) t.push(...quad(a, z - 0.006, b, z + 0.006)); ground(t, '#8d877c', 'slab'); }
+  return dress(ground(rect(POOL), '#3fb0b6', 'water'));
+}
+// Looking down into the pool: for every point of the surface, where the bent line of sight meets the tiles on the sides, the steps or the bottom
+export function clear(V, mesh) {
+  const mat = mesh.material, base = mat.onBeforeCompile, [rx, rz] = right(V.h), [fx, fz] = forward(V.h), p = POOL, n = v => v.toFixed(4);
+  mat.onBeforeCompile = s => { base(s); s.uniforms.uDark = night; const at = '#include <roughnessmap_fragment>'; if (!s.fragmentShader.includes(at)) throw Error('no place for the pool'); s.fragmentShader = s.fragmentShader.replace('void main() {', `
+    uniform float uDark; vec2 poolAt(vec2 w) { w -= vec2(${n(V.x)}, ${n(V.z)}); return vec2(dot(w, vec2(${n(rx)}, ${n(rz)})), -dot(w, vec2(${n(fx)}, ${n(fz)}))); }
+    float poolNet(vec2 q, float t) { float v = 1.0; for (int i = 0; i < 2; i++) { vec2 g = q * (1.9 + float(i) * 1.1) + vec2(t * 0.13, -t * 0.1) * (i == 0 ? 1.0 : -1.3); g += 0.45 * vec2(nValue(g * 1.3 + t * 0.2), nValue(g * 1.3 + 9.0 - t * 0.17)); vec2 c = floor(g), f = fract(g); float a = 9.0, b = 9.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(x, y), h = vec2(nHash(c + o), nHash(c + o + 31.7)); float d = length(o + 0.5 + 0.4 * sin(t * 0.5 + 6.28 * h) - f); if (d < a) { b = a; a = d; } else b = min(b, d); } v *= smoothstep(0.0, 0.22, b - a); } return pow(1.0 - v, 3.0); }
+    void main() {`).replace(at, `
+    { vec2 q = poolAt(vNoise), ripple = vec2(nValue(vNoise * 2.3 + uTime * 0.5), nValue(vNoise * 2.3 + 17.0 - uTime * 0.45)) - 0.5; vec3 eye = normalize(vec3(vNoise.x, 0.0, vNoise.y) - cameraPosition); vec2 e2 = vec2(dot(eye.xz, vec2(${n(rx)}, ${n(rz)})), -dot(eye.xz, vec2(${n(fx)}, ${n(fz)})));
+      vec3 d = vec3(e2.x, 0.0, e2.y) / 1.33 + vec3(ripple.x, 0.0, ripple.y) * 0.07; d.y = -sqrt(max(0.05, 1.0 - dot(d.xz, d.xz))); float DEEP = ${n(p.deep + 0.25)}; vec3 o = vec3(q.x, 0.0, q.y);
+      float tx = abs(d.x > 0.0 ? ${n(p.u1)} - q.x : ${n(p.u0)} - q.x) / max(abs(d.x), 1e-4), tz = abs(d.z > 0.0 ? ${n(p.z1)} - q.y : ${n(p.z0)} - q.y) / max(abs(d.z), 1e-4), ty = DEEP / -d.y, t = min(ty, min(tx, tz)); int face = t == ty ? 0 : t == tx ? 1 : 2; float lip = 0.0, stair = 0.0;
+      for (int i = 0; i < 3; i++) { float m = i == 0 ? ${n(p.steps[0])} : i == 1 ? ${n(p.steps[1])} : ${n(p.steps[2])}, h = ${n(p.deep / 4)} * float(i + 1), a = h / -d.y; vec3 hit = o + d * a; float k = max(${n(p.u1)} - hit.x, hit.z - ${n(p.z0)}); if (a < t && k < m) { t = a; face = 0; stair = 1.0; lip = smoothstep(m - 0.09, m - 0.07, k); break; }
+        float bx = (${n(p.u1)} - m - q.x) / (abs(d.x) < 1e-4 ? 1e-4 : d.x); vec3 hx = o + d * bx; if (d.x > 0.0 && bx > 0.0 && bx < t && -hx.y > h && hx.z - ${n(p.z0)} < m) { t = bx; face = 1; break; } float bz = (${n(p.z0)} + m - q.y) / (abs(d.z) < 1e-4 ? 1e-4 : d.z); vec3 hz = o + d * bz; if (d.z < 0.0 && bz > 0.0 && bz < t && -hz.y > h && ${n(p.u1)} - hz.x < m) { t = bz; face = 2; break; } }
+      vec3 P = o + d * t; vec2 g = (face == 0 ? P.xz : face == 1 ? P.zy : P.xy); float px = max(length(dFdx(vNoise)), length(dFdy(vNoise))) * 1.6, grid = 1.0 - smoothstep(0.03, 0.05 + px * 8.0, min(min(fract(g.x * 8.0), fract(-g.y * 8.0)), 0.5)); grid *= 1.0 - smoothstep(0.02, 0.07, px);
+      vec3 tile = mix(vec3(0.46, 0.68, 0.79), vec3(0.55, 0.76, 0.85), nHash(floor(g * 8.0)) * 0.7) * (1.0 - 0.16 * grid); if (face != 0) { tile *= 0.72; if (-P.y < 0.17) tile = mix(vec3(0.10, 0.27, 0.42), vec3(0.2, 0.45, 0.58), nHash(floor(g * 16.0))); } tile = mix(tile, vec3(0.86, 0.95, 0.93), stair * 0.5 + lip * 0.35);
+      float net = poolNet(face == 0 ? P.xz : face == 1 ? vec2(P.z, P.y) : vec2(P.x, P.y), uTime) * (1.0 - smoothstep(0.03, 0.14, px)); vec3 c = tile * (0.7 + 0.38 * net + 0.1 * smoothstep(0.03, 0.14, px)); float far = t * 1.0 - P.y * 0.6; c *= exp(-vec3(0.42, 0.13, 0.1) * far); diffuseColor.rgb = pow(c, vec3(1.35)) * 0.72; totalEmissiveRadiance += diffuseColor.rgb * uDark * vec3(0.3, 0.42, 0.45); }
+    ${at}`); }; mat.customProgramCacheKey = () => 'ground-pool'; mat.needsUpdate = true; mesh.name = 'pool'; return mesh;
+}
+// Where wild grass does not grow, and where it is mown. For scatter.js
+export const cover = (V, fence) => { const a = p => p.map(q => V.at(...q)), r = (o, e = 0) => a([[o.u0 - e, o.z0 - e], [o.u1 + e, o.z0 - e], [o.u1 + e, o.z1 + e], [o.u0 - e, o.z1 + e]]); return [['#f0f', [{ area: a(fence) }]], ['#000', [{ area: r(COURT, 0.2) }, { area: r(PAD, 0.5) }, { area: a(PAVING), edge: 0.5 }, { area: a(BED), edge: 0.3 }, { line: a(fence), width: 0.7 }]]]; };

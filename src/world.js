@@ -26,6 +26,7 @@ import { meshFirs } from './playground.js';
 import { bareTree, tallTree } from './courtside.js';
 import { HOOP, PLAY, courtPlace, driveways, parkPaths } from './props.js';
 import * as M from './models.js';
+import * as V from './villa.js';
 import { closestOnSegment, inPolygon, forward, headingOf, right } from './geo.js';
 
 export const SIGNS = [['KEDAI KARI', '#b3261e'], ['KEDAI RUNCIT', '#0e6b45'], ['KEDAI 24 JAM', '#d9581c'], ['DOBI 29', '#1f5fa8'], ['RESTORAN', '#8a1f3d'], ['PASAR MINI', '#1b7a6e'], ['KLINIK', '#0f7f9c'], ['KOPITIAM', '#6b3f22'], ['FARMASI', '#2d8a3e'], ['BAKERI', '#c4802a'], ['MANIS BAGUS', '#a83a6b'], ['ROTI CANAI', '#d08a12'], ['GUNTING RAMBUT', '#39414a'], ['ALAT TULIS', '#3b4fa0'], ['TOM YAM', '#c23a22']];
@@ -91,6 +92,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
   ground(scene, of('track').flatMap(r => caps(r, 0)), '#a5885c', 'dirt'); ground(scene, of('lane').filter(r => r.b).flatMap(r => ribbon(r.p, 3)), '#a5a298', 'slab'); ground(scene, of('lane').flatMap(r => caps(r, 0)), '#85868a', 'tar');
   ground(scene, of('street').flatMap(r => caps(r, 0)), '#66696e', 'tar'); ground(scene, of('main').flatMap(r => caps(r, 0)), '#5b5e64', 'tar'); ground(scene, of('primary').flatMap(r => caps(r, 0)), '#54575d', 'tar');
   ground(scene, driveways(W, roadIndex).flatMap(q => quad(...q)), '#c6c1b6', 'slab');
+  const villa = V.villaOf(W); if (villa) { villa.fence = W.gardens.find(g => g.villa).p.map(q => villa.local(...q)); V.lay(villa, villa.fence, (tris, color, kind) => ground(scene, tris, color, kind), m => V.clear(villa, m)); }
   const paint = [];
   for (const r of of('street')) { // dashes down the middle of the streets of The Grove
     const clear = (x, z) => inPolygon(x, z, W.outline) || r.o; for (const [x, z, h] of along(r.p, 3.4)) if (clear(x, z) && ((roadIndex.nearest(x, z, 14, o => o !== r && o.k === 'street')?.edge ?? 9) > 1.4)) paint.push(...dash(x, z, h, 0.62, 0.055));
@@ -151,11 +153,11 @@ export function buildWorld(scene, W, roadIndex, opts) {
   const homes = [];
   for (const [n, [t, x, z, h, w, d, v]] of W.houses.entries()) {
     const r = rand(x, z), zs = d / (t === 1 ? 10 : t === 3 ? 17 : 14);
-    if (t === 3) { const at = [x, z, h, [w / 7, 1, 1]]; const long = v & 16; const home = { n, x, z, h, w, v, car: inPorch(x, z) && !(v & 768) && { ...KINDS[carKind(x, z)], ...porchOf(v) }, y: hill.at(x, z) }; homes.push(home); put(W.looks?.[n] ? 'grove#' + n : v & 128 ? 'lot' + (v & ~64) : long ? 'long' + (v & 1) + (v & 32 ? 'B' : 'A') : 'grove' + (v & 3), ...at, null, home); if (W.looks?.[n]) home.look = W.looks[n]; put('end' + (v & 1) + (v & 64 ? 'gate' : 'wall') + (long ? 'P' : 'M'), ...at, null, home); if (v & 4) put(v & 128 ? long ? 'sideLP' : 'sideLM' : long ? 'longL' : W.looks?.[n]?.side ? 'side#' + n : 'endL', ...at); if (v & 8) put(v & 128 ? long ? 'sideRP' : 'sideRM' : long ? 'longR' : W.looks?.[n]?.side ? 'side#' + n : 'endR', ...at); continue; }
+    if (t === 3) { const at = [x, z, h, [w / 7, 1, 1]]; const long = v & 16; const home = { n, x, z, h, w, v, car: inPorch(x, z) && !(v & 768) && { ...KINDS[carKind(x, z)], ...porchOf(v) }, y: hill.at(x, z) }; homes.push(home); put(W.looks?.[n] ? 'grove#' + n : v & 128 ? 'lot' + (v & ~64) : long ? 'long' + (v & 1) + (v & 32 ? 'B' : 'A') : 'grove' + (v & 3), ...at, null, home); if (W.looks?.[n]) home.look = W.looks[n]; if (!(v & V.VILLA)) put('end' + (v & 1) + (v & 64 ? 'gate' : 'wall') + (long ? 'P' : 'M'), ...at, null, home); if (v & 4 && !(v & V.VILLA)) put(v & 128 ? long ? 'sideLP' : 'sideLM' : long ? 'longL' : W.looks?.[n]?.side ? 'side#' + n : 'endL', ...at); if (v & 8) put(v & 128 ? long ? 'sideRP' : 'sideRM' : long ? 'longR' : W.looks?.[n]?.side ? 'side#' + n : 'endR', ...at); continue; }
     put(t === 1 ? 'kampung' + v : t === 2 ? 'semi' : 'terrace' + v, x, z, h, [1, 1, zs], pick(t === 1 ? TIMBER : t === 2 ? PLASTER.slice(0, 4) : PLASTER, r));
   }
   for (const g of W.gardens) { // fenced lawns of the corner lots
-    if (g.p) { g.p.slice(1).forEach(([x1, z1], i) => { const [x0, z0] = g.p[i], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 2.5)), a = Math.atan2(z1 - z0, x1 - x0); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n; put(g.wall && i >= g.wall[1] && i < g.wall[2] ? g.wall[0] : 'brc', x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, a, [L / n / 2.5, 1, 1]); } }); continue; } // as in the photos: along the verge, with the corner cut off
+    if (g.villa) continue; if (g.p) { g.p.slice(1).forEach(([x1, z1], i) => { const [x0, z0] = g.p[i], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 2.5)), a = Math.atan2(z1 - z0, x1 - x0); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n; put(g.wall && i >= g.wall[1] && i < g.wall[2] ? g.wall[0] : 'brc', x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, a, [L / n / 2.5, 1, 1]); } }); continue; } // as in the photos: along the verge, with the corner cut off
     const [fx, fz] = forward(g.h), [rx, rz] = right(g.h), run = (u0, v0, u1, v1) => { const L = Math.hypot(u1 - u0, v1 - v0), n = Math.max(1, Math.round(L / 2.5)), a = g.h + Math.atan2(-(v1 - v0), u1 - u0); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, u = u0 + (u1 - u0) * t, v = v0 + (v1 - v0) * t; put('fence', g.x + rx * u + fx * v, g.z + rz * u + fz * v, a, [L / n / 2.5, 1, 1]); } };
     const w = g.w / 2, d = g.d / 2, o = g.s * w; run(-w, d, w, d); run(o, d, o, -d); run(w, -d, -w, -d);
   }
@@ -191,6 +193,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
   const single = (g, b) => { const m = new THREE.Mesh(g, mat); m.position.set(b.x, hill.at(b.x, b.z), b.z); m.rotation.y = -b.h; m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   for (const b of W.cafes) single(M.cafe(b.w, b.d), b); single(M.pylon(), W.mercanto);
   { const [x, z] = courtPlace(W.court)(...PLAY), m = new THREE.Mesh(meshFirs(), new THREE.MeshStandardMaterial({ color: '#2a6667', transparent: true, opacity: 0.8, side: THREE.DoubleSide, roughness: 0.7 })); m.position.set(x, hill.at(x, z), z); m.rotation.y = -W.court.h; m.castShadow = true; scene.add(m); } // the see-through fir trees of the playground
+  if (villa) { const [walls, rest] = V.parts(villa.fence); single(walls, villa); const m = new THREE.Mesh(rest, V.timber()); m.position.set(villa.x, hill.at(villa.x, villa.z), villa.z); m.rotation.y = -villa.h; m.castShadow = m.receiveShadow = true; scene.add(m); } // the garden of #313
   const [tb] = W.landmarks; single(M.school(tb.w, tb.d, '#9b3b32'), tb); single(M.gate(), W.grove);
   const box = M.substation(); for (const b of W.substations) single(box, b); { const C = W.court, [fx, fz] = forward(C.h); single(M.hoop(), { x: C.x + fx * HOOP, z: C.z + fz * HOOP, h: C.h }); }
 
@@ -255,7 +258,7 @@ export function buildWorld(scene, W, roadIndex, opts) {
   const blend = (a, b, k) => typeof a === 'number' ? a + (b - a) * k : typeof a === 'string' ? new THREE.Color(a).lerp(new THREE.Color(b), k) : Array.isArray(a) ? a.map((v, i) => blend(v, b[i], k)) : Object.fromEntries(Object.keys(a).map(n => [n, blend(a[n], b[n], k)]));
   { const tops = PLANT.map(v => crownTops(streetTree(v, false), [[0, 0]])[0]?.[1] ?? 0); for (const [i, t] of streetTrees.list.entries()) { const [, x, z, s] = W.trees.filter(t => t[0] === 3)[i]; if (tops[t.kind]) haunts.push({ kind: 'tree', x, y: hill.at(x, z) + tops[t.kind] * s - 0.02, z }); if (tops[t.kind] && toEdge(x, z, W.mound.p) > -8) perches.push([x, hill.at(x, z) + tops[t.kind] * s - 0.01, z]); } }
   return {
-    hill, perches, haunts, cells, scatter, streetTrees, parkTrees, particles, air, homes: indoors, carpark,
+    villa, hill, perches, haunts, cells, scatter, streetTrees, parkTrees, particles, air, homes: indoors, carpark,
     lights: bulbs, get shaky() { return shaky; },
     setTime(hour, day = 0) { // cheap enough to call many times a second: the photographs are only mixed again when it shows
       const { a, b, k } = lookAt(hour), T = blend(TIMES[a], TIMES[b], k), haze = blend(hazeOf(a), hazeOf(b), k), { az, el } = sunAt(hour), A = blend(AIR[a], AIR[b], k), power = T.shade; T.dark = T.night > 0.8;
