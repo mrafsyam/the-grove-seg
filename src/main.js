@@ -47,7 +47,7 @@ import { read, write } from './look.js';
 import { makeMaker } from './maker.js';
 import { makeOnline } from './online.js';
 import { makeOthers } from './others.js';
-import { IN } from './ride.js'; import { makeRules } from './rules.js'; import { forget, keep, recall } from './place.js'; import { FAR, Shot, hold as holdBall, owner, roofed } from './hoop.js'; import { makeBall } from './players.js'; import { makePlayers } from './hereby.js';
+import { IN } from './ride.js'; import { makeRules } from './rules.js'; import { forget, keep, recall } from './place.js'; import { FAR, Shot, owner, roofed } from './hoop.js'; import { LAND, shootPose } from './jumpshot.js'; import { makeBall } from './players.js'; import { makePlayers } from './hereby.js';
 import { makeAccount } from './account.js';
 import { accountsAt } from './username.js';
 import { makeShared } from './shared.js';
@@ -127,20 +127,21 @@ function creatures(dt) {
 const extras = new Extras({ scene, W, cars: cars.all, world, ground, sound, inRoad: (x, z) => (roads.nearest(x, z, 12)?.edge ?? 9) < -1.5, houses: homes.all.filter(h => inPolygon(h.x, h.z, W.outline)), blocked: (x, z) => solids.inWater(x, z) || solids.houses.some(h => Math.hypot(h.x - x, h.z - z) < 9) });
 const social = new Social(), clear = n => !solids.houses.some(h => Math.hypot(h.x - s.x, h.z - s.z) < 45 && blocks(h, n, s)), talk = makeBubbles($('#hud')); // clear: no house between you
 // ---- the basketball of #313 ----
-const ball = world.villa ? new Shot() : null, orange = ball && makeBall(), palms = { a: new THREE.Vector3(), b: new THREE.Vector3() }; if (ball) { orange.visible = false; scene.add(orange); }
+const ball = world.villa ? new Shot() : null, orange = ball && makeBall(); if (ball) { orange.visible = false; scene.add(orange); }
 const LASER = $('#fire').title, ballHere = () => { if (!ball || homes.inside || kind !== 'walk') return false; const [u, z] = world.villa.local(s.x, s.z); return ball.near(u, z, s.y); };
 function handle() { // pick it up, or put it down
   if (ball.held) { ball.drop(...world.villa.local(s.x, s.z)); return sound.thud(0.3); } ball.take(); s.act = null; if (s.move) end(s); sound.ball('pass', 1); hint('ball', touch ? 'Tap Shoot to throw at the ring.' : 'Click or press X to shoot at the ring.');
 }
 function throwBall() {
   if (ball.state !== 'held' || paused || mates?.frozen) return false; const V = world.villa, [u, z] = V.local(s.x, s.z); if (roofed(u, z, s.y)) { toast('Step out from under the roof to shoot', 1800); return false; }
-  const [x, q] = V.at(COURT.ring, COURT.mid); camH = facing(); view.yaw = 0; s.h = headingOf(x - s.x, q - s.z); s.act = null; return ball.shoot(owner(account?.name));
+  const [x, q] = V.at(COURT.ring, COURT.mid); camH = facing(); view.yaw = 0; ball.face = headingOf(x - s.x, q - s.z); s.act = null; return ball.shoot(owner(account?.name));
 }
 function balls(dt) { // after the body is posed
   if (!ball) return; const V = world.villa, ground = world.hill.at(V.x, V.z); let [u, z] = V.local(s.x, s.z), at = null; if (ball.held && (kind !== 'walk' || homes.inside || mates?.frozen || Math.hypot(u - COURT.ring, z - COURT.mid) > FAR)) { ball.home(); if (!mates?.frozen) toast('The ball stays at #313', 1600); }
-  if (ball.held && bike.bones) { const k = ball.state === 'wind' ? Math.min(1, ball.t / 0.3) : 0; if (ball.state === 'wind') { s.v = 0; bike.root.position.y += 0.2 * Math.sin(k * Math.PI / 2); } const p = holdBall(bike, k, small(), palms), [fx, fz] = forward(s.h), [ou, oz] = V.local(p.x + fx * 0.05, p.z + fz * 0.05); at = { u: ou, y: p.y - ground + 0.03, z: oz }; }
-  else if (ball.follow > 0 && bike.bones && kind === 'walk') { holdBall(bike, 1, small(), palms); ball.follow -= dt; bike.root.position.y += Math.max(0, ball.follow) * 0.5; }
-  const was = ball.state, loud = Math.min(1, 6 / Math.max(3, Math.hypot(orange.position.x - camera.position.x, orange.position.z - camera.position.z))); if (dt || at) for (const e of ball.step(dt, at, [u, z])) e === 'in' ? toast(ball.cheer(), 1500) : e === 'out' ? toast('So close!', 1200) : sound.ball(e, loud); if (was === 'wind' && ball.state === 'fly') { ball.follow = 0.4; sound.ball('pass', 0.7); }
+  const form = ball.form, on = form >= 0; if ((ball.held || on) && bike.bones && kind === 'walk' && !mates?.frozen) { // dip, set, jump, let go, follow through (src/jumpshot.js); you turn to the ring first and stand till you have landed
+    if (on && form < LAND) { s.v *= Math.exp(-dt * 16); if (form > 0.2) s.v = 0; const d = angleDiff(ball.face, s.h); s.h += form > 0.24 ? d : d * (1 - Math.exp(-dt * 16)); }
+    const p = shootPose(bike, Math.max(0, form), small()); bike.root.position.y += p.hop; if (ball.held) { bike.root.updateMatrixWorld(); const at3 = bike.person.localToWorld(p.ball), [ou, oz] = V.local(at3.x, at3.z); at = { u: ou, y: at3.y - ground, z: oz }; } }
+  const was = ball.state, loud = Math.min(1, 6 / Math.max(3, Math.hypot(orange.position.x - camera.position.x, orange.position.z - camera.position.z))); if (dt || at) for (const e of ball.step(dt, at, [u, z])) e === 'in' ? toast(ball.cheer(), 1500) : e === 'out' ? toast('So close!', 1200) : sound.ball(e, loud); if (was === 'wind' && ball.state === 'fly') sound.ball('pass', 0.7);
   const [x, q] = V.at(ball.b.u, ball.b.z); orange.position.set(x, ground + ball.b.y, q); orange.rotation.set(-ball.turn, -s.h, 0, 'YXZ'); orange.visible = !(homes.inside && !ball.held) && Math.hypot(x - camera.position.x, q - camera.position.z) < 90;
   if (shine[0] && orange.material.envMap !== shine[0]) { Object.assign(orange.material, { envMap: shine[0], envMapIntensity: shine[1] ?? 1 }); orange.material.needsUpdate = true; }
   const t = ball.held ? 'Shoot' : sights.on ? null : 'Laser', l = $('#fire span'); if (t && l.textContent !== t) { l.textContent = t; $('#fire').classList.toggle('ball', ball.held); $('#fire').title = ball.held ? 'Shoot at the ring (X)' : LASER; }

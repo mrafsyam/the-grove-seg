@@ -100,6 +100,7 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/pieces.js`, `src/house/` | The 44 pieces of furniture and kitchen things, packed by `tools/pack-house.py` and fetched when the first home opens |
 | `src/windows.js` | Curtains or blinds, how far they are drawn, and the colour and strength of the bulbs in each home. `src/build.js` draws them on the plain copies, `src/homes.js` hangs them as cloth in the homes you can enter; checked by `tests/windows.test.js` |
 | `src/court.js` | The basketball: who comes to the court and when, and the game itself, with passes, shots and rebounds; checked by `tests/court.test.js` |
+| `src/jumpshot.js` | Your jump shot at #313: what every joint does in each phase, and both hands kept on the ball till it goes; checked by `tests/jumpshot.test.js` |
 | `src/players.js`, `src/court/` | The players and the ball, packed by `tools/pack-court.py`. The four children share one body, with another face, skin, hair, vest and pair of shoes each |
 | `src/wolves.js` | The werewolves, from 8 pm to 5.30 am: what they hide behind, when they dash on, four times as fast as you walk and off the road where they can, how they flee, and when they howl |
 | `src/streetlights.js` | Which street lights are out or flicker on which night |
