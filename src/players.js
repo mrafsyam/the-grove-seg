@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BALL, dribble } from './court.js';
+import { shootPose } from './jumpshot.js';
 import { clothes, pictures } from './person.js';
 import { makeWalkerBody } from './walkers.js';
 
@@ -26,20 +27,31 @@ export function restyle(mesh, style, flags) {
   }
   mesh.geometry = mergeGeometries([g, ...parts]); mesh.geometry.computeBoundingBox();
 }
+// The sleeves of the children are wide and open: with the arms up you look into them, so they get an inside
+export function lineSleeves({ geometry: g, skeleton }) {
+  const I = g.index.array, si = g.attributes.skinIndex.array, sw = g.attributes.skinWeight.array, arm = new Set(skeleton.bones.flatMap((b, i) => /^(arm|fore)/.test(b.name) ? [i] : [])), on = v => { let k = 0; for (let j = 1; j < 4; j++) if (sw[v * 4 + j] > sw[v * 4 + k]) k = j; return arm.has(si[v * 4 + k]); }, more = [];
+  for (let i = 0; i < I.length; i += 3) if (on(I[i]) && on(I[i + 1]) && on(I[i + 2])) more.push(I[i], I[i + 2], I[i + 1]); const all = new I.constructor(I.length + more.length); all.set(I); all.set(more, I.length); g.setIndex(new THREE.BufferAttribute(all, 1));
+}
 const load = { child: () => import('./court/player.js'), grown: () => import('./court/marcus.js') }, Q = new THREE.Quaternion(), E = new THREE.Euler();
 export async function makePlayer(t) {
-  const [shape, pics] = await Promise.all([load[t.grown ? 'grown' : 'child'](), pictures({ map: url(t.name), normalMap: url(t.grown ? 'marcus' : 'player', '-n') })]), body = makeWalkerBody({ shape: shape.default, mat: clothes(pics) }, 'LR', t.grown ? 1.35 : 1.15, false, 'LR', true, t.name === 'meixin' ? 'her' : 'him', ['down']), { root, mesh, bones: b } = body;
-  if (!t.grown) { restyle(mesh, HAIR[t.name], Uint8Array.from(atob(shape.default.hair), c => c.charCodeAt(0))); mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.75, 0), 1.3); } root.scale.setScalar(t.size); const now = {}, palm = new THREE.Vector3(), other = new THREE.Vector3(), grip = t.grown ? 0.13 : 0.085;
+  const [shape, pics] = await Promise.all([load[t.grown ? 'grown' : 'child'](), pictures({ map: url(t.name), normalMap: url(t.grown ? 'marcus' : 'player', '-n') })]), made = makeWalkerBody({ shape: shape.default, mat: clothes(pics) }, 'LR', t.grown ? 1.35 : 1.15, false, 'LR', true, t.name === 'meixin' ? 'her' : 'him', ['down']), body = { ...made, person: made.root }, { root, mesh, bones: b } = body;
+  if (!t.grown) { lineSleeves(mesh); restyle(mesh, HAIR[t.name], Uint8Array.from(atob(shape.default.hair), c => c.charCodeAt(0))); mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.75, 0), 1.3); } root.scale.setScalar(t.size); const now = {}, palm = new THREE.Vector3(), other = new THREE.Vector3(), grip = t.grown ? 0.13 : 0.085;
   const POSES = { // for each arm: forward, outward, turned in; the forearm: forward, inward; the hand: up
-    aim: () => [0.75, 0.12, 0, 1.75, 0.42, 0.25], look: () => [0.45, 0.14, 0, 1.45, 0.4, 0], pass: k => [0.6 + 0.75 * k, 0.1, 0, 1.45 - 1.2 * k, 0.3, 0], shoot: k => [0.75 + 2.0 * k, 0.1, 0, 1.75 - 1.35 * k, 0.42 - 0.3 * k, 0.25 - 0.8 * Math.max(0, k * 1.6 - 1)],
+    look: () => [0.45, 0.14, 0, 1.45, 0.4, 0], pass: k => [0.6 + 0.75 * k, 0.1, 0, 1.45 - 1.2 * k, 0.3, 0],
     guard: (k, n) => [1.15 + 0.12 * Math.sin(n * 7), 0.42, 0, 0.75, -0.1, 0.3], catch: () => [0.95, 0.12, 0, 0.85, 0.3, 0.2], reach: () => [0.75, 0.15, 0, 0.55, 0.25, 0], dribble: (k, n, s, up) => s === 'R' ? [0.12 + 0.1 * up, 0.12, 0.9, 0.95 + 0.42 * up, 0, 0.35 * (1 - up) - 0.1] : null };
-  let time = 0;
+  const was = new THREE.Vector3(), all = Object.values(b), before = all.map(() => new THREE.Quaternion()), low = new THREE.Vector3(); let time = 0, much = 0, form = 0; // much: how far into the jump shot of src/jumpshot.js; form: seconds into it
   function pose(p, dt, ball) { // ball: given if it is in this player's hands
-    time += dt; body.pose(p, dt); const up = dribble(p.beat ?? 0), k = p.arms === 'shoot' ? Math.min(1, p.t / 0.27) : p.arms === 'pass' ? Math.min(1, p.t / 0.14) : 0;
+    time += dt; body.pose(p, dt); const up = dribble(p.beat ?? 0), k = p.arms === 'pass' ? Math.min(1, p.t / 0.14) : 0;
     for (const s of ['L', 'R']) { const d = s === 'R' ? 1 : -1, to = POSES[p.arms]?.(k, time, s, up), w = now[s] ??= { k: 0, v: [0, 0, 0, 0, 0, 0] }; w.k += ((to ? 1 : 0) - w.k) * (1 - Math.exp(-dt * 12)); if (to) w.v = w.v.map((v, i) => v + (to[i] - v) * (w.k < 0.1 ? 1 : 1 - Math.exp(-dt * (p.arms === 'dribble' || k ? 40 : 14)))); if (w.k < 0.01) continue; const [ax, az, ay, fx, fz, hx] = w.v;
       b['arm' + s].quaternion.slerp(Q.setFromEuler(E.set(ax, 0, d * az, 'XYZ')), w.k); b['fore' + s].quaternion.slerp(Q.setFromEuler(E.set(fx, d * -ay, -d * fz, 'XYZ')), w.k); b['hand' + s].quaternion.setFromEuler(E.set(hx * w.k, 0, 0)); }
-    if (p.arms === 'guard') b.hips.position.y -= 0.03; if (!ball) return; root.updateMatrixWorld(true); const hand = (s, v) => b['hand' + s].localToWorld(v.set(0, -grip, 0));
-    if (p.arms === 'dribble') { hand('R', palm); const floor = p.y + BALL, high = palm.y - BALL * 0.95; ball.x = palm.x; ball.z = palm.z; ball.y = floor + Math.max(0, high - floor) * up; } else { hand('R', palm).add(hand('L', other)).multiplyScalar(0.5); ball.x = palm.x; ball.y = palm.y + (p.arms === 'shoot' ? 0.05 : 0.02); ball.z = palm.z; }
+    if (p.arms === 'guard') b.hips.position.y -= 0.03;
+    const shot = p.arms === 'aim' || p.arms === 'shoot'; if (shot) form = p.arms === 'shoot' ? p.t : 0; much = Math.max(0, Math.min(1, much + (shot ? dt : -dt) / 0.15)); // both hands go to the ball first, then the shot of everybody else
+    if (much > 0) {
+      const w = much * much * (3 - 2 * much); all.forEach((o, i) => before[i].copy(o.quaternion)); low.copy(b.hips.position); const o = shootPose(body, form, t.grown ? false : 'child'); if (w < 1) { all.forEach((o, i) => o.quaternion.copy(before[i].slerp(o.quaternion, w))); b.hips.position.lerpVectors(low, b.hips.position, w); }
+      if (ball && shot) { root.updateMatrixWorld(true); root.localToWorld(o.ball); if (w < 1) o.ball.lerpVectors(was.distanceTo(o.ball) < 1.5 ? was : o.ball, o.ball, w); ball.x = o.ball.x; ball.y = o.ball.y; ball.z = o.ball.z; return; }
+    }
+    if (!ball) return; root.updateMatrixWorld(true); const hand = (s, v) => b['hand' + s].localToWorld(v.set(0, -grip, 0));
+    if (p.arms === 'dribble') { hand('R', palm); const floor = p.y + BALL, high = palm.y - BALL * 0.95; ball.x = palm.x; ball.z = palm.z; ball.y = floor + Math.max(0, high - floor) * up; } else { hand('R', palm).add(hand('L', other)).multiplyScalar(0.5); ball.x = palm.x; ball.y = palm.y + 0.02; ball.z = palm.z; } was.copy(ball);
   }
   return { ...body, pose, tall: t.tall };
 }
