@@ -13,7 +13,7 @@ export function makeOnline(url, on = {}, { Socket = globalThis.WebSocket, clock 
     in: m => { id = m.id; tries = 0; people.clear(); for (const [i, n, s, l] of m.who) add(i, n, s, l); last = null; set('on'); on.clock?.(m.time); on.world?.(null); on.tag?.(m.tag ?? null); for (const [i, stun, safe] of m.hits ?? []) mark(i, stun, safe); },
     come: m => { add(m.id, m.name, null, m.look); on.come?.(m.name); }, go: m => { const p = people.get(m.id); people.delete(m.id); if (p) on.go?.(p.name); },
     look: m => { const p = people.get(m.id); if (p) { p.look = read(m.look); p.name = m.name; } },
-    w: m => on.world?.(m), clock: m => on.clock?.(m),
+    w: m => on.world?.(m), clock: m => on.clock?.(m), ball: m => on.ball?.(m),
     s: m => { for (const [i, s] of m.p) hear(i, s); },
     say: m => { const p = people.get(m.id); if (p) on.say?.(p, String(m.text)); }, said: m => on.said?.(m), shot: m => { const p = people.get(m.id); if (p) on.shot?.(p, m.from, m.to); }, tag: m => on.tag?.(m), tagend: m => on.tagend?.(m, whose),
     hit: m => { const p = whose(m.id); if (p === undefined) return; mark(m.id, m.stun, m.safe); on.hit?.(p, whose(m.by), m); }, five: m => { const a = whose(m.a), b = whose(m.b); if (a !== undefined && b !== undefined) on.five?.(a, b); }, no: m => { as = null; people.clear(); set(['full', 'name', 'twice', 'old'].includes(m.why) ? m.why : 'refused'); },
@@ -30,6 +30,6 @@ export function makeOnline(url, on = {}, { Socket = globalThis.WebSocket, clock 
     // Every frame; s: what encode() made, or null while you are in the menu
     tell(s) { if (state !== 'on') return; const now = clock(), since = (now - sent) / 1000; if (s ? since < EVERY || since < IDLE && !changed(s, last) : last === null) return; sent = now; last = s; say({ t: 'me', s }); },
     // What you do with the others; the server decides what comes of it
-    say(text) { if (state === 'on') say({ t: 'say', text }); }, shot(from, to, at, npc) { if (state === 'on') say({ t: 'shot', from: from.map(two), to: to.map(two), at: at ?? 0, npc }); }, hi(reach, horn = false) { if (state === 'on') say({ t: 'hi', reach, horn }); }, cat(i, up) { if (state === 'on') say({ t: 'cat', i, on: up }); }, wave() { if (state === 'on') say({ t: 'wave' }); }, tag(on = true) { if (state === 'on') say({ t: 'tag', on }); },
+    say(text) { if (state === 'on') say({ t: 'say', text }); }, shot(from, to, at, npc) { if (state === 'on') say({ t: 'shot', from: from.map(two), to: to.map(two), at: at ?? 0, npc }); }, hi(reach, horn = false) { if (state === 'on') say({ t: 'hi', reach, horn }); }, cat(i, up) { if (state === 'on') say({ t: 'cat', i, on: up }); }, ball(what, i) { if (state === 'on') say({ t: 'ball', do: what, i }); }, wave() { if (state === 'on') say({ t: 'wave' }); }, tag(on = true) { if (state === 'on') say({ t: 'tag', on }); },
   };
 }

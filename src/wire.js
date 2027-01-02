@@ -11,7 +11,7 @@ export const KINDS = {
   c: [...at, ['act', CAT], ['say', 1], ['stun', 1], ['by', 0]], // a cat; by: the player who carries it
   b: [['state', BIRD], ['stun', 1], ['x', 100, 'line'], ['z', 100, 'line'], ['h', 100, 'turn'], ['y', 100, 'line'], ['spread', 20, 'line'], ['pitch', 20, 'line'], ['roll', 20, 'line'], ['look', 20, 'line'], ['bow', 20, 'line'], ['power', 20, 'line'], ['call', 10, 'line']], // a crow
   p: [...at, ['up', 100, 'line'], ['arms', ARMS], ['t', 50, 'up'], ['beat', 50, 'up'], ['stun', 1], ['act', 0]], // on the basketball court
-  o: [['x', 100, 'line'], ['z', 100, 'line'], ['y', 100, 'line'], ['turn', 20, 'line'], ['who', 0]], // the ball; who: whose hands it is in, or -1
+  o: [['x', 100, 'line'], ['z', 100, 'line'], ['y', 100, 'line'], ['turn', 20, 'line'], ['who', 0], ['form', 50, 'up'], ['from', 0]], // a basketball; who: whose hands it is in: a player, 0 nobody, -1 to -5 somebody on the court; form: seconds into the jump shot of player `from`, or -1
   d: [...at, ['lean', 50, 'line'], ['stun', 1], ['act', 0]], // the delivery rider
   w: [...at, ['howl', 10], ['does', DOES], ['stun', 1]], // a werewolf
   g: [...at, ['y', 100, 'line'], ['does', DOES], ['on', ON], ['fade', 20, 'line'], ['going', 0], ['stun', 1]], // the ghost

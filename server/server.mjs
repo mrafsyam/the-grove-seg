@@ -7,6 +7,7 @@ import { WebSocketServer } from 'ws';
 import { Village, STEP, walker } from '../src/village.js';
 import { worldClock } from '../src/day.js';
 import { VERSION, decode } from '../src/friends.js';
+import { owner } from '../src/hoop.js';
 import { makeAccounts } from './accounts.mjs';
 import { makeCats } from './cats.mjs';
 import { BOLT, makePlay } from './play.mjs';
@@ -47,6 +48,10 @@ export async function startServer({ port = 8080, host, origins = ['https://the-g
   const DO = { // what a player does with those who live here
     hi(me, m) { const t = Date.now(); if (t < (me.greets ?? 0)) return; me.greets = t + 400; village.hi(me.id, Number(m.reach) || 12, m.horn === true); },
     cat(me, m) { if (m.on === true) { if (Number.isInteger(m.i)) village.pick(me.id, m.i); } else village.putDown(me.id); },
+    ball(me, m) { // pick a basketball up, shoot it, or put it down; whoever asks for one they cannot have is told so
+      const { balls } = village; if (m.do === 'drop') return balls.drop(me.id); const free = Date.now() >= (me.stunned ?? 0);
+      if (m.do === 'take') { if (!free || !balls.take(me.id, village.players.get(me.id), m.i, 1.5)) send(me.ws, { t: 'ball', no: true }); } else if (m.do === 'shoot') { const plan = free && balls.shoot(me.id, owner(me.name)); send(me.ws, plan ? { t: 'ball', ...plan } : { t: 'ball', no: true }); }
+    },
   };
   wss.on('connection', ws => {
     let me = null, allowance = 40, last = Date.now(); ws.alive = true; const late = setTimeout(() => ws.close(1008, 'no hello'), 8000);
@@ -69,7 +74,7 @@ export async function startServer({ port = 8080, host, origins = ['https://the-g
   });
   // Ten times a second the world moves on, and everybody hears where the players are who moved, and what is new about those who live here
   let then = performance.now(), behind = 0, beats = 0; const turn = () => {
-    const now = performance.now(); behind = Math.min(0.5, behind + (now - then) / 1000); then = now; while (behind >= STEP) { behind -= STEP; village.step(STEP); } play.step(world); const all = [...world.players.values()];
+    const now = performance.now(); behind = Math.min(0.5, behind + (now - then) / 1000); then = now; while (behind >= STEP) { behind -= STEP; village.step(STEP); } play.step(world); const all = [...world.players.values()]; for (const p of all) if (Date.now() < (p.stunned ?? 0)) village.balls.drop(p.id);
     const news = all.filter(p => p.fresh); for (const p of news) p.fresh = false; if (news.length) for (const p of all) { const others = news.filter(q => q !== p); if (others.length) send(p.ws, { t: 's', p: others.map(q => [q.id, q.state]) }); }
     if (++beats % 50 === 0) tell(world, { t: 'clock', ...hours() }); if (!village.players.size) return; const now2 = village.snapshot(); for (const p of all) { const you = village.players.get(p.id); if (you && !send(p.ws, Village.told(now2, you, p.told))) p.told.clear(); } // somebody who missed one is told everything again
   }, ticking = setInterval(() => { try { turn(); } catch (e) { log(`the world stumbled: ${e.stack}`); } }, beat);

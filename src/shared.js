@@ -5,7 +5,7 @@ import { tick } from './greet.js';
 import { Story } from './wire.js';
 
 const place = ['x', 'z', 'h', 'v', 'look', 'stun'];
-// game: { everybody, cats, flock, extras, homes, blaster, get you, get held, hear(kind, x, z, much, i), greeted(p), lost(), holder(id): [where somebody else who carries a cat is, 'kid' or 'adult'] }
+// game: { everybody, balls, cats, flock, extras, homes, blaster, get you, get held, hear(kind, x, z, much, i), greeted(p), lost(), holder(id): [where somebody else who carries a cat is, 'kid' or 'adult'] }
 export function makeShared(game, id = () => 0) {
   const { everybody, flock, extras, homes, blaster } = game, story = new Story(), open = new Map(), dazed = new Set(), names = new Map(); let on = false, doubt = 0;
   const put = (n, o) => { for (const k of place) n[k] = o[k]; return n; };
@@ -24,8 +24,8 @@ export function makeShared(game, id = () => 0) {
         put(n, o); n.act = o.act; n.say = o.say ? 0.7 : 0; c.by = o.by; if (o.by) { const [at, who] = game.holder(o.by) ?? []; if (at) carry(n, at, who); return; } daze(n, 0.34, { pet: true, wild: true, shown: () => !!c.body?.root.visible }, here);
       });
       flock.birds.forEach((b, i) => { const o = all.get('b' + i); if (!o) return; Object.assign(b, o); b.flap += dt * 22 * b.power; names.set(b, 'b' + i); daze(b, 0.22, { bird: true }, here); });
-      const g = extras.game, ball = all.get('o0'); let some = false; g.folk.forEach((p, i) => { const o = all.get('p' + i); p.gone = !o; if (!o) return; some = true; put(p, o); p.arms = o.arms; p.t = o.t; p.beat = o.beat; p.y = g.at(p.x, p.z) + o.up; names.set(p, 'p' + i); speak(p, o.act, dt); daze(p, p.tall, {}, here); }); g.phase = some ? 'play' : 'off';
-      if (ball) { Object.assign(g.ball, { x: ball.x, y: ball.y, z: ball.z, turn: ball.turn }); g.state = ball.who < 0 ? 'loose' : 'held'; g.who = g.folk[ball.who] ?? g.folk.find(p => !p.gone) ?? g.folk[0]; }
+      const g = extras.game, its = [...all].find(([k, o]) => k[0] === 'o' && o.who < 0)?.[1]; let some = false; g.folk.forEach((p, i) => { const o = all.get('p' + i); p.gone = !o; if (!o) return; some = true; put(p, o); p.arms = o.arms; p.t = o.t; p.beat = o.beat; p.y = g.at(p.x, p.z) + o.up; names.set(p, 'p' + i); speak(p, o.act, dt); daze(p, p.tall, {}, here); }); g.phase = some ? 'play' : 'off';
+      g.state = its ? 'held' : 'loose'; g.who = its ? g.folk[-its.who - 1] : null; if (its) Object.assign(g.ball, { x: its.x, y: its.y, z: its.z, turn: its.turn }); game.balls?.hear(all);
       const d = all.get('d0'); if (d) { const n = put(extras.delivery.n ??= { y: 0 }, d); n.lean = d.lean; names.set(n, 'd0'); speak(n, d.act, dt); daze(n, 1.6, {}, here); } else extras.delivery.n = null;
       extras.pack.all.forEach((w, i) => { const o = all.get('w' + i); if (!o) return w.n = null; const n = put(w.n ??= { y: 0 }, o); n.howl = o.howl; n.does = o.does; names.set(n, 'w' + i); daze(n, 1.9, {}, here); });
       const q = all.get('g0'), G = extras.ghosts; if (q) { const n = put(G.n ??= { on: {} }, q); n.y = q.y; n.does = q.does; if (n.on.kind !== q.on) n.on = { kind: q.on }; G.fade = q.fade; G.going = !!q.going; names.set(n, 'g0'); daze(n, 1.68, {}, here); } else { G.n = null; G.fade = 0; }
