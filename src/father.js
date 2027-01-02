@@ -11,13 +11,13 @@ export async function loadFather(pictures) { const p = pictures(url); him ??= (a
 // ---- shape ----
 const fromOcta = a => { const n = new Float32Array(a.length / 2 * 3); for (let i = 0, k = 0; i < a.length; i += 2, k += 3) { let x = a[i] / 32767, y = a[i + 1] / 32767; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const u = x; x = (1 - Math.abs(y)) * Math.sign(u || 1); y = (1 - Math.abs(u)) * Math.sign(y || 1); } const l = Math.hypot(x, y, z); n[k] = x / l; n[k + 1] = y / l; n[k + 2] = z / l; } return n; };
 const steps = (s, T, k = 1) => { const b = raw(s, Uint8Array), two = T.BYTES_PER_ELEMENT > 1, n = two ? b.length / 2 : b.length, m = n / k, a = new T(n); for (let c = 0, j = 0; c < k; c++) for (let i = 0, v = 0; i < m; i++, j++) a[i * k + c] = v = v + (two ? b[j] | b[n + j] << 8 : b[j]) & 65535; return a; }; // written as steps from one point to the next, which packs better
-function build(s) {
+export function build(s) {
   const g = new THREE.BufferGeometry(), n = s.count, set = (name, a, size, whole) => g.setAttribute(name, new THREE.BufferAttribute(a, size, whole));
   set('position', Float32Array.from(steps(s.position, Int16Array, 3), v => v * 2 / 32767), 3); set('normal', fromOcta(steps(s.normal, Int16Array, 2)), 3); set('uv', steps(s.uv, Uint16Array, 2), 2, true); set('skinIndex', raw(s.skinIndex, Uint8Array), 4); set('skinWeight', raw(s.skinWeight, Uint8Array), 4, true);
   set('aPart', raw(s.part, Uint8Array), 1); set('color', s.color ? Float32Array.from(raw(s.color, Uint8Array), v => (v / 255) ** 2) : new Uint8Array(n * 3).fill(255), 3, !s.color); g.setIndex(new THREE.BufferAttribute(steps(s.index, Uint16Array), 1)); g.userData.pack = s.pack; return g;
 }
 // The faces: for each, how far every point moves from the calm one, and how the skin turns with it
-function faces(g, s) {
+export function faces(g, s) {
   g.setAttribute('aAlong', new THREE.BufferAttribute(steps(s.along, Int8Array, 3), 3, true));
   const p = g.attributes.position.array, n = p.length / 3, moved = steps(s.moved, Uint16Array), d = steps(s.morph, Int8Array, 3), m = moved.length, index = g.index.array, same = new Map(), home = new Uint32Array(n);
   for (let i = 0; i < n; i++) { const k = `${Math.round(p[i * 3] * 2e4)},${Math.round(p[i * 3 + 1] * 2e4)},${Math.round(p[i * 3 + 2] * 2e4)},${g.attributes.aPart.array[i]}`; if (!same.has(k)) same.set(k, i); home[i] = same.get(k); }
