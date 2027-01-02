@@ -52,7 +52,10 @@ export const idOf = (look, part) => FIELDS[part][look[part]][0];
 export const isChild = look => idOf(look, 'body') === 'kid'; // a boy or a girl, made from the son: no beard, no backpack, and one kind of face
 export const WRAPPED = new Set(['scarf', 'cap', 'beanie', 'bucket', 'bandana']); // what is on the head has the colour of cloth
 // The face and the hair that each starts with
-export const SUITS = [{ face: 0, hair: 0, hairColour: 0 }, { face: 1, hair: 5, hairColour: 2 }];
+export const SUITS = [{ face: 0, hair: 0, hairColour: 0 }, { face: 1, hair: at('hair', 'bun'), hairColour: 1 }];
+// What a woman wears before anything was chosen: a navy T-shirt and charcoal yoga pants. Whoever has chosen something already keeps it
+export const WOMAN = { skin: 1, topColour: 8, legs: at('legs', 'yoga'), legsColour: 0 };
+export const unchosen = look => ['skin', 'top', ...Object.keys(WOMAN)].every(k => look[k] === FIRST[k]);
 // What a girl starts with: dark brown plaits, a teal dress, navy leggings and white shoes
 export const GIRL = { ...SUITS[1], hair: at('hair', 'plaits'), hairColour: 1, top: at('top', 'pinafore'), topColour: 6, legs: at('legs', 'leggings'), legsColour: 8, shoes: at('shoes', 'velcro'), shoeColour: 1 };
 export const suitOf = (sex, child) => sex && child ? GIRL : SUITS[sex];

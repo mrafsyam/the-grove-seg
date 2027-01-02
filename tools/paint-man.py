@@ -18,10 +18,8 @@ bump = lambda x, y, a, b: np.exp(-((x / a) ** 2) - (y / b) ** 2)
 def dip(PIC, x, y): # the picture at a place, smooth between its points
     px = np.clip((x + .1) / .2 * 1024 - .5, 0, 1022.99); py = np.clip((1.72 - y) / .23 * 1024 - .5, 0, 1022.99); i, j = px.astype(int), py.astype(int); u, v = (px - i)[..., None], (py - j)[..., None]
     return (PIC[j, i] * (1 - u) + PIC[j, i + 1] * u) * (1 - v) + (PIC[j + 1, i] * (1 - u) + PIC[j + 1, i + 1] * u) * v
-HERS = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'woman-face.webp')).convert('RGB'), float); HER_PLAIN = np.median(HERS[660:700, 300:380].reshape(-1, 3), axis=0) # the women: from Aina (tools/pack-woman.py)
-def skin(x, y, much, hers=False): # 1 is plain skin. Outside the face nothing is left of it
+def skin(x, y, much): # 1 is plain skin. Outside the face nothing is left of it
     s = np.abs(x); e = bump(s - EYE[0], y - EYE[1], .019, .014); n = bump(s, y - 1.586, .024, .013); l = bump(s, y - 1.5503, .03, .0095); j = .007 * step(.03, .062, s) * step(1.625, 1.585, y); r = dip(PIC, s - (s - EYE[0]) * .26 * e - s * .2 * n - j, y - (y - EYE[1]) * .42 * e - (y - 1.5503) * .2 * l) / PLAIN
-    if hers: w = step(1.25, .8, np.hypot(x / .036, (y - 1.549) / .017))[..., None]; r = r ** (.5 / much) * (1 - w) + (dip(HERS, s, y) / HER_PLAIN) * w # her mouth; the rest more softly
     r = r + (np.maximum(r, .97) - r) * (.75 * bump(s - .034, y - 1.607, .022, .0085))[..., None] # no tired eyes
     return 1 + (np.clip(r, .42, 1.2) ** much - 1) * (step(1, .8, np.hypot(x / .078, (y - 1.598) / .098)) * step(1.508, 1.522, y) * step(1.683, 1.672, y))[..., None]
 
@@ -97,7 +95,3 @@ def save_about(name): # roughness is in the green, for the clothes too
     a = about.copy(); a[1536:] = np.dstack((0 * rough, rough, rough * 0 + 255))[1536:]; Image.fromarray(a.astype('u1')).resize((1024, 1024), Image.BOX).save(f'src/man/{name}.webp', lossless=True, quality=100, method=6)
 save_about('man-r')
 
-for name, bold in (('her', False), ('her-bold', True)): # the women, and with fuller brows
-    for i, how in enumerate(FACES.values()): x, y = i % 4 * 512, i // 4 * 512; sheet[y:y + 512, x:x + 512], about[y:y + 512, x:x + 512] = face(at_face[0], at_face[1], None, soft_=True, bold=bold, **how)
-    Image.fromarray(np.clip(sheet, 0, 255).astype('u1')).save(f'src/man/{name}.webp', quality=88, method=6)
-save_about('her-r')

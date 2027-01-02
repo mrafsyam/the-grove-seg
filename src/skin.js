@@ -19,6 +19,9 @@ const FRAGMENT = `
 #ifndef IRIS
   #define IRIS 0.455 // the radius of the iris, as a part of the eye's
 #endif
+#ifndef HUE
+  #define HUE vec3(0.2, 0.082, 0.03) // and its colour
+#endif
 #ifndef BROWN
   #define BROWN 1.0 // how light the iris is
   #define WHITE 1.0 // and the ball round it
@@ -34,7 +37,7 @@ const EYE = `
     vec3 p = o - look * (-b - sqrt(h)), n = normalize(p), g = normalize(vec3(uGaze, -1.0)), sx = normalize(cross(vec3(0.0, 1.0, 0.0), g)), sy = cross(g, sx); float size = R * IRIS, r = length(vec2(dot(p, sx), dot(p, sy))) / size;
     vec3 white = mix(vec3(0.66, 0.61, 0.57), vec3(0.56, 0.3, 0.25), smoothstep(0.55, 0.95, abs(p.x) / R) * 0.7) * WHITE, colour = white; float bulge = 1.0 - smoothstep(0.75, 1.12, r); vec3 clear = normalize(n + 0.55 * bulge * (n - g * dot(n, g)));
     if (r < 1.15) { vec3 d = refract(-look, clear, 0.725); float deep = (dot(p, g) - R * 0.86) / max(-dot(d, g), 0.2); vec3 i = p + d * deep; vec2 q = vec2(dot(i, sx), dot(i, sy)) / size; float k = length(q), a = atan(q.y, q.x);
-      float ray = wave1(a * 9.0 + 40.0).x * 0.6 + wave1(a * 23.0 + 90.0).x * 0.4; vec3 iris = mix(vec3(0.045, 0.017, 0.007), vec3(0.2, 0.082, 0.03), ray * smoothstep(0.34, 0.6, k) * (1.0 - smoothstep(0.7, 0.98, k))); iris *= BROWN + 1.5 * BROWN * smoothstep(0.3, -0.7, q.y); // light gathers below
+      float ray = wave1(a * 9.0 + 40.0).x * 0.6 + wave1(a * 23.0 + 90.0).x * 0.4; vec3 iris = mix(vec3(0.045, 0.017, 0.007), HUE, ray * smoothstep(0.34, 0.6, k) * (1.0 - smoothstep(0.7, 0.98, k))); iris *= BROWN + 1.5 * BROWN * smoothstep(0.3, -0.7, q.y); // light gathers below
       iris = mix(iris, vec3(0.012, 0.007, 0.005), smoothstep(0.78, 0.97, k)); iris = mix(vec3(0.003), iris, smoothstep(0.36, 0.43, k)); colour = mix(iris, white, smoothstep(0.9, 1.06, r)); }
     lid = mix(0.28, 1.0, smoothstep(0.5, 0.8, about.r)); diffuseColor.rgb = mix(diffuseColor.rgb, colour * lid, cover); skinned *= 1.0 - cover; eyed = cover; window = bulge; eyeNormal = normalize(restX * clear.x + restY * clear.y + restZ * clear.z);
 `;

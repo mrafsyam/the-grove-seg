@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The face and the long hair of the women in the character maker, from the CC0 model Woman in Cardigan (https://mint.gg/free-3d-models/woman-in-cardigan), who is also the neighbour Aina.
+"""The long hair of the women in the character maker, from the CC0 model Woman in Cardigan (https://mint.gg/free-3d-models/woman-in-cardigan), who is also the neighbour Aina.
 Usage: python3 tools/pack-woman.py woman-in-cardigan.glb   (needs numpy and Pillow)
-Writes tools/woman-face.webp, which tools/paint-man.py paints with, and src/man/hair/long.js. She is laid over the head of tools/sculpt-man.mjs by her eyes and her mouth."""
+Writes src/man/hair/long.js. She is laid over the head of tools/sculpt-man.mjs by her eyes and her mouth."""
 import base64, io, json, os, struct, sys
 import numpy as np
 from PIL import Image, ImageFilter
@@ -21,30 +21,6 @@ def reshape(q):
     h = np.where(y > 1.47, np.maximum(step(1.5, 1.55, y), step(-.02, -.045, z) * step(1.47, 1.498, y)), 0); f = b['head'] * (1 - b['jaw'] * step(1.625, 1.53, y)); px = px + (X * f - px) * h; pz = pz + (.046 + (z - .046) * (b['head'] + (f - b['head']) * .4) - pz) * h; return np.stack([px * np.sign(x), y + (1.51 + (y - 1.51) * b['head'] - y) * h, pz], 1)
 size = (EYE - MOUTH) * HERS['head'] / (.795 - .7245); Q = np.stack([-(P[:, 0] - .009) * size, (P[:, 1] - .795) * size + 1.51 + (EYE - 1.51) * HERS['head'], -(P[:, 2] * size - .0523)], 1)
 def undo(q): r = q.copy(); [r.__iadd__(q - reshape(r)) for _ in range(40)]; return r
-
-# ---- her face from the front, as tools/man-face.webp is: 0.2 wide from -0.1, 0.23 high from 1.49 ----
-S = 1024; R = undo(Q); near = T[(Q[T][:, :, 1] > 1.44).any(1)]
-def front(points): # which triangle is seen at every place, and where in it
-    x = (points[:, 0] + .1) / .2 * S - .5; y = (1.72 - points[:, 1]) / .23 * S - .5; z = -points[:, 2]; deep = np.full((S, S), -9.); which = np.full((S, S), -1); part = np.zeros((S, S, 3))
-    for t, v in enumerate(near):
-        a, b = x[v], y[v]; x0, x1, y0, y1 = max(0, int(np.ceil(a.min()))), min(S - 1, int(a.max())), max(0, int(np.ceil(b.min()))), min(S - 1, int(b.max())); e = (b[1] - b[2]) * (a[0] - a[2]) + (a[2] - a[1]) * (b[0] - b[2])
-        if x0 > x1 or y0 > y1 or abs(e) < 1e-9: continue
-        X, Y = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1)); u = ((b[1] - b[2]) * (X - a[2]) + (a[2] - a[1]) * (Y - b[2])) / e; w = ((b[2] - b[0]) * (X - a[2]) + (a[0] - a[2]) * (Y - b[2])) / e; s = 1 - u - w; q = u * z[v[0]] + w * z[v[1]] + s * z[v[2]]
-        on = (u >= -1e-6) & (w >= -1e-6) & (s >= -1e-6) & (q > deep[y0:y1 + 1, x0:x1 + 1]); deep[y0:y1 + 1, x0:x1 + 1][on] = q[on]; which[y0:y1 + 1, x0:x1 + 1][on] = t; part[y0:y1 + 1, x0:x1 + 1][on] = np.stack([u, w, s], -1)[on]
-    return which, part, deep
-which, part, deep = front(R); colour = look((U[near[np.maximum(which, 0)]] * part[..., None]).sum(2)); X, Y = np.meshgrid(-.1 + (np.arange(S) + .5) / S * .2, 1.72 - (np.arange(S) + .5) / S * .23); A = np.abs(X)
-def blur(a, r): # a soft brush of r points, along one way and then the other
-    k = np.exp(-.5 * (np.arange(-int(3 * r), int(3 * r) + 1) / r) ** 2); k /= k.sum(); n = len(k) // 2;
-    for axis in (0, 1): pad = [(0, 0)] * a.ndim; pad[axis] = (n, n); q = np.moveaxis(np.pad(a.astype(float), pad, 'edge'), axis, -1); long = q.shape[-1] + len(k); a = np.moveaxis(np.fft.irfft(np.fft.rfft(q, long) * np.fft.rfft(k, long), long)[..., 2 * n:2 * n + S], -1, axis)
-    return a
-skin = (which >= 0) & (colour[..., 0] > 165) & (colour[..., 2] > 112) & (colour[..., 0] - colour[..., 2] < 88) & (deep > .03) & (Y > 1.512) & (Y < 1.69) | (np.hypot(X / .034, (Y - MOUTH) / .016) < 1)
-skin = blur(skin.astype(float), 5) > .93 # a little inside its edge
-skin &= ~((np.hypot((A - .0355) / .026, (Y - 1.627) / .019) < 1) | (np.abs(Y - 1.642) < .01) & (A > .009) & (A < .07)) # the eyes and the brows are painted anew
-both = lambda a: a[:, ::-1]; w = skin.astype(float); sym = (colour * w[..., None] + both(colour) * both(w)[..., None]) / np.maximum(w + both(w), 1)[..., None]; w = np.maximum(w, both(w)) # both halves of her face are made alike
-fill, much = sym * w[..., None], w.copy()
-for r in (4, 9, 20, 45, 90, 180): a, b = blur(sym * w[..., None], r), blur(w, r); fill, much = np.where((much < .5)[..., None] & (b > .02)[..., None], a / np.maximum(b, 1e-3)[..., None], np.where((much > .5)[..., None], fill, fill)), np.maximum(much, b > .02)
-soft = blur(w, 6)[..., None]; out = fill * soft + blur(fill, 10) * (1 - soft); out[~np.isfinite(out) | (out < 60)] = 190 # nothing of hers out there
-Image.fromarray(np.clip(out, 0, 255).astype('u1')).save(f'{HERE}/woman-face.webp', quality=92, method=6)
 
 # ---- her hair: what has its colour, cut out along a smooth line, with an inner side ----
 T = T[(Q[T][:, :, 1] > 1.2).any(1)]; use, T = np.unique(T, return_inverse=True); T = T.reshape(-1, 3); V, W = Q[use], U[use]

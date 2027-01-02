@@ -5,7 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
-- [ ] Character maker, women: her face and hair are those of Aina's model, with all clothes, figures and haircuts as before (built and tested, not live yet)
+- [ ] Character maker, women: rebuilt from Raf's two sheets of a grown-up woman, with her own head, twelve faces, hair in a bun, arms and T-shirt; all clothes, figures and haircuts fit her (built and tested, not live yet)
 - [ ] Character maker, girl Kid: from Raf's two sheets, with her own face, plaits with bows, pinafore dress, short leggings and strap trainers (built and tested, not live yet)
 - [ ] Father runs like the Son: upright, 13 degrees forward, arms swinging front to back (built and tested, not live yet)
 - [ ] The river between the rows as in Raf's two photos and short film: almost dry, grass and bushes, stones along its bed, its fences, old walls, crash barriers and the bare hill behind (built and tested, not live yet)

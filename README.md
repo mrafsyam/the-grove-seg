@@ -65,7 +65,8 @@ Every home has a reference number, drawn on `docs/house-numbers.png`. Homes that
 | `src/man.js`, `src/man/` | The grown-up: shaped by `tools/sculpt-man.mjs`, painted by `tools/paint-man.py`, seated at the grips or walking |
 | `src/bottoms.js`, `src/leg.js`, `tools/sculpt-shoes.mjs` | Bottoms and shoes of your own character. The cloth is made in the browser from one pair of trousers, cut and widened for each style; the shoes are made by `node tools/sculpt-shoes.mjs` (`src/man/shoes.js`) |
 | `tools/hairs.mjs`, `src/man/hair/` | The haircuts and hats a player can choose: made by `node tools/sculpt-man.mjs hairs [names]`, one file each, fetched when somebody wears it |
-| `tools/pack-woman.py`, `src/man/hair/long.js`, `src/man/her.webp` | The woman of the character maker: her hair and the colours of her mouth come from a CC0 model that is not in the repository (`tools/pack-woman.py`), the rest of her face is painted by `tools/paint-man.py` |
+| `src/her.js`, `tools/woman/` | The woman of the character maker: her head with twelve faces, skin, eyes, the hair in a bun, and the T-shirt and arms every top is cut from (`src/man/her.js`, `her*.webp`). `tools/woman/README.md` tells how she is built |
+| `tools/pack-woman.py`, `src/man/hair/long.js` | The long haircut, from a CC0 model that is not in the repository |
 | `src/garments.js` | The tops a player can choose, 20 for men and 25 for women: cut and sewn from the T-shirt that the figure already has when somebody puts one on, so nothing more is fetched, and the patterns drawn on them. The child's (`src/youngrider.js`) are made from the son's shirt with the same patterns. Which are offered to whom is in `RACKS` in `src/look.js` |
 | `src/look.js`, `src/wardrobe.js`, `src/maker.js` | Your own character: what can be chosen and how it is written down in a few numbers, how the grown-up is reshaped and dressed as it, and the maker in the menu. `tools/sculpt-man.mjs` also makes the haircuts and clothes (`src/man/wardrobe.js`, fetched only when needed); `tools/shoot-samples.mjs` takes the small pictures. A list in `look.js` only grows at its end, so that saved characters keep their meaning |
 | `src/manmoves.js` | His moves on foot, such as jumping, sniping and sleeping, and the face that goes with each. Checked by `tests/manmoves.test.js` |
@@ -147,7 +148,7 @@ The grown-up's body is [A-Pose Male Character](https://mint.gg/free-3d-models/a-
 
 The other neighbours are from that library too, all CC0, given bones by `tools/pack-walkers.py` and `tools/pack-crowd.py`; the file names are listed at the top of those scripts. The newest four are Anime Woman Character, Teenage Girl Character, Woman in Maxi Dress and Girl in Dress; the eyes of the last two are drawn anew with `tools/rig.py`.
 
-The woman a player can make has the hair, and a face drawn after that, of [Woman in Cardigan](https://mint.gg/free-3d-models/woman-in-cardigan) from that library, CC0. The girl Kid is made from the kid, after two drawn sheets that Raf sent; they are not in this repository.
+The woman a player can make starts from the base body of [MakeHuman](http://www.makehumancommunity.org), CC0, shaped after two sheets that Raf sent, which are not in this repository. Her long haircut is that of [Woman in Cardigan](https://mint.gg/free-3d-models/woman-in-cardigan) from that library, CC0. The girl Kid is made from the kid, after two drawn sheets that Raf sent; they are not in this repository.
 
 The kid's face starts from a generic adult face model (realistic-human-face.glb, CC0), reshaped to a made-up child's by `tools/sculpt-kid-head.py`; the rest of his head, his hair and his expressions are made for this game.
 
