@@ -1,7 +1,7 @@
 // Moves and expressions, shared by everybody you can be. A character brings { MOVES, FACES, pose(body, id, t, k), wear(id) };
 // here is what is the same for all: easing from one pose into the next, and which move starts by itself.
 // MOVES: [{ id, label, on: 'foot' | 'ride', face, hold: until you move off, len: or seconds,
-// stay: goes on while you move, still: you cannot move during it }], FACES: [{ id, label }].
+// stay: goes on while you move, still: you cannot move during it, unlisted: not in the menu (the game may still start it) }], FACES: [{ id, label }].
 import * as THREE from 'three';
 
 const smooth = t => t * t * (3 - 2 * t);

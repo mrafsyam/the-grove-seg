@@ -7,6 +7,7 @@ import { clamp, ease } from './sculpt.js';
 
 export const FACES = [['neutral', 'Neutral'], ['joy', 'Joyful'], ['angry', 'Pouting'], ['wow', 'Surprised'], ['sad', 'Sad'], ['silly', 'Silly'], ['firm', 'Determined'], ['yuck', 'Disgusted'], ['sleepy', 'Sleepy'], ['scared', 'Scared']].map(([id, label]) => ({ id, label }));
 // jaw: how far the chin drops. wide, up: where the corners of the mouth go. round: lips pushed forward into an O. lift: upper lip up. drop: lower lip down. press: lips together. pout: lower lip forward.
+// one: the side whose lid alone goes to `shut`. side: the side whose corner of the mouth goes up, the other hardly does.
 // gaze: where the eyes turn with it, left and up, in radians. cheek: up. wrinkle: the nose. inner, outer: the two ends of the brows, up or down. knit: brows together. open: the upper lid, 1 as usual and 0 shut. under: the lower lid, 0 as usual and 1 up to the upper one.
 const LOOK = {
   neutral: {}, blink: { open: 0 },
@@ -18,6 +19,10 @@ const LOOK = {
   firm: { wide: 0.0014, up: 0.0002, press: 0.5, inner: -0.005, outer: 0.0008, knit: 0.003, open: 0.92, under: 0.1, gaze: [0, -0.02] },
   yuck: { jaw: 0.0038, wide: 0.0012, up: -0.0034, lift: 0.0042, drop: 0.0014, wrinkle: 1, cheek: 0.0044, inner: -0.0056, outer: -0.0006, knit: 0.0034, open: 0.78, under: 0.24, gaze: [0.08, -0.06] },
   sleepy: { jaw: 0.0142, round: 0.0026, lift: 0.0026, drop: 0.0024, open: 0, inner: 0.0016, outer: 0.0034, cheek: 0.0016, gaze: [0, -0.28] },
+  smile: { wide: 0.0068, up: 0.0062, lift: 0.0006, cheek: 0.0042, open: 0.97, under: 0.2, inner: 0.0014, outer: 0.0014, gaze: [0, -0.02] },
+  wink: { wide: 0.0074, up: 0.0066, lift: 0.0008, cheek: 0.0056, open: 1, under: 0.24, inner: 0.0012, outer: 0.0016, one: 1, shut: 0.02 },
+  smug: { wide: 0.0046, up: 0.0056, press: 0.3, cheek: 0.0024, open: 0.72, under: 0.16, inner: -0.0014, outer: 0.0038, side: -1, gaze: [0.22, 0] },
+  tired: { jaw: 0.0052, up: -0.0022, drop: 0.001, inner: 0.0036, outer: -0.0018, knit: 0.001, open: 0.46, under: 0.1, gaze: [0, -0.16] },
   scared: { jaw: 0.0034, wide: 0.0022, up: -0.0024, lift: 0.0006, drop: 0.0012, inner: 0.0066, outer: -0.0006, knit: 0.0024, open: 1.24, under: 0.02, gaze: [-0.1, 0.05] },
 };
 const SHAPES = Object.keys(LOOK).filter(n => n !== 'neutral'), [EX, EY, EZ, ER] = HEAD.eye, MW = HEAD.mouth, [EW, HI, LO] = HEAD.eyelid, LINE = 0.8024;
@@ -33,9 +38,9 @@ const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), g = (v, s) =>
 const mouthLine = x => LINE + 0.0011 * (Math.abs(x) / MW) ** 2.2 - 0.0008 * g(x, 0.0045);
 let raw; const decode = () => raw ??= (() => { const at = (k, T) => new T(bytes(HEAD[k]).buffer), p = at('p', Int16Array), P = new Float32Array(p.length); for (let i = 0; i < p.length; i += 3) { P[i] = p[i] / 250000; P[i + 1] = p[i + 1] / 250000 + 0.85; P[i + 2] = p[i + 2] / 250000 + 0.034; } return { P, uv: new THREE.BufferAttribute(at('uv', Uint16Array), 2, true), c: bytes(HEAD.c), from: at('from_', Uint16Array), much: bytes(HEAD.much), I: at('i', Uint16Array) }; })();
 function moved(L) { // where every point of the head goes for a look
-  const { P, from, much } = decode(), out = P.slice(), { jaw = 0, wide = 0, up = 0, round = 0, lift = 0, drop = 0, press = 0, pout = 0, cheek = 0, wrinkle = 0, inner = 0, outer = 0, knit = 0, open = 1, under = 0 } = L, [, , a, b, end] = HEAD.loops, own = HEAD.own, n = HEAD.lid;
+  const { P, from, much } = decode(), out = P.slice(), { jaw = 0, wide = 0, up: rise = 0, round = 0, lift = 0, drop = 0, press = 0, pout = 0, cheek = 0, wrinkle = 0, inner = 0, outer = 0, knit = 0, open: lid = 1, under = 0, one = 0, shut: closed = 1, side: lop = 0 } = L, [, , a, b, end] = HEAD.loops, own = HEAD.own, n = HEAD.lid;
   for (let i = 0; i < own; i++) {
-    const x = P[i * 3], y = P[i * 3 + 1], f = 0.034 - P[i * 3 + 2], X = Math.abs(x), s = x < 0 ? -1 : 1; if (f < -0.03) continue; let dx = 0, dy = 0, df = 0;
+    const x = P[i * 3], y = P[i * 3 + 1], f = 0.034 - P[i * 3 + 2], X = Math.abs(x), s = x < 0 ? -1 : 1, open = s === one ? closed : lid, up = lop && s !== lop ? rise * 0.15 : rise; if (f < -0.03) continue; let dx = 0, dy = 0, df = 0;
     const d = y - mouthLine(x), low = i >= a && i < end ? i >= b : d < 0, t = Math.min(1, X / MW), past = Math.max(0, X - MW), fwd = ease(-0.025, 0.03, f), arc = Math.sqrt(1 - t * t);
     if (jaw || round || wide || up || lift || drop || press || pout) {
       const k = low ? (0.42 + 0.58 * arc ** 0.8) + (0.58 - 0.58 * arc ** 0.8) * ease(0, 0.018, -d) : 0.42 * ease(0, 1, t) * ease(0.03, 0, d), fall = k * fwd * ease(0.075, 0.03, past); dy -= jaw * fall; df -= jaw * 0.22 * fall; dx -= s * jaw * 0.07 * t * g(past, 0.008) * fwd; // the mouth gets narrower as it opens
@@ -55,7 +60,7 @@ function moved(L) { // where every point of the head goes for a look
     if (open < 1 && ey > 0.001 && Math.abs(ex) < 0.018) F += 0.001 * (1 - open) * ease(0.017, 0.009, Math.abs(ex)) * (0.3 + 0.7 * ease(-0.014, -0.003, ex)) * g(Math.hypot(ex / 0.0135, (ey - 0.0006) / HI) - 1.52, 0.19);
     out[i * 3] += dx; out[i * 3 + 1] += dy + eye; out[i * 3 + 2] = 0.034 - F;
   }
-  const row = 2 * n + 2 * (n - 1); for (let j = 0; j < from.length; j++) { const i = own + j, k = from[j], m = much[j] / 100; for (let q = 0; q < 3; q++) out[i * 3 + q] += (out[k * 3 + q] - P[k * 3 + q]) * m; if (j < 2 * row && j % row >= 3 * n - 1) { const c = clamp(1 - open); out[i * 3 + 1] -= 0.0012 * c; out[i * 3 + 2] += 0.0002 * c; } } // the lashes turn down with the lid
+  const row = 2 * n + 2 * (n - 1); for (let j = 0; j < from.length; j++) { const i = own + j, k = from[j], m = much[j] / 100; for (let q = 0; q < 3; q++) out[i * 3 + q] += (out[k * 3 + q] - P[k * 3 + q]) * m; if (j < 2 * row && j % row >= 3 * n - 1) { const c = clamp(1 - (P[k * 3] * one > 0 ? closed : lid)); out[i * 3 + 1] -= 0.0012 * c; out[i * 3 + 2] += 0.0002 * c; } } // the lashes turn down with the lid
   return out;
 }
 const normals = P => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setIndex(new THREE.BufferAttribute(decode().I, 1)); q.computeVertexNormals(); const N = q.attributes.normal.array, n = HEAD.lid, row = 4 * n - 2; for (let j = 0; j < 2 * row; j++) if (j % row >= 2 * n) { const i = HEAD.own + j; N[i * 3] = 0; N[i * 3 + 1] = -0.5; N[i * 3 + 2] = -0.85; } return N; };

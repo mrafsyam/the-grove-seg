@@ -1,5 +1,6 @@
-// What the kid can do: ten moves on the scooter and ten on foot. Each is a handful of points through time: where the hips, hands and
+// What the kid can do: ten moves on the scooter, and on foot what everybody can. Each is a handful of points through time: where the hips, hands and
 // feet are and which way the back and head turn. src/youngrider.js finds the bones. Metres, facing -z, x to the right, the ground at y 0.
+import { MOVES as EVERYBODY } from './manmoves.js';
 import { runPose, strideLength } from './run.js';
 
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ease = t => t * t * (3 - 2 * t), up = v => Math.max(0, v);
@@ -41,14 +42,18 @@ const FOOT = {
   pick: t => { const down = F({ hip: [0, 0.235, 0.125], turn: [-0.95, 0, 0], head: [0.1, 0, 0], hl: [-0.075, 0.155, -0.17], hr: [0.075, 0.155, -0.17], el: [-1, 0.2, 0.3], er: [1, 0.2, 0.3], fl: [-0.06, 0.044, 0.06, 0, 0.1], fr: [0.06, 0.044, 0.02, 0, -0.1], kl: [-0.3, 0, -1], kr: [0.3, 0, -1] }), hold = { ...down, hl: [-0.045, 0.14, -0.17], hr: [0.045, 0.14, -0.17], open: [0, 0] }, show = F({ hl: [-0.05, 0.5, -0.13], hr: [0.05, 0.5, -0.13], head: [-0.25, 0, 0], open: [0, 0] }); return play(t, [0, REST.stand], [0.4, down], [0.6, hold], [1.05, show], [1.5, show], [1.8, REST.stand]); },
   stumble: t => { const w = sin(t * 17) * up(1 - t / 1.1), fly = F({ hip: [-0.02, 0.325, 0.09], turn: [0.36, 0.12, 0.12 + 0.05 * w], head: [-0.22, 0, -0.08], hl: [-0.27, 0.6 - 0.04 * w, 0.02], hr: [0.24, 0.76 + 0.05 * w, 0.0], el: [-0.3, -1, 0.3], er: [0.5, -1, 0.3], fl: [-0.05, 0.044, 0.11, 0, 0.1], fr: [0.075, 0.13 + 0.02 * w, -0.13, 0.35, 0] }), step = F({ hip: [0, 0.32, 0.1], turn: [-0.18, 0, -0.05], head: [0.1, 0, 0], hl: [-0.23, 0.5, -0.05], hr: [0.23, 0.5, -0.05], fr: [0.06, 0.044, 0.15, -0.2, 0], fl: [-0.05, 0.044, 0.02, 0, 0] }); return play(t, [0, REST.stand], [0.2, fly], [0.62, fly], [0.95, step], [1.3, REST.stand]); },
   balance: t => { const w = sin(t * 2.3) * 0.06 + sin(t * 3.9) * 0.025; return F({ hip: [0.03, 0.338, 0.045], turn: [0, 0, -0.13 + w], head: [0, 0, 0.09 - w], hl: [-0.283, 0.66 + 0.035 - w * 2.4, 0.01], hr: [0.283, 0.6 + w * 2.4, 0.01], el: [-0.1, -1, 0.3], er: [0.1, -1, 0.3], fr: [0.036, 0.044, 0.045, 0, 0], fl: [-0.18, 0.15 + w * 0.3, 0.0, 0.1, 0.2], kl: [-0.5, 0.1, -1] }); },
-  cheer: t => { const b = Math.abs(sin(t * 6)), s = sin(t * 6) > 0 ? 1 : 0; return F({ ...FIST, hip: [0.01, 0.325 + 0.055 * b, 0.05], turn: [0.08, 0.06 * sin(t * 3), 0.05], head: [0.13, 0, 0.07 * sin(t * 6)], hr: [0.14, 0.79 + 0.07 * b, -0.02], hl: [-0.17, 0.56 + 0.05 * b, -0.09], er: [1, 0, 0.2], el: [-0.6, -1, 0.5], fr: [0.04, 0.044 + 0.045 * b, 0.05, -0.35 * b, 0], fl: [-0.06, 0.044 + (0.045 + 0.05 * s) * b, 0.06 + 0.06 * b, -0.6 * b, 0] }); },
+  celebrate: t => { const b = Math.abs(sin(t * 6)), s = sin(t * 6) > 0 ? 1 : 0; return F({ ...FIST, hip: [0.01, 0.325 + 0.055 * b, 0.05], turn: [0.08, 0.06 * sin(t * 3), 0.05], head: [0.13, 0, 0.07 * sin(t * 6)], hr: [0.14, 0.79 + 0.07 * b, -0.02], hl: [-0.17, 0.56 + 0.05 * b, -0.09], er: [1, 0, 0.2], el: [-0.6, -1, 0.5], fr: [0.04, 0.044 + 0.045 * b, 0.05, -0.35 * b, 0], fl: [-0.06, 0.044 + (0.045 + 0.05 * s) * b, 0.06 + 0.06 * b, -0.6 * b, 0] }); },
 };
+// What the face of the kid is called for each expression of the grown-ups; the others have the same name
+export const LOOKS = { joyful: 'joy', surprised: 'wow', terrified: 'scared', disgusted: 'yuck', exhausted: 'tired', asleep: 'sleepy' };
+const OWN = { jump: { len: 0.92, stay: true } }; // these, and the poses in FOOT, he does in his own way; the rest as his father does (src/kidlike.js)
 const at = (on, id, label, face, more) => ({ id, label, on, face, ...more }), hold = { hold: true };
 export const MOVES = [
   at('ride', 'run', 'Run beside it', 'joy', hold), at('ride', 'speed', 'Speeding', 'firm', hold), at('ride', 'jump', 'Jump', 'joy', { len: 0.95, stay: true }), at('ride', 'crash', 'Fall over', 'sad', { len: 3, still: true }), at('ride', 'cheer', 'Celebrate', 'joy', { len: 3.2 }),
   at('ride', 'rest', 'Rest', 'sleepy', hold), at('ride', 'back', 'Look back and wave', 'joy', hold), at('ride', 'push', 'Push', 'neutral', hold), at('ride', 'peek', 'Hide and peek', 'scared', hold), at('ride', 'balance', 'One-foot balance', 'firm', { len: 4, stay: true }),
-  at('foot', 'idle', 'Stand and look', undefined, hold), at('foot', 'walk', 'Walk on the spot', undefined, hold), at('foot', 'sprint', 'Sprint on the spot', 'firm', hold), at('foot', 'jump', 'Jump', 'joy', { len: 0.92, stay: true }), at('foot', 'crouch', 'Crouch', 'firm', hold),
-  at('foot', 'climb', 'Climb', 'firm', hold), at('foot', 'pick', 'Pick up', undefined, { len: 1.8 }), at('foot', 'stumble', 'Stumble', 'wow', { len: 1.3, stay: true }), at('foot', 'balance', 'Balance', 'silly', hold), at('foot', 'cheer', 'Celebrate', 'joy', { len: 3.2 }),
+  ...EVERYBODY.filter(m => !m.unlisted).map(({ id, label, face, hold, len }) => ({ id, label, on: 'foot', face: LOOKS[face] ?? face, ...(hold ? { hold } : { len }), ...OWN[id] })), // the same list as the grown-ups
+  // Not in the menu. The first three the game starts by itself: against a wall, picking up a cat, bumping into something
+  ...[at('foot', 'climb', 'Climb', 'firm', hold), at('foot', 'pick', 'Pick up', undefined, { len: 1.8 }), at('foot', 'stumble', 'Stumble', 'wow', { len: 1.3, stay: true }), at('foot', 'walk', 'Walk on the spot', undefined, hold), at('foot', 'sprint', 'Sprint on the spot', 'firm', hold), at('foot', 'balance', 'Balance', 'silly', hold)].map(m => ({ ...m, unlisted: true })),
 ];
 // The pose of a move, `on` the scooter or on foot, t seconds after it began. walk and sprint have none: they use the gait itself.
 export const poseOf = (on, id, t) => (on === 'foot' ? FOOT : RIDE)[id]?.(t) ?? null;
