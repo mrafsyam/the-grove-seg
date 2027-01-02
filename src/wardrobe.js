@@ -15,11 +15,10 @@ const BUILD = {
   big: { chest: 1.13, waist: 1.22, hips: 1.13, arm: 1.16, leg: 1.12, neck: 1.1, out: 0.022, belly: 0.045 }, curvy: { chest: 0.87, waist: 0.76, hips: 1.03, arm: 0.78, leg: 0.96, neck: 0.82, head: 0.97, jaw: 0.14, bust: 0.03, out: 0.012, tall: 0.95 },
   petite: { chest: 0.82, waist: 0.74, hips: 0.92, arm: 0.74, leg: 0.84, neck: 0.78, head: 0.98, jaw: 0.14, bust: 0.018, out: 0.008, tall: 0.91 }, teen: { chest: 0.83, waist: 0.82, hips: 0.87, arm: 0.78, leg: 0.84, neck: 0.8, head: 1.05, jaw: 0.05, tall: 0.86 },
 };
-// The men and the children are made from the Father (likeness.js), and he is heavy already: 1 is his
-const KID = { chest: 0.72, waist: 0.72, hips: 0.76, arm: 0.72, leg: 0.74, neck: 0.76, head: 1.28, belly: -0.03, legs: 0.9, tall: 0.7 };
+// The men are made from the Father (likeness.js), and he is heavy already: 1 is his
 const HIS = {
   average: {}, slim: { chest: 0.86, waist: 0.76, hips: 0.86, arm: 0.8, leg: 0.84, neck: 0.86, jaw: 0.07, belly: -0.03 }, athletic: { chest: 1.03, waist: 0.84, hips: 0.92, arm: 1.06, leg: 0.97, neck: 0.98, jaw: 0.03, belly: -0.035, tall: 1.03 },
-  big: { chest: 1.1, waist: 1.17, hips: 1.1, arm: 1.12, leg: 1.1, neck: 1.08, out: 0.02, belly: 0.04 }, teen: { chest: 0.78, waist: 0.72, hips: 0.8, arm: 0.72, leg: 0.78, neck: 0.74, head: 1.04, jaw: 0.07, belly: -0.03, tall: 0.87 }, kid: KID,
+  big: { chest: 1.1, waist: 1.17, hips: 1.1, arm: 1.12, leg: 1.1, neck: 1.08, out: 0.02, belly: 0.04 }, teen: { chest: 0.78, waist: 0.72, hips: 0.8, arm: 0.72, leg: 0.78, neck: 0.74, head: 1.04, jaw: 0.07, belly: -0.03, tall: 0.87 },
 };
 // The same figures as a woman
 const HERS = {
@@ -68,8 +67,10 @@ export function wearing(look) { // the parts this look is made of, the backpack 
   if (top === 'polo') list.push([more, 'collar']); if (top === 'hoodie') list.push([more, 'pocket'], ...(hair === 'scarf' ? [] : [[more, 'hood']])); // a headscarf covers it
   if (look.beard && !look.sex) list.push([more, 'beard']); if (look.glasses) list.push([more, 'glasses']); const n = list.length; if (look.pack) list.push([shape, 'pack'], [shape, 'strap']); return { list, pack: n };
 }
-export function makeShape(look, full = true) {
-  const J = Object.fromEntries(shape.bones.map(b => [b, new THREE.Vector3(...shape.joints[b])])), b = buildOf(look), move = likeFather(look) ? placing(look, reshape(b, jointsOf())) : reshape(b, J), { list, pack } = wearing(look), arms = new Set(shape.bones.map((n, i) => /^(arm|fore|hand|grip)/.test(n) ? i : -1));
+// how: other parts, and where they go (src/kidlook.js)
+export const partsOnHead = look => { const hair = idOf(look, 'hair'); return [...(['swept', 'bald', 'buzz'].includes(hair) ? [] : [[more, hair]]), ...(look.glasses ? [[more, 'glasses']] : [])]; };
+export function makeShape(look, full = true, how) {
+  const J = Object.fromEntries(shape.bones.map(b => [b, new THREE.Vector3(...shape.joints[b])])), b = buildOf(look), move = how ? how.move : likeFather(look) ? placing(look, reshape(b, jointsOf())) : reshape(b, J), { list, pack } = how ? { list: how.list, pack: how.list.length } : wearing(look), arms = new Set(shape.bones.map((n, i) => /^(arm|fore|hand|grip)/.test(n) ? i : -1));
   const hair = idOf(look, 'hair'), top = idOf(look, 'top'), sleeves = top === 'sleeves' || top === 'hoodie', short = idOf(look, 'legs') === 'shorts', cloth = i => lin(CLOTH[i][1]), tone = lin(SKINS[look.skin][1]), locks = lin(HAIRS[look.hairColour][1]), wrap = cloth(look.wrapColour), shirt = cloth(look.topColour), legs = cloth(look.legsColour), shoes = cloth(look.shoeColour), rate = tone.map((v, i) => v / SKIN[i]);
   const at = list.map(([o, name]) => { const g = o === shape ? base : extra, r = range(g, name); r.v1 = Math.min(r.v1, g.attributes.position.count); r.i1 = Math.min(r.i1, g.index.count); return { ...r, g, name }; }), n = at.reduce((q, r) => q + r.v1 - r.v0, 0);
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Uint16Array(n * 2), K = new Uint8Array(n), D = new Uint8Array(n), SI = new Uint8Array(n * 4), SW = new Uint8Array(n * 4), I = []; let v = 0, from = 0; const o = [0, 0, 0], q = [0, 0, 0], e = 1e-3, blank = [Math.round((460 / 2048) * 65535), Math.round((1920 / 2048) * 65535)]; // a white place in the picture
