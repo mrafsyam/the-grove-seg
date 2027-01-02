@@ -2,8 +2,9 @@
 import { lawnOf } from './plans.js';
 import { RoadIndex, boxesOverlap, closestOnSegment, forward, headingOf, inPolygon, right } from './geo.js';
 
-export const KINDS = { sedan: { w: 1.8, d: 4.45 }, saloon: { w: 1.8, d: 4.45 }, hatch: { w: 1.72, d: 3.95 }, mpv: { w: 1.82, d: 4.45 }, suv: { w: 1.84, d: 4.4 }, crossover: { w: 1.8, d: 4.15 } }; // width without the mirrors, and length
-const NAMES = Object.keys(KINDS), rand = (x, z, k = 1) => { const v = Math.sin(x * 12.9898 * k + z * 78.233) * 43758.5453; return v - Math.floor(v); };
+export const KINDS = { sedan: { w: 1.8, d: 4.45 }, saloon: { w: 1.8, d: 4.45 }, hatch: { w: 1.72, d: 3.95 }, mpv: { w: 1.82, d: 4.45 }, suv: { w: 1.84, d: 4.4 }, crossover: { w: 1.8, d: 4.15 }, police: { w: 1.86, d: 4.5 } }; // width without the mirrors, and length
+const NAMES = Object.keys(KINDS).filter(k => k !== 'police'), // the police car stands only where data/drive.json puts it
+  rand = (x, z, k = 1) => { const v = Math.sin(x * 12.9898 * k + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 export const carKind = (x, z) => NAMES[Math.floor(rand(x, z, 3) * NAMES.length)];
 export const PORCH = { u: 1.05, v: 5.4 }; // from the middle of the home: sideways, and towards the street
 export const porchOf = v => lawnOf(v) < 0 ? { ...PORCH, u: 0.22 } : PORCH; // behind the gate, which is not on the same side in every home
