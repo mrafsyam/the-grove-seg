@@ -12,11 +12,15 @@ export class Sound {
   }
   set(on) { this.on = on; if (this.ctx) this.out.gain.setTargetAtTime(on ? 0.55 : 0, this.ctx.currentTime, 0.05); }
   update(s, active, engine = true, deep = 1) {
-    if (!this.ctx) return; const t = this.ctx.currentTime, v = Math.abs(s.v);
+    if (!this.ctx) return; const t = this.ctx.currentTime, v = Math.abs(s.v); if (!active) this.fall(0);
     // a CVT holds the revs up while the speed catches up
     const rpm = 1500 + s.throttle * 4200 * Math.min(1, 0.45 + v / 9) + v * 75, hz = rpm / 60 * deep;
     for (const [o, k] of this.osc) o.frequency.setTargetAtTime(hz * k, t, 0.06);
     this.lp.frequency.setTargetAtTime(220 + rpm * 0.12 + s.throttle * 500, t, 0.08); this.eng.gain.setTargetAtTime(active && engine ? 0.13 + s.throttle * 0.16 : 0, t, 0.08); this.wind.gain.setTargetAtTime(active ? engine ? Math.min(0.22, v * v * 0.00022) : Math.min(0.1, v * 0.016) : 0, t, 0.15);
+  }
+  fall(vol) { // water that falls into a pool; vol 0 to 1
+    if (!this.ctx) return; if (!this.splash) { if (vol < 0.01) return; const c = this.ctx, n = c.createBufferSource(), f = c.createBiquadFilter(); n.buffer = this.buf; n.loop = true; n.playbackRate.value = 0.8; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.5; this.splash = c.createGain(); this.splash.gain.value = 0; n.connect(f).connect(this.splash).connect(this.out); n.start(); }
+    this.splash.gain.setTargetAtTime(vol * 0.14, this.ctx.currentTime, 0.2);
   }
   tone(freqs, len, type = 'square', vol = 0.12) { if (!this.ctx) return; const c = this.ctx, g = c.createGain(); g.gain.setValueAtTime(vol, c.currentTime); g.gain.setTargetAtTime(0, c.currentTime + len, 0.03); g.connect(this.out); for (const f of freqs) { const o = c.createOscillator(); o.type = type; o.frequency.value = f; o.connect(g); o.start(); o.stop(c.currentTime + len + 0.2); } }
   // A short friendly voice. Reads the words if the device has its own Malay or Indonesian voice, otherwise hums their rhythm.

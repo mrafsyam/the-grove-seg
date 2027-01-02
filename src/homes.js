@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Model, nearLamp } from './build.js';
 import { forward, right } from './geo.js';
 import * as M from './models.js';
-import { BATH1, BATH2, BATH3, BED2, BED3, BED4, F, GATE, HALL, KITCHEN, LIVING, LOT, LOW, MASTER, PORCH, R, RISE, ROOMS, SIDE, UP, YARD, beside, inside, lawnOf, planOf, slopeAt, treads } from './plans.js';
+import { WICKET, BATH1, BATH2, BATH3, BED2, BED3, BED4, EAVES, F, GATE, HALL, KITCHEN, LIVING, LOT, LOW, MASTER, PORCH, R, RISE, ROOMS, SIDE, UP, YARD, beside, inside, lawnOf, planOf, slopeAt, treads } from './plans.js';
 import { PIECES, deepOf, fittings, realSize } from './fittings.js';
 import { bump } from './ride.js';
 import { skyShade } from './sky.js';
@@ -45,6 +45,7 @@ export class Home { // builds one hollow home; the outside comes from the same c
     this.holes.rear.push([x - w / 2, x + w / 2, 0, 2.2]); this.leaf('back', [x + w / 2, R - 0.03], [-w, 0], [0, 1], b => { b(w / 2, 0.1, 0, w, 2.08, 0.05, '#e4e8e8'); for (const s of [-1, 1]) { b(w / 2, 1.15, s * 0.03, w * 0.7, 0.8, 0.012, '#aebcc0'); b(w / 2, 0.3, s * 0.03, w * 0.7, 0.65, 0.012, '#d3d9d9'); b(w - 0.09, 1.0, s * 0.055, 0.12, 0.03, 0.03, '#8d9296'); } });
     const u = this.plan.yard, o = M.YARD_END.wide; this.wayOut = [u - o / 2, u + o / 2]; if (this.exit) this.leaf('yard', [u - o / 2, LOT - 0.07], [o, 0], [0, -1], b => M.backGate((a, y, w, h, d, c) => b(a, y, 0, w, h, d, c)));
   }
+  wicket() { this.leaf('wicket', [WICKET.x + 0.02, WICKET.z], [WICKET.w, 0], [0, 1], b => M.wicket((x, y, w, h, d, c) => b(x, y, 0, w, h, d, c))); }
   side(z, w) { // the back door of a long kitchen, in the end wall
     const s = this.lawn; this.holes.side.push([z - w / 2, z + w / 2, 0, 2.2]); this.leaf('back', [s * 3.46, z + w / 2], [0, -w], [-s, 0], b => { b(w / 2, 0.1, 0, w - 0.02, 2.08, 0.05, '#8a5a38'); for (const e of [-1, 1]) { b(w / 2, 1.15, e * 0.03, w * 0.62, 0.8, 0.012, '#aebcc0'); b(w / 2, 0.3, e * 0.03, w * 0.66, 0.65, 0.012, '#75492c'); b(w - 0.09, 1.0, e * 0.055, 0.12, 0.03, 0.03, '#8d9296'); } });
   }
@@ -96,7 +97,7 @@ export class Home { // builds one hollow home; the outside comes from the same c
     this.climb(b, blocks); this.lights(b); this.furnish(b);
     // ---- what you bump into ----
     const g = [0, 2.9], u = [UP, 7]; for (const s of [-1, 1]) this.block(s * SIDE, s * 3.5, ...(s === this.lawn ? [F, R] : [GATE - 0.2, LOT]), 0, 7); blocks('x', F + 0.08, 0.08, -3.5, 3.5, ...g, [[D.x - D.w / 2, D.x + D.w / 2]]); this.block(-3.5, 3.5, O, O + 0.16, ...u); const [bx, bw] = P.back; if (P.long) { const a = this.lawn * SIDE, c = this.lawn * 3.5, d0 = P.side - bw / 2, d1 = P.side + bw / 2; this.block(a, c, R, d0, 0, 3.15); this.block(a, c, d1, LOT, 0, 3.15); this.block(a, c, d0, d1, 0, 2.2, { shut: 'back' }); this.block(a, c, d0, d1, 0, 2.2, { ridden: true, thin: true }); this.block(-3.5, 3.5, LOT - 0.14, LOT, 0, 3.15); this.act('back', this.lawn * 3.45, 0, P.side); } else blocks('x', R - 0.08, 0.08, -3.5, 3.5, ...g, [[bx - bw / 2, bx + bw / 2]]); this.block(-3.5, 3.5, R - 0.16, R, ...u); if (!P.long) blocks('x', LOT - 0.07, 0.07, -3.5, 3.5, 0, M.YARD_END.high, this.exit ? [this.wayOut] : []);
-    this.block(...(this.lawn < 0 ? [-3.5, -1.45] : [1.45, 3.5]), -8.43, -7.47, 0, 2.1); if (this.lawn < 0) this.block(-3.5, -3.1, -6.25, -5.85, 0, 3); this.block(3.1, 3.5, -6.7, -5.88, 0, 3); if (this.changed?.post) this.block(-3.5, -2.62, -8.3, -7.7, 0, 2.05);
+    this.block(...(P.long ? [EAVES.box[0], 3.5] : this.lawn < 0 ? [-3.5, -1.45] : [1.45, 3.5]), -8.43, -7.47, 0, 2.1); if (P.long) { this.block(-3.49, -3.13, EAVES.post - 0.18, EAVES.post + 0.18, 0, 3); this.block(WICKET.x, -3.49, WICKET.z - 0.05, WICKET.z + 0.05, 0, 1.6, { shut: 'wicket', thin: true }); this.act('wicket', WICKET.x + WICKET.w / 2, 0, WICKET.z); } else { if (this.lawn < 0) this.block(-3.5, -3.1, -6.25, -5.85, 0, 3); this.block(3.1, 3.5, -6.7, -5.88, 0, 3); } if (this.changed?.post) this.block(-3.5, -2.62, -8.3, -7.7, 0, 2.05);
     this.block(...this.gateAt, GATE - 0.05, GATE + 0.05, 0, 1.6, { shut: 'gate', thin: true }); this.block(D.x - D.w / 2, D.x + D.w / 2, F, F + 0.1, ...g, { shut: 'door' }); this.block(D.x - D.w / 2, D.x + D.w / 2, F, F + 0.1, ...g, { ridden: true, thin: true }); if (!P.long) { this.block(bx - bw / 2, bx + bw / 2, R - 0.1, R, ...g, { shut: 'back' }); this.block(bx - bw / 2, bx + bw / 2, R - 0.1, R, ...g, { ridden: true, thin: true }); } if (this.exit) this.block(...this.wayOut, LOT - 0.11, LOT - 0.03, 0, M.YARD_END.high, { shut: 'yard', thin: true });
     if (this.car && !this.away) { const { u, v, w, d } = this.car, c = -u * f; this.rects.push({ x0: c - w / 2, x1: c + w / 2, z0: -v - d / 2, z1: -v + d / 2, y0: 0, y1: 1.4, thin: true, car: true }); }
     this.act('gate', (this.gateAt[0] + this.gateAt[1]) / 2, 0, GATE, { wide: (this.gateAt[1] - this.gateAt[0]) / 2 * k }); this.act('door', D.x, 0, F); if (!P.long) this.act('back', bx, 0, R - 0.05); if (this.exit) this.act('yard', P.yard, 0, LOT - 0.07);
@@ -111,7 +112,7 @@ export class Home { // builds one hollow home; the outside comes from the same c
     else { const [x0, x1, z0, , , n] = P.stairs[0], rise = (n - 1) * RISE, w = x1 - x0; b(LIVING, x0 + 0.04, LOW, z0 + 0.03, 0.09, 1.12, 0.09, DARK); this.rooms[LIVING].add(new THREE.BoxGeometry(Math.hypot(w, rise), 0.06, 0.07), DARK, { x: (x0 + x1) / 2 * this.f, y: LOW + rise / 2 + 1.05, z: z0 + 0.03, rz: Math.atan2(rise, w) * this.f }); blocks('x', z0, 0.05, x0 + 0.25, x1, 0, 1.9, [], { thin: true }); }
   }
   lights(b) { // a disc on each ceiling, a small one on the porch and one over the back door
-    const { plan: P, f, k, top } = this, disc = (r, x, y, z) => this.rooms[r].cyl(x * f, y - 0.07, z, 0.17, 0.2, 0.07, '#fff6e2', { glow: 1, s: [1 / k, 1, 1] }, 24), high = r => ![LIVING, KITCHEN, BED4, BATH3].includes(r); for (const [r, x, z] of P.lamps) disc(r, x, high(r) ? top : 2.94, z); disc(PORCH, 0.4, 3.05, -4.6); const by = P.long ? [this.lawn * 3.56, P.side + 0.75, this.lawn * 3.95, P.side] : [P.back[0], R + 0.06, P.back[0], R + 0.45]; b(YARD, by[0], 2.05, by[1], ...(P.long ? [0.1, 0.16, 0.12] : [0, 0, 0]), '#fff6e2', { glow: 1 }); if (!P.long) b(YARD, by[0], 2.3, by[1], 0.22, 0.1, 0.1, '#fff6e2', { glow: 1 });
+    const { plan: P, f, k, top } = this, disc = (r, x, y, z) => this.rooms[r].cyl(x * f, y - 0.07, z, 0.17, 0.2, 0.07, '#fff6e2', { glow: 1, s: [1 / k, 1, 1] }, 24), high = r => ![LIVING, KITCHEN, BED4, BATH3].includes(r); for (const [r, x, z] of P.lamps) disc(r, x, high(r) ? top : 2.94, z); disc(PORCH, 0.4, 3.05, -4.6); if (P.long) disc(PORCH, 0.4, 3.05, -7.1); const by = P.long ? [this.lawn * 3.56, P.side + 0.75, this.lawn * 3.95, P.side] : [P.back[0], R + 0.06, P.back[0], R + 0.45]; b(YARD, by[0], 2.05, by[1], ...(P.long ? [0.1, 0.16, 0.12] : [0, 0, 0]), '#fff6e2', { glow: 1 }); if (!P.long) b(YARD, by[0], 2.3, by[1], 0.22, 0.1, 0.1, '#fff6e2', { glow: 1 });
     this.lamps = [...P.lamps.map(([r, x, z]) => [r, x, high(r) ? top - 0.35 : 2.6, z]), [PORCH, 0.4, 2.7, -4.6], [YARD, by[2], 2.3, by[3]]].map(([r, x, y, z]) => [r, x * f * k, y, z]);
   }
   furnish(b) { // things stand against a wall and are drawn from the middle of their back: u along it, v into the room, in real metres
@@ -191,7 +192,7 @@ function furnishWith(l, p, { g, size, map }) { // stands one piece in its room
 }
 
 const glassMat = new THREE.MeshStandardMaterial({ color: '#a9c0cc', transparent: true, opacity: 0.2, roughness: 0.05, depthWrite: false });
-const SAY = { gate: ['Open gate', 'Close gate'], yard: ['Open gate', 'Close gate'], switch: ['Light on', 'Light off'] }, DOOR = ['Open door', 'Close door'];
+const SAY = { gate: ['Open gate', 'Close gate'], yard: ['Open gate', 'Close gate'], wicket: ['Open gate', 'Close gate'], switch: ['Light on', 'Light off'] }, DOOR = ['Open door', 'Close door'];
 
 export function makeHomes(scene, homes, mat, most = 4, piece = null) { // piece(kind): a promise of its shape and picture
   const live = [], grid = new Map(), key = (x, z) => Math.floor(x / 20) + ',' + Math.floor(z / 20); homes.forEach(h => { const [rx, rz] = right(h.h), [fx, fz] = forward(h.h); Object.assign(h, { rx, rz, bx: -fx, bz: -fz }); const k = key(h.x, h.z); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(h); });
@@ -243,4 +244,4 @@ export function makeHomes(scene, homes, mat, most = 4, piece = null) { // piece(
   };
   return api;
 }
-const plainGates = h => { const k = h.w / 7, f = h.v & 1 ? -1 : 1, [a, b] = M.gatesOf(h.v), out = [{ kind: 'gate', x: (a + b) / 2 * f * k, y: 0, z: GATE, wide: (b - a) / 2 * k }]; if (planOf(h.v).long) out.push({ kind: 'back', x: lawnOf(h.v) * 3.45 * f * k, y: 0, z: planOf(h.v).side }); if (h.v & 64) out.push({ kind: 'yard', x: planOf(h.v).yard * f * k, y: 0, z: LOT - 0.07 }); return out; };
+const plainGates = h => { const k = h.w / 7, f = h.v & 1 ? -1 : 1, [a, b] = M.gatesOf(h.v), out = [{ kind: 'gate', x: (a + b) / 2 * f * k, y: 0, z: GATE, wide: (b - a) / 2 * k }]; if (planOf(h.v).long) out.push({ kind: 'wicket', x: (WICKET.x + WICKET.w / 2) * k, y: 0, z: WICKET.z }, { kind: 'back', x: lawnOf(h.v) * 3.45 * f * k, y: 0, z: planOf(h.v).side }); if (h.v & 64) out.push({ kind: 'yard', x: planOf(h.v).yard * f * k, y: 0, z: LOT - 0.07 }); return out; };

@@ -4,7 +4,8 @@
 import { Model, night, townMaterial } from './build.js';
 import * as THREE from 'three';
 import { closestOnSegment, forward, inPolygon, right } from './geo.js';
-import { LOT, R, UP } from './plans.js';
+import { EAVES, LOT, R, UP } from './plans.js';
+import { time } from './noise.js';
 import { bump } from './ride.js';
 
 export const VILLA = 1024; // in the number of a home
@@ -12,9 +13,10 @@ export const SIDE_DOOR = { z: 8.72, w: 0.86 }; // the back door, from the longer
 const FACE = -3.015, STEP = 0.16; // the end wall of the home; the floor under the loft
 export const LOFT = { u0: -8.3, u1: FACE, z0: 4.9, z1: 9.68 }, PAD = { u0: -8.75, u1: FACE, z0: 4.66, z1: 9.74 };
 export const STAIR = { top: -3.95, foot: -7.05, z0: 8.6, z1: 9.58 }; // along u, down towards the pool
-export const POOL = { u0: -13.6, u1: -9.45, z0: 1.9, z1: 8.0, deep: 1.1, steps: [0.55, 0.95, 1.35] }, COPING = 0.36;
+export const POOL = { u0: -14.2, u1: -10.6, z0: 1.9, z1: 9.05, deep: 1.1, steps: [0.55, 0.95, 1.35] }, COPING = 0.36;
 export const COURT = { u0: -16.55, u1: -8.3, z0: -7.45, z1: 0.05, mid: -3.7, ring: -14.9, post: -17.15 };
-export const PAVING = [[-8.1, 0.25], [-14.75, 0.25], [-14.75, 8.85], [-8.1, 8.85]], BED = [[-14.95, 3.2], [-17.0, 3.2], [-15.1, 9.55], [-14.95, 9.55]];
+export const RIM = { u0: POOL.u0 - COPING, u1: POOL.u1 + COPING, z0: POOL.z1, z1: 9.72, h: 0.12 }, FALL = { u: (POOL.u0 + POOL.u1) / 2, wide: 0.52, z: 9.1, y: 0.74, lip: [8.62, 1.17], lands: 8.16 }; // the dark stone edge at the back wall, and the steel waterfall on it
+export const TILE = 0.9, BED = [[-14.95, 3.2], [-17.0, 3.2], [-15.1, 9.55], [-14.95, 9.55]];
 export const GRILL = { u0: -7.75, u1: -4.3, z0: 4.98, z1: 5.62 }, BAR = { u0: -8.52, u1: -7.92, z0: 7.35, z1: 9.5 }, SHELF = { u0: -5.0, u1: -4.0, z0: 8.85, z1: 9.5 }, TABLE = { u: -5.75, z: 6.95 };
 const flight = u => STEP + (u - STAIR.foot) / (STAIR.top - STAIR.foot) * (UP - STEP);
 
@@ -28,14 +30,14 @@ const poolDepth = (u, z) => { const m = Math.max(POOL.u1 - u, z - POOL.z0), i = 
 // Height of the floor at a place, from where you are now (y): the terrace, the stairs, the upper deck, or the bottom of the pool; null on plain ground. low: a child stays afloat
 export function floorAt(u, z, y, low = false) {
   if (within(POOL, u, z)) return -Math.min(low ? 0.42 : 9, poolDepth(u, z)); const all = [];
-  if (within(PAD, u, z)) all.push(STEP); const hole = u > STAIR.foot && u < STAIR.top && z > STAIR.z0 && z < STAIR.z1;
+  if (within(PAD, u, z)) all.push(STEP); if (within(RIM, u, z)) all.push(RIM.h); const hole = u > STAIR.foot && u < STAIR.top && z > STAIR.z0 && z < STAIR.z1;
   if (hole) all.push(flight(u)); else if (within(LOFT, u, z)) all.push(UP);
   if (!all.length) return null; const reach = all.filter(h => h <= y + 0.5); return reach.length ? Math.max(...reach) : Math.min(...all);
 }
 // What you bump into in the garden: [u0, u1, z0, z1, from, to]
 const box = (r, y0, y1) => [r.u0, r.u1, r.z0, r.z1, y0, y1], post = (u, z, r, y0, y1) => [u - r, u + r, z - r, z + r, y0, y1];
 export const BUMPS = (() => {
-  const out = [box(GRILL, 0, 1.1), box(BAR, 0, 1.05), box(SHELF, 0, 1.1), [TABLE.u - 1.15, TABLE.u + 1.15, TABLE.z - 0.75, TABLE.z + 0.75, 0, 1], post(-8.15, 5.05, 0.22, 0, 6), post(-8.15, 9.53, 0.16, 0, 6), post(-3.2, 9.53, 0.12, 0, 6), post(COURT.post, COURT.mid, 0.2, 0, 3)];
+  const out = [box(GRILL, 0, 1.1), box(BAR, 0, 1.05), box(SHELF, 0, 1.1), [TABLE.u - 1.15, TABLE.u + 1.15, TABLE.z - 0.75, TABLE.z + 0.75, 0, 1], post(-8.15, 5.05, 0.22, 0, 6), post(-8.15, 9.53, 0.16, 0, 6), post(-3.2, 9.53, 0.12, 0, 6), post(COURT.post, COURT.mid, 0.2, 0, 3), [FALL.u - 0.3, FALL.u + 0.3, 9.1, 9.55, 0, 1.4], [FALL.u - 0.62, FALL.u + 0.62, 9.5, 9.75, 0, 2]];
   const rail = (a, b, c, d) => out.push([a, b, c, d, UP - 0.15, UP + 1.1]); rail(LOFT.u0 - 0.05, LOFT.u0 + 0.06, LOFT.z0, LOFT.z1); rail(LOFT.u0, LOFT.u1, LOFT.z0 - 0.05, LOFT.z0 + 0.06); rail(LOFT.u0, LOFT.u1, LOFT.z1 - 0.06, LOFT.z1 + 0.05); rail(STAIR.foot - 0.1, STAIR.top, STAIR.z0 - 0.06, STAIR.z0); rail(STAIR.foot - 0.12, STAIR.foot - 0.05, STAIR.z0, STAIR.z1); rail(FACE - 0.1, FACE + 0.1, R, LOFT.z1); // round the deck and the stairs
   for (let u = STAIR.foot + 0.1; u < STAIR.top; u += 0.3) { const y = flight(u); for (const z of [STAIR.z0, STAIR.z1]) out.push([u - 0.16, u + 0.16, z - 0.04, z + 0.02, y - 1.2, y + 0.95]); } out.push([-5.1, -5.02, STAIR.z0, STAIR.z1, 0, 1.75]); // the sides of the stairs, and under them where you would hit your head
   out.push([-6.75, -4.5, 5.1, 5.95, UP, UP + 0.8], [-6.15, -5.05, 6.55, 7.15, UP, UP + 0.4], post(-7.35, 6.0, 0.4, UP, UP + 0.8), post(-7.35, 7.5, 0.4, UP, UP + 0.8), post(-4.35, 7.95, 0.3, UP, UP + 0.8)); // the lounge upstairs
@@ -58,11 +60,11 @@ export function cameraUnder(V, s, eye) {
 const CONC = '#b7b2a8', CAP = '#55565a', IRON = '#1d2024', STEEL = '#2f343b', OAK = ['#8f6549', '#82593f', '#98704f', '#885f44'], STONE = ['#8f8a80', '#a29c90', '#7c7871', '#b0a999', '#96877a'], CREAM = '#e4ddd0', GLASS = '#33434f', PALE = '#c9c2b2';
 const CEILING = ['#c39a74', '#b88d66', '#cba37c'], spots = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * (i + 0.5) / n), rnd = i => { const v = Math.sin(i * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
 // The wall on the line of the old fence. Every run: [from, to, its bays], a bay being 'rail' (open over its whole width), 'slot' (a short opening) or 'plain'; 'start' and 'end' are open on one side.
-export const GATE_END = -4.02; // the narrow gate, between the meter pillar and the first pillar of the wall
+export const GATE_END = -4.25, ARCH = { u: -3.615, r: 0.615, out: 0.84, y: 1.87, z: -8.13 }; // the small gate, between the porch and the first pillar of the wall, and the arch over it
 export function runs(p) { const [a, b, c, d, e, f] = p; return [[[GATE_END - 0.2, a[1]], b, ['start', 'rail', 'end']], [b, c, ['slot']], [c, d, ['slot', 'slot']], [d, e, ['slot', 'slot', 'slot']], [e, f, ['rail', 'rail', 'rail', 'rail']]]; }
 function wall(m, iron, p) {
   const LOW = 1.0, HIGH = 1.62, T = 0.22;
-  const pillar = (u, z, ry, lamp) => { m.box(u, 0, z, 0.44, 1.78, 0.44, CONC, { ry }); m.box(u, 1.78, z, 0.54, 0.09, 0.54, CAP, { ry }); if (!lamp) return; for (const s of [-1, 1]) { const du = Math.sin(ry) * s * 0.25, dz = Math.cos(ry) * s * 0.25; iron.box(u + du, 1.28, z + dz, 0.11, 0.2, 0.09, IRON, { ry }); for (const y of [1.255, 1.48]) m.box(u + du * 1.02, y, z + dz * 1.02, 0.08, 0.03, 0.07, '#ffe2ad', { ry, glow: 2 }); } };
+  const pillar = (u, z, ry, lamp) => { m.box(u, 0, z, 0.44, 1.78, 0.44, CONC, { ry }); m.box(u, 1.78, z, 0.54, 0.09, 0.54, CAP, { ry }); if (!lamp || Math.abs(u - FALL.u) < 0.8 && z > 9) return; for (const s of [-1, 1]) { const du = Math.sin(ry) * s * 0.25, dz = Math.cos(ry) * s * 0.25; iron.box(u + du, 1.28, z + dz, 0.11, 0.2, 0.09, IRON, { ry }); for (const y of [1.255, 1.48]) m.box(u + du * 1.02, y, z + dz * 1.02, 0.08, 0.03, 0.07, '#ffe2ad', { ry, glow: 2 }); } };
   runs(p).forEach(([[u0, z0], [u1, z1], bays], n) => {
     const L = Math.hypot(u1 - u0, z1 - z0), du = (u1 - u0) / L, dz = (z1 - z0) / L, ry = -Math.atan2(dz, du), put = (M, t, y, w, h, d, c, o = {}) => M.box(u0 + du * t, y, z0 + dz * t, w, h, d, c, { ry, ...o }), w = L / bays.length;
     bays.forEach((kind, i) => {
@@ -74,7 +76,9 @@ function wall(m, iron, p) {
     });
     if (n === 1 || n === 2) m.box(u0, 0, z0, 0.3, HIGH, 0.3, CONC, { ry: ry + 0.4 }); if (n >= 3) pillar(u0, z0, ry, true);
   });
-  const z = p[0][1], g0 = -3.03, g1 = GATE_END; for (const y of [0.12, 1.0, 1.66]) iron.box((g0 + g1) / 2, y, z, g0 - g1, 0.06, 0.05, IRON); for (const u of spots(g1, g0, 9)) iron.box(u, 0.1, z, 0.03, 1.6, 0.03, IRON); iron.box(g1 + 0.12, 0.92, z, 0.1, 0.18, 0.09, '#6f757a'); // the narrow gate
+  const A = ARCH, ring = (r0, r1, deep, c, z = A.z) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, 0, Math.PI, false); s.absarc(0, 0, r0, Math.PI, 0, true); m.add(new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: false, curveSegments: 28 }), c, { x: A.u, y: A.y, z: z - deep / 2 }); };
+  ring(A.r, A.out, 0.36, CONC); ring(A.out - 0.005, A.out + 0.045, 0.46, CAP); ring(A.r - 0.02, A.r + 0.035, 0.4, '#8f8a80'); ring(A.r + 0.1, A.r + 0.112, 0.368, '#7f7b73'); // the arch of concrete: a dark cap that follows its curve, a raised inner edge and a fine groove
+  m.box(-3.06, 1.78, A.z, 0.2, 0.09, 0.5, CAP); m.box(A.u, A.y + A.r - 0.01, A.z, 0.16, A.out - A.r + 0.08, 0.43, '#cbc5b8'); m.box(A.u, A.y + A.r - 0.055, A.z, 0.13, 0.04, 0.13, IRON); m.box(A.u, A.y + A.r - 0.075, A.z, 0.1, 0.022, 0.1, '#ffe2ad', { glow: 2 }); // where it starts, its keystone, and a lamp
 }
 function court(iron) { // a black post with a bent arm, a white frame round a clear board, a red ring
   const { post: u, mid: z, ring } = COURT, B = ring - 0.42, K = '#17191c'; iron.box(u, 0, z, 0.6, 0.05, 0.6, '#6d6f71'); iron.box(u, 0.05, z, 0.24, 2.75, 0.24, K); for (const s of [-1, 1]) { iron.limb([u, 2.72, z + s * 0.07], [B - 0.1, 3.42, z + s * 0.2], 0.05, 0.045, K, 6); iron.limb([u, 2.1, z + s * 0.07], [B - 0.1, 2.98, z + s * 0.2], 0.04, 0.035, K, 6); } iron.box(B - 0.1, 2.95, z, 0.06, 0.55, 0.55, K);
@@ -126,7 +130,7 @@ function loft(m, t) { // m: plaster, stone and concrete; t: timber, steel and fu
 export function side(m, t) { // the end wall of the home towards its garden: dark olive boards over pale plaster, white fins, a tall slit window and a wide sliding door
   const x = FACE, H = 2.93, b = (y, z, h, d, c, o = 0.1, more = {}, M = m) => M.box(x - o / 2, y, z, o, h, d, c, more), OLIVE = '#5d4f31', W = '#ffffff', INK = '#23262b';
   for (const [z, d] of [[-2.5, 0.56], [(-1.48 + 3.72) / 2, 5.2]]) { b(3.42, z, H, d, OLIVE, 0.1); for (let i = 1; i < 8; i++) b(3.42 + i * H / 8, z, 0.022, d, '#3c3320', 0.108); }
-  b(3.42, -1.96, H, 0.5, INK, 0.12); for (const y of [0.29, 0.52]) b(3.42 + H * y, -1.96, H * 0.21, 0.4, GLASS, 0.15, { glow: 0.5 }); b(3.42, -1.59, H, 0.18, W, 0.3); b(3.42, 3.8, H, 0.18, W, 0.3); b(6.32, 0.55, 0.2, 6.7, W, 0.34); b(3.22, -0.7, 0.18, 9.2, W, 0.3);
+  b(3.42, -1.96, H, 0.5, INK, 0.12); for (const y of [0.29, 0.52]) b(3.42 + H * y, -1.96, H * 0.21, 0.4, GLASS, 0.15, { glow: 0.5 }); b(3.42, -1.59, H, 0.18, W, 0.3); b(3.42, 3.8, H, 0.18, W, 0.3); b(6.32, 0.55, 0.2, 6.7, W, 0.34); b(3.22, (EAVES.z + 3.9) / 2, 0.18, 3.9 - EAVES.z, W, 0.3);
   b(4.75, 2.55, 0.66, 1.1, INK, 0.14); for (const z of [2.28, 2.82]) b(4.81, z, 0.54, 0.46, GLASS, 0.16, { glow: 0.5 });
   b(0.05, 2.35, 2.62, 2.4, INK, 0.1); for (const z of [1.57, 2.35, 3.13]) { b(0.13, z, 1.9, 0.7, GLASS, 0.13, { glow: 0.5 }); b(2.1, z, 0.48, 0.7, GLASS, 0.13, { glow: 0.5 }); } for (const z of [1.36, 1.5, 3.2, 3.34]) b(0.13, z, 2.42, 0.12, '#b9b6ad', 0.138); b(2.84, 2.35, 0.13, 3.0, '#f3f3f0', 0.75); b(0, 0.6, 0.1, 8.1, '#9d988e', 0.05);
 }
@@ -135,18 +139,59 @@ export function plants(t) { // the bed between the pool and the wall: ferns, tal
   const G = ['#4d7a33', '#3f6a2c', '#64923f', '#7ba24c'], xs = BED.map(p => p[0]), zs = BED.map(p => p[1]), u0 = Math.min(...xs), u1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); let made = 0;
   for (let i = 0; made < 46 && i < 400; i++) { const u = u0 + rnd(i * 3) * (u1 - u0), z = z0 + rnd(i * 3 + 1) * (z1 - z0); if (!inPolygon(u, z, BED) || BED.some((p, k) => closestOnSegment(u, z, ...p, ...BED[(k + 1) % BED.length]).d < 0.22)) continue; made++; const kind = made % 3, n = kind === 0 ? 11 : 15, L = kind === 0 ? 0.62 : kind === 1 ? 0.5 : 0.36; for (let k = 0; k < n; k++) leaf(u, z, k * 2.4 + i, L * (0.7 + rnd(i + k) * 0.5), kind === 1 ? 0.75 + rnd(k + i) * 0.35 : 0.34 + rnd(k) * 0.25, kind === 1 ? 0.018 : 0.05, G[(k + made) % 4]); }
 }
+// The waterfall of the pool, from Raf's picture: a band of polished steel that rises from the stone edge, curls over and lets a sheet of water fall
+export const curve = (n = 30) => { const at = Array.from({ length: n + 1 }, (_, i) => { const a = -1.25 + (i / n) * 3.35; return [FALL.z + 0.4 * Math.cos(a), FALL.y + 0.6 * Math.sin(a)]; }); return [...at, FALL.lip]; };
+const STACK = ['#7d6154', '#96796a', '#6a5047', '#a58d7e', '#8a6c5d', '#5d4a44'];
+function spout(m, t) {
+  const r = RIM, W = FALL.wide, c = curve(), sheen = ['#5c656c', '#8f9aa1', '#3a4249', '#c6ced3', '#eef2f4', '#aab4ba', '#dfe5e8', '#f6f8f9', '#8d979d'];
+  m.box((r.u0 + r.u1) / 2, 0, (r.z0 + r.z1) / 2, r.u1 - r.u0, r.h, r.z1 - r.z0, '#4b4a4c'); m.box((r.u0 + r.u1) / 2, r.h, r.z0 + 0.02, r.u1 - r.u0, 0.012, 0.05, '#77767a');
+  for (let y = 0, i = 0; y < 31; y++) for (let u = FALL.u - 0.6, j = 0; u < FALL.u + 0.595; j++) { const w = Math.min(0.13 + rnd(y * 17 + j * 5) * 0.2, FALL.u + 0.6 - u), d = 0.13 + rnd(i++ * 3 + 7) * 0.035; m.box(u + w / 2, r.h + y * 0.06, 9.7 - d / 2, w - 0.006, 0.055, d, STACK[Math.floor(rnd(i * 7) * 6)]); u += w; }
+  m.box(FALL.u, r.h, 9.67, 1.19, 1.86, 0.12, '#3d332f'); m.box(FALL.u, r.h + 1.86, 9.62, 1.3, 0.06, 0.28, CAP);
+  c.slice(1).forEach(([z1, y1], i) => { // the band, in short flat pieces, each with the tone of what it mirrors
+    const [z0, y0] = c[i], l = Math.hypot(z1 - z0, y1 - y0), k = i / (c.length - 2), tone = sheen[Math.min(8, Math.floor(k * 9))], g = new THREE.BoxGeometry(W, 0.022, l + 0.012), o = { x: FALL.u, y: (y0 + y1) / 2, z: (z0 + z1) / 2, rx: Math.atan2(y0 - y1, z1 - z0) }; t.add(g, tone, o);
+    for (const s of [-1, 1]) t.add(new THREE.BoxGeometry(0.016, 0.05, l + 0.014), '#dce2e5', { ...o, x: FALL.u + s * W / 2 });
+  });
+  t.box(FALL.u, r.h, c[0][0], W + 0.12, 0.03, 0.2, '#b9c1c6'); for (const s of [-1, 1]) t.cyl(FALL.u + s * (W / 2 + 0.02), r.h + 0.03, c[0][0], 0.016, 0.016, 0.015, '#7d868b', {}, 8); m.box(FALL.u, FALL.lip[1] - 0.05, FALL.lip[0] + 0.07, W - 0.1, 0.02, 0.03, '#d8f4ff', { glow: 1 }); // a strip of light under the lip
+}
+// Its water: the sheet that falls from the lip, and the foam where it lands
+export function falling() {
+  const [z0, y0] = FALL.lip, n = 18, sheet = new THREE.PlaneGeometry(1, 1, 10, n), p = sheet.attributes.position, uv = sheet.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const k = 1 - uv.getY(i), w = FALL.wide * (0.94 - 0.16 * k); p.setXYZ(i, FALL.u + (uv.getX(i) - 0.5) * w, y0 + 0.012 - (y0 - 0.02) * k * k, z0 - (z0 - FALL.lands) * k); } sheet.computeVertexNormals();
+  const foam = new THREE.PlaneGeometry(1.5, 1.3).rotateX(-Math.PI / 2).translate(FALL.u, 0.07, FALL.lands - 0.1);
+  const wet = (name, code, o) => { const m = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, depthWrite: false, side: THREE.DoubleSide, roughness: 0.12, ...o }); m.defines = { ...m.defines, USE_UV: '' };
+    m.onBeforeCompile = s => { s.uniforms.uTime = time; s.uniforms.uDark = night; const put = (at, text) => { if (!s.fragmentShader.includes(at)) throw Error('no place for the waterfall'); s.fragmentShader = s.fragmentShader.replace(at, text); };
+      put('void main() {', 'uniform float uTime, uDark; float wHash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float wNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wHash(i), wHash(i + vec2(1, 0)), f.x), mix(wHash(i + vec2(0, 1)), wHash(i + 1.0), f.x), f.y); }\nvoid main() {'); put('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${code}`); }; m.customProgramCacheKey = () => name; return m; };
+  const a = new THREE.Mesh(sheet, wet('fall-sheet', `{ float down = 1.0 - vUv.y, run = sqrt(down) * 3.2 - uTime * 2.6, line = wNoise(vec2(vUv.x * 46.0, run * 0.9)) * 0.6 + wNoise(vec2(vUv.x * 17.0 + 5.0, run * 1.7)) * 0.4, rim = smoothstep(0.1, 0.0, min(vUv.x, 1.0 - vUv.x)); diffuseColor.rgb = mix(vec3(0.55, 0.78, 0.86), vec3(1.0), smoothstep(0.45, 0.8, line) + rim * 0.5); diffuseColor.a = clamp(0.2 + 0.5 * smoothstep(0.42, 0.85, line) + 0.35 * rim + 0.25 * down * down, 0.0, 0.85); totalEmissiveRadiance += diffuseColor.rgb * uDark * vec3(0.16, 0.25, 0.28); }`));
+  const b = new THREE.Mesh(foam, wet('fall-foam', `{ vec2 q = (vUv - vec2(0.5, 0.42)) * vec2(1.5, 1.3), e = vec2(max(0.0, abs(q.x) - 0.17), q.y); float d = length(e), froth = wNoise(q * 21.0 + vec2(0.0, uTime * 1.6)) * 0.55 + wNoise(q * 43.0 - uTime * 1.1) * 0.45, ring = smoothstep(0.75, 1.0, sin(d * 34.0 - uTime * 7.0 + froth * 2.0)) * 0.3; diffuseColor.a = clamp(smoothstep(0.24, 0.02, d + (froth - 0.5) * 0.24) * (0.45 + 0.7 * froth) + ring, 0.0, 0.9) * smoothstep(0.62, 0.25, d); totalEmissiveRadiance += uDark * vec3(0.12, 0.2, 0.23); }`, { roughness: 0.5 }));
+  b.renderOrder = 1; a.renderOrder = 2; const g = new THREE.Group(); g.add(a, b); return g;
+}
 export function parts(fence) { // [plaster and stone, timber and steel] of everything in the garden; fence: its corners
-  const m = new Model(), t = new Model(); wall(m, t, fence); court(t); loft(m, t); side(m, t); plants(t); return [m.geometry(), t.geometry()];
+  const m = new Model(), t = new Model(); wall(m, t, fence); court(t); loft(m, t); side(m, t); plants(t); spout(m, t); return [m.geometry(), t.geometry()];
 }
 export const timber = () => townMaterial(THREE.MeshStandardMaterial, { roughness: 0.72, metalness: 0 });
 
 // ---- what lies on the ground ----
+// The apron in front of the gate: patterned tiles in two bands, the wider one at the road, and three steps to the small gate. [u0, u1, z0, z1], in tiles of 0.6 m
+const PATTERN = 0.6; export const APRON = [[-3.0, 3.0, -10.24, -8.44], [-4.2, 3.6, -12.64, -10.24]], PADS = [-8.74, -9.34, -9.94].map(z => [-4.095, -3.135, z - 0.24, z + 0.24]);
+function apron(quad, at, ground) {
+  const S = PATTERN, cream = [], teal = [], ink = [], gold = [], joint = [], tri = (c, z, ...p) => p.map(([a, b]) => at(c + a, z + b)), g = 0.004, B = 0.1;
+  const petal = (c, z, su, sz) => { const n = 7, L = S / 2 * 0.94, e = i => { const t = i / n, w = Math.sin(Math.PI * t) * 0.07, a = 0.02 + t * (L - 0.02); return [[su * (a + w), sz * (a - w)], [su * (a - w), sz * (a + w)]]; }, out = []; for (let i = 0; i < n; i++) { const [a, b] = e(i), [d, f] = e(i + 1); out.push(...tri(c, z, a, b, f), ...tri(c, z, a, f, d)); } return out; };
+  const gem = (c, z, r) => [...tri(c, z, [-r, 0], [0, -r], [r, 0]), ...tri(c, z, [-r, 0], [r, 0], [0, r])];
+  APRON.forEach(([u0, u1, z0, z1], n) => {
+    cream.push(...quad(u0, z0, u1, z1)); const nu = Math.round((u1 - u0) / S), nz = Math.round((z1 - z0) / S);
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nz; j++) { const c = u0 + (i + 0.5) * S, z = z0 + (j + 0.5) * S, to = (i + j + n) % 2 ? teal : ink; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) to.push(...petal(c, z, a, b)); gold.push(...gem(c, z, 0.055)); if (i) gold.push(...gem(c - S / 2, z, 0.034)); if (j) gold.push(...gem(c, z - S / 2, 0.034)); }
+    for (let i = 1; i < nu; i++) joint.push(...quad(u0 + i * S - g, z0, u0 + i * S + g, z1)); for (let j = 1; j < nz; j++) joint.push(...quad(u0, z0 + j * S - g, u1, z0 + j * S + g));
+  });
+  const edge = []; for (const [u0, u1, z0, z1] of APRON) edge.push(...quad(u0 - B, z0, u0, z1), ...quad(u1, z0, u1 + B, z1), ...quad(u0 - B, z0 - B, u1 + B, z0)); { const [[a, b, , z1], [c, d, , z]] = APRON; edge.push(...quad(a - B, z1, b + B, z1 + 0.2), ...quad(c - B, z, a - B, z + B), ...quad(b + B, z, d + B, z + B), ...quad(c - B, -12.86, d + B, -12.64)); }
+  for (const [u0, u1, z0, z1] of PADS) { cream.push(...quad(u0, z0, u1, z1)); edge.push(...quad(u0 - 0.05, z0 - 0.05, u1 + 0.05, z0), ...quad(u0 - 0.05, z1, u1 + 0.05, z1 + 0.05), ...quad(u0 - 0.05, z0, u0, z1), ...quad(u1, z0, u1 + 0.05, z1)); for (const s of [-1, 1]) { const c = (u0 + u1) / 2 + s * 0.24, z = (z0 + z1) / 2; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) teal.push(...petal(c, z, a * 0.8, b * 0.8)); gold.push(...gem(c, z, 0.05)); } }
+  ground(cream, '#d9cfbc', 'slab'); ground(teal, '#4c7479', 'slab'); ground([...ink, ...edge], '#3b3e43', 'slab'); ground(gold, '#b98a4c', 'slab'); ground(joint, '#a39a8a', 'slab');
+}
 export function lay(V, fence, ground, dress) { // ground(triangles, colour, kind): one layer over another
   const at = V.at, quad = (u0, z0, u1, z1) => { const [a, b, c, d] = [at(u0, z0), at(u1, z0), at(u1, z1), at(u0, z1)]; return [a, b, c, a, c, d]; }, fan = p => p.slice(2).flatMap((q, i) => [at(...p[0]), at(...p[i + 1]), at(...q)]), rect = (r, e = 0) => quad(r.u0 - e, r.z0 - e, r.u1 + e, r.z1 + e);
   const arc = (u, z, r, a0, a1, w = 0.05, n = 28) => Array.from({ length: n }, (_, i) => { const p = k => a0 + (a1 - a0) * k / n, q = (k, e) => at(u + Math.cos(p(k)) * (r + e), z + Math.sin(p(k)) * (r + e)), [a, b, c, d] = [q(i, -w / 2), q(i, w / 2), q(i + 1, w / 2), q(i + 1, -w / 2)]; return [a, b, c, a, c, d]; }).flat(), sector = (u, z, r, a0, a1, n = 28) => Array.from({ length: n }, (_, i) => [at(u, z), ...[i, i + 1].map(k => { const a = a0 + (a1 - a0) * k / n; return at(u + Math.cos(a) * r, z + Math.sin(a) * r); })]).flat();
-  ground(fan([...fence, [FACE, 9.83], [FACE, -8.1]].filter((p, i, a) => i < 6 || true)), '#5f9338', 'grass');
-  ground(fan(PAVING), '#a99f92', 'slab'); ground(quad(PAD.u0 - 0.4, 4.3, FACE, 9.83), '#a99f92', 'slab'); ground(fan(BED), '#6a4b33', 'dirt');
-  { const t = []; for (let u = -14.75; u < -8.1; u += 0.6) t.push(...quad(u - 0.007, 0.25, u + 0.007, 8.85)); for (let z = 0.25, i = 0; z < 8.85; z += 0.6, i++) t.push(...quad(-14.75, z - 0.007, -8.1, z + 0.007)); ground(t, '#77706a', 'slab'); const e = COPING + 0.32, w = 0.05, p = POOL; ground([quad(p.u0 - e, p.z0 - e, p.u1 + e, p.z0 - e + w), quad(p.u0 - e, p.z1 + e - w, p.u1 + e, p.z1 + e), quad(p.u0 - e, p.z0 - e, p.u0 - e + w, p.z1 + e), quad(p.u1 + e - w, p.z0 - e, p.u1 + e, p.z1 + e)].flat(), '#3a3836', 'slab'); } // joints, and the drain round the pool
+  apron(quad, at, ground); const yard = [...fence, [FACE, 9.83], [FACE, -8.1]]; ground(fan(yard), '#aaa59b', 'slab');
+  { const t = [], cut = (k, v) => { const q = yard.flatMap((a, i) => { const b = yard[(i + 1) % yard.length], d = b[k] - a[k]; return (a[k] - v) * (b[k] - v) < 0 ? [a[1 - k] + (b[1 - k] - a[1 - k]) * (v - a[k]) / d] : []; }); return q.length > 1 && [Math.min(...q), Math.max(...q)]; }, g = 0.008; // where a straight joint meets the walls
+    for (let u = FACE - TILE; u > -22; u -= TILE) { const q = cut(0, u); if (q) t.push(...quad(u - g, q[0], u + g, q[1])); } for (let z = -9.9 + TILE; z < 9.9; z += TILE) { const q = cut(1, z); if (q) t.push(...quad(q[0], z - g, q[1], z + g)); } ground(t, '#6f6b65', 'slab'); ground(fan(BED), '#6a4b33', 'dirt'); const e = COPING + 0.32, w = 0.05, p = POOL; ground([quad(p.u0 - e, p.z0 - e, p.u1 + e, p.z0 - e + w), quad(p.u0 - e, p.z1 + e - w, p.u1 + e, p.z1 + e), quad(p.u0 - e, p.z0 - e, p.u0 - e + w, p.z1 + e), quad(p.u1 + e - w, p.z0 - e, p.u1 + e, p.z1 + e)].flat(), '#3a3836', 'slab'); } // joints, and the drain round the pool
   const C = COURT, H = 3.3, GREEN = '#587553', BLUE = '#3b5472', K = 1.3, FREE = C.ring + 2.5, BASE = C.u0 + 0.35, r = 5.1, turn = Math.asin(H / r), from = C.ring + Math.cos(turn) * r;
   ground(rect(C), GREEN, 'court'); ground([...quad(BASE, C.mid - H, from, C.mid + H), ...sector(C.ring, C.mid, r, -turn, turn)], BLUE, 'court'); ground(quad(BASE, C.mid - K, FREE, C.mid + K), GREEN, 'court');
   const w = 0.05, line = (a, b, c, d) => quad(Math.min(a, c) - w / 2, Math.min(b, d) - w / 2, Math.max(a, c) + w / 2, Math.max(b, d) + w / 2), END = C.u1 - 0.3, E = 3.55;
@@ -172,4 +217,4 @@ export function clear(V, mesh) {
     ${at}`); }; mat.customProgramCacheKey = () => 'ground-pool'; mat.needsUpdate = true; mesh.name = 'pool'; return mesh;
 }
 // Where wild grass does not grow, and where it is mown. For scatter.js
-export const cover = (V, fence) => { const a = p => p.map(q => V.at(...q)), r = (o, e = 0) => a([[o.u0 - e, o.z0 - e], [o.u1 + e, o.z0 - e], [o.u1 + e, o.z1 + e], [o.u0 - e, o.z1 + e]]); return [['#f0f', [{ area: a(fence) }]], ['#000', [{ area: r(COURT, 0.2) }, { area: r(PAD, 0.5) }, { area: a(PAVING), edge: 0.5 }, { area: a(BED), edge: 0.3 }, { line: a(fence), width: 0.7 }]]]; };
+export const cover = (V, fence) => { const a = p => p.map(q => V.at(...q)); return ['#000', [{ area: a([...fence, [FACE, 9.83], [FACE, -8.1]]) }, { line: a(fence), width: 0.7 }, ...[...APRON, ...PADS].map(([u0, u1, z0, z1]) => ({ area: a([[u0 - 0.15, z0], [u1 + 0.15, z0], [u1 + 0.15, z1], [u0 - 0.15, z1]]) }))]]; }; // nothing grows between the tiles

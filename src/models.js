@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { crown } from './hills.js';
 import { Model } from './build.js';
 import { POST, dress, upstairs, endWall } from './dressup.js';
-import { F, LOT, PLANS, R, lawnOf, planOf } from './plans.js';
+import { EAVES, WICKET, F, LOT, PLANS, R, lawnOf, planOf } from './plans.js';
 const GLASS = '#33434f', TRIM = '#f2efe8', CONC = '#b9b4aa';
 
 function window_(m, x, y, z, w, h, side = -1) { m.box(x, y - 0.06, z, w + 0.16, h + 0.12, 0.1, TRIM); m.box(x, y, z + side * 0.04, w, h, 0.1, GLASS, { glow: 0.5 }); m.box(x, y, z + side * 0.07, 0.05, h, 0.1, TRIM); }
@@ -36,7 +36,7 @@ export function semi() { // 8 wide, 14 deep: a modern semi-detached house, used 
 }
 // The Grove, from photos: two-storey terraces, 7 wide and 17 deep, one dark gable each, built in mirrored pairs.
 const OLIVE = '#bfb296', TILE = '#4b4d54', BLACK = '#23262b', KHAKI = '#6c6a36';
-export const GATES = { grove: [-3.42, 1.44], long: [-3.2, 1.74], }; export const gatesOf = v => { const g = v & 16 ? GATES.long : GATES.grove; return lawnOf(v) < 0 ? [-g[1], -g[0]] : g; };
+export const GATES = { grove: [-3.42, 1.44], long: [-3.2, 1.74], }; export const gatesOf = v => { if (planOf(v).long) return EAVES.gate; const g = v & 16 ? GATES.long : GATES.grove; return lawnOf(v) < 0 ? [-g[1], -g[0]] : g; };
 // The back of a home, and its walled yard. H: a hollow home, whose back door opens. The way out to the lane is a part of its own, see yardEnd().
 const YARD = 2.05, OUT = 0.9; export const YARD_END = { high: YARD, wide: OUT };
 function behind(P, b, win, H, lawn = 0, paint = '#f1efe9') { // lawn: the side of a corner lot, where only the fence of the lawn goes round the yard
@@ -44,11 +44,21 @@ function behind(P, b, win, H, lawn = 0, paint = '#f1efe9') { // lawn: the side o
   b(0, 0, (R + LOT) / 2, 7, 0.08, LOT - R, '#a9a8a3'); for (const s of [-1, 1]) if (s !== lawn) b(s * 3.44, 0, (R + LOT) / 2, 0.12, YARD, LOT - R, paint); for (const [l, r] of [[-3.5, P.yard - OUT / 2], [P.yard + OUT / 2, 3.5]].filter((q, i) => i * 2 - 1 !== lawn)) { b((l + r) / 2, 0, LOT - 0.07, r - l, YARD, 0.14, paint); b((l + r) / 2, YARD, LOT - 0.07, r - l, 0.06, 0.2, '#d9d6cd'); }
   b(-2.2, 2.75, R + 0.2, 0.95, 0.62, 0.34, '#e6e8e6'); b(-2.2, 2.83, R + 0.38, 0.6, 0.46, 0.02, '#8d9296'); b(3.2, 0, R + 0.08, 0.09, 6.1, 0.09, '#dcdcd6'); b(P.back[0] + 0.95, 0.5, R + 0.06, 0.05, 0.05, 0.1, '#8d9296');
 }
+function meterBox(b, W) { // half as wide as the others, against the wall of the neighbour: the meter window, a door below it, and two water pipes
+  const [x0, x1] = EAVES.box, x = (x0 + x1) / 2, w = x1 - x0; b(x, 0, -7.95, w, 2.05, 0.95, W); b(x, 2.05, -7.95, w + 0.1, 0.12, 1.1, '#f3f3f0'); b(x, 0, -7.95, w + 0.03, 0.1, 0.98, '#8d8a84');
+  b(x, 1.05, -8.4, 0.74, 0.72, 0.1, '#d9dadb'); b(x, 1.12, -8.42, 0.62, 0.58, 0.1, BLACK); b(x, 0.22, -8.4, 0.74, 0.74, 0.08, '#b9bbbb'); b(x, 0.28, -8.42, 0.62, 0.62, 0.08, '#a6a9aa');
+  for (const s of [-1, 1]) { b(x + s * 0.44, 0, -8.5, 0.04, 0.66, 0.04, '#8d9296'); b(x + s * 0.44 - s * 0.05, 0.64, -8.5, 0.14, 0.04, 0.04, '#8d9296'); }
+}
+export function wicket(q) { // the small gate under the arch: slim bars whose tops follow a curve. q(x from the hinge, y, width, height, depth, colour)
+  const K = '#1d2024', w = WICKET.w - 0.04, top = x => 1.52 + 0.24 * Math.sin(Math.PI * x / w), n = 13; for (const y of [0.1, 0.92]) q(w / 2, y, w, 0.05, 0.045, K); for (let i = 0; i < n; i++) { const x = 0.03 + i * (w - 0.06) / (n - 1); q(x, 0.1, i % (n - 1) ? 0.022 : 0.05, top(x) - 0.1, i % (n - 1) ? 0.022 : 0.045, K); }
+  for (let i = 0; i < 16; i++) { const x = (i + 0.5) * w / 16; q(x, top(x) - 0.03, w / 16 + 0.01, 0.05, 0.045, K); } q(w / 2, 0.2, w - 0.12, 0.34, 0.016, '#2b2f35'); q(w - 0.13, 0.86, 0.1, 0.2, 0.075, '#b08a4e');
+}
 function longer(P, b, win, H, lawn) { // no yard: the kitchen runs on to the back lane under a flat roof, with a wide window and an awning at the back, and a door with an awning at the side
   const Z = (R + LOT) / 2, W = '#ffffff', DARK = '#3b3e43'; if (!H) { b(0, 0, Z, 7, 3.1, LOT - R, W); }
   for (const [x, y, w, h] of P.rear) { if (y > 3) { win(x, y, R, w, h, 1); b(x, y + h + 0.08, R + 0.2, w + 0.3, 0.07, 0.4, '#f3f3f0'); } else win(x, y, LOT, w, h, 1); }
   b(0, 3.06, Z + 0.06, 7.06, 0.12, LOT - R + 0.16, '#c9c6bd'); for (const x of [-3.45, 3.45]) b(x, 3.1, Z + 0.06, 0.16, 0.26, LOT - R + 0.16, W); b(0, 3.1, LOT + 0.06, 7.06, 0.26, 0.16, W); b(0, 3.36, LOT + 0.06, 7.1, 0.04, 0.22, DARK);
   const awning = (x, z, w, deep, along) => { for (let i = 0; i < 9; i++) { const q = -w / 2 + (i + 0.5) * w / 9; along ? b(x + lawn * deep / 2, 2.42, z + q, deep, 0.035, w / 9 - 0.006, i % 2 ? '#c8bda6' : '#8a6a45') : b(x + q, 2.5, z + deep / 2, w / 9 - 0.006, 0.035, deep, i % 2 ? '#c8bda6' : '#8a6a45'); } along ? b(x + lawn * deep, 2.38, z, 0.05, 0.1, w, DARK) : b(x, 2.46, z + deep, w, 0.1, 0.05, DARK); for (const s of [-1, 1]) along ? b(x + lawn * deep / 2, 2.38, z + s * w / 2, deep, 0.08, 0.04, DARK) : b(x + s * w / 2, 2.46, z + deep / 2, 0.04, 0.08, deep, DARK); };
+  if (H) H.wicket(); else wicket((x, y, w, h, d, c) => b(WICKET.x + x, y, WICKET.z, w, h, d, c));
   awning(0.75, LOT, 3.4, 0.62, false); awning(lawn * 3.5, P.side, 1.35, 0.72, true); b(0, 0, LOT + 0.01, 7, 0.14, 0.03, '#9d988e'); b(3.1, 0, LOT + 0.05, 0.09, 3.1, 0.09, '#dcdcd6');
   const x = lawn * 3.5, w = P.back[1]; for (const s of [-1, 1]) b(x, 0.05, P.side + s * (w / 2 + 0.03), 0.1, 2.2, 0.06, DARK); b(x, 2.2, P.side, 0.1, 0.06, w + 0.12, DARK); if (H) H.side(P.side, w); else { b(x, 0.1, P.side, 0.06, 2.1, w, '#8a5a38'); b(x, 1.15, P.side, 0.08, 0.8, w * 0.62, GLASS, { glow: 0.5 }); }
 }
@@ -61,7 +71,7 @@ export function grove(front, f, H = null, lawn = 0, ajar = false, look = null, P
   const m = new Model(), open = lawn < 0, O = P.over, deep = R - O, mid = (R + O) / 2, W = look?.wall ?? '#ffffff', PANEL = look?.panel ?? OLIVE, b = (x, y, z, w, h, d, c, o) => m.box(x * f, y, z, w, h, d, c, o);
   const win = (x, y, z, w, h, side = -1, bar = BLACK) => { if (H) return H.win(m, x, y, z, w, h, side, bar, Math.ceil(h / 0.55), 1); b(x, y, z, w, h, 0.1, BLACK); b(x, y + 0.07, z + side * 0.03, w - 0.14, h - 0.14, 0.1, GLASS, { glow: 0.5, pane: { at: x * f, y, w, h, id: m.panes++ } }); for (let i = 1; i < h / 0.55; i++) b(x, y + i * 0.55, z + side * 0.07, w, 0.06, 0.1, bar); };
   if (!H) { b(0, 0, (F + R) / 2, 7, 3.2, R - F, W); b(0, 3.2, mid, 7, 3.3, deep, W); } b(0, 0, -5.6, 7, 0.07, 5.8, '#cfcbc2');
-  { const z = H ? O : F; b(0, 3.05, (z - 6.35) / 2, 7, 0.3, z + 6.35, '#f3f3f0'); } b(3.3, 0, -6.05, 0.34, 3.1, 0.34, W); if (open) b(-3.3, 0, -6.05, 0.34, 3.1, 0.34, W);
+  { const z = H ? O : F; const end = P.long ? EAVES.z : -6.35; b(0, 3.05, (z + end) / 2, 7, 0.3, z - end, '#f3f3f0'); } b(3.3, 0, P.long ? EAVES.post : -6.05, 0.34, 3.1, 0.34, W); if (open) b(-3.31, 0, P.long ? EAVES.post : -6.05, 0.34, 3.1, 0.34, W);
   m.slab([[-2.8, 6.4], [0, 8.55], [2.8, 6.4]], deep, W, { axis: 'z', x: -0.35 * f, z: mid }); for (const e of [-1, 1]) m.slab([[0, 8.5], [3.1 * e, 6.2], [3.1 * e, 6.7], [0, 8.98]], deep + 0.9, TILE, { axis: 'z', x: -0.35 * f, z: mid - 0.1 }); // two slopes: slab() needs convex outlines
   for (const e of [-1, 1]) m.box(-0.35 * f + e * 2.95, 6.05, O - 0.35, 0.34, 0.62, 0.34, BLACK);
   b(0, 6.45, mid - 0.1, 7, 0.16, deep + 0.3, '#f3f3f0');
@@ -74,8 +84,8 @@ export function grove(front, f, H = null, lawn = 0, ajar = false, look = null, P
   }
   win(-1.75, 0.5, -2.74, 2.4, 1.9); if (H) H.door(0.75, 0.07, -2.76, 1.05, 2.35, BLACK); else b(0.75, 0.07, -2.76, 1.05, 2.35, 0.12, BLACK); win(2.1, 1.1, -2.74, 0.55, 1.35);
   // gate, meter pillar and party wall
-  const e = open ? -1 : 1, bar = look?.bar ?? (front ? KHAKI : '#3a3c40'), gate = open ? [-GATES.grove[1], -GATES.grove[0]] : look?.post ? [POST, GATES.grove[1]] : GATES.grove, span = gate[1] - gate[0]; b(2.45 * e, 0, -7.95, 2, 2.05, 0.95, W); b(2.45 * e, 2.05, -7.95, 2.16, 0.12, 1.1, '#f3f3f0');
-  if (open) { b(-2.1, 1.05, -8.4, 0.86, 0.72, 0.1, '#d9dadb'); b(-2.1, 1.12, -8.42, 0.72, 0.58, 0.1, BLACK); b(-2.1, 0.22, -8.4, 0.86, 0.74, 0.08, '#b9bbbb'); b(-2.1, 0.28, -8.42, 0.72, 0.62, 0.08, '#a6a9aa'); b(-3.02, 0.9, -8.43, 0.6, 0.03, 0.03, '#d3d2cd'); for (const x of [-1.75, -2.85]) { b(x, 0, -8.72, 0.045, 0.72, 0.045, '#8d9296'); b(x + 0.06, 0.7, -8.72, 0.16, 0.045, 0.045, '#8d9296'); } } // the meter window and two water pipes
+  const e = open ? -1 : 1, bar = look?.bar ?? (front ? KHAKI : '#3a3c40'), gate = P.long ? EAVES.gate : open ? [-GATES.grove[1], -GATES.grove[0]] : look?.post ? [POST, GATES.grove[1]] : GATES.grove, span = gate[1] - gate[0]; if (!P.long) { b(2.45 * e, 0, -7.95, 2, 2.05, 0.95, W); b(2.45 * e, 2.05, -7.95, 2.16, 0.12, 1.1, '#f3f3f0'); }
+  if (P.long) meterBox(b, W); else if (open) { b(-2.1, 1.05, -8.4, 0.86, 0.72, 0.1, '#d9dadb'); b(-2.1, 1.12, -8.42, 0.72, 0.58, 0.1, BLACK); b(-2.1, 0.22, -8.4, 0.86, 0.74, 0.08, '#b9bbbb'); b(-2.1, 0.28, -8.42, 0.72, 0.62, 0.08, '#a6a9aa'); b(-3.02, 0.9, -8.43, 0.6, 0.03, 0.03, '#d3d2cd'); for (const x of [-1.75, -2.85]) { b(x, 0, -8.72, 0.045, 0.72, 0.045, '#8d9296'); b(x + 0.06, 0.7, -8.72, 0.16, 0.045, 0.045, '#8d9296'); } } // the meter window and two water pipes
   else if (!look) { b(2.05, 0.1, -8.4, 0.75, 1.35, 0.08, '#8d9092'); b(2.95, 1.05, -8.4, 0.62, 0.65, 0.08, BLACK); b(2.95, 0.3, -8.4, 0.62, 0.6, 0.08, '#b9bbbb'); }
   if (H) H.gate(...gate, bar, 0.12, look ? 1.72 : 1.6, look?.solid ? 16 : 8, look?.solid);
   else { const n = Math.round(span / 0.285), top = look ? 1.72 : 1.6; for (let i = 0; i < n; i++) b(gate[0] + 0.12 + i * (span - 0.24) / (n - 1), 0.12, -8.25, 0.045, top - 0.1, 0.045, bar); for (const y of [0.12, 0.55, top]) b((gate[0] + gate[1]) / 2, y, -8.25, span - 0.12, 0.08, 0.07, bar); if (look?.solid) b((gate[0] + gate[1]) / 2, 0.16, -8.24, span - 0.14, top - 0.14, 0.03, look.solid); }
