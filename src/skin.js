@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 // What each part of a person is, as the shaders know it (aPart). dye() in wardrobe.js uses the first ones too
-export const PART = { head: 0, nape: 1, hair: 2, shirt: 3, skin: 4, jeans: 5, shoe: 6, sock: 7, locks: 8, buzz: 11, curly: 11, fringe: 11, bob: 11, long: 11, pony: 11, bun: 11, beard: 12, undercut: 11, pompadour: 11, crew: 11, slick: 11, curlyfade: 11, waves: 11, dreads: 11, pixie: 11, braids: 11, bangs: 11, half: 11, lob: 11 }, OTHER = 9;
+export const PART = { head: 0, nape: 1, hair: 2, shirt: 3, skin: 4, jeans: 5, shoe: 6, sock: 7, locks: 8, buzz: 11, curly: 11, fringe: 11, bob: 11, long: 11, pony: 11, bun: 11, beard: 12, undercut: 11, pompadour: 11, crew: 11, slick: 11, curlyfade: 11, waves: 11, dreads: 11, pixie: 11, braids: 11, bangs: 11, half: 11, lob: 11, tress: 13 }, OTHER = 9;
 export const partOf = name => PART[name] ?? OTHER;
 
 // A small piece of skin that repeats: the slope of its surface (r, g) and how light it is (b). Made here, so there is nothing to download
@@ -51,13 +51,14 @@ const SURFACE = `
       touched = vec4(a.x * front, (a.y * front + b.y * (1.0 - front)), b.x * (1.0 - front), mix(b.z, a.z, front)) * skinned; diffuseColor.rgb *= 1.0 + touched.w * 0.16 + blotch * skinned * vec3(0.05, 0.1, 0.1); }
   #endif
   if (vPart > 7.5 && vPart < 8.5 || vPart > 9.5 || vPart > 1.5 && vPart < 2.5) {
-    bool under = vPart < 2.5, lock = vPart < 8.5 && !under, flat_ = vPart > 10.5 && vPart < 11.5; diffuseColor.rgb = lock || vPart < 2.5 ? vColor.rgb : diffuseColor.rgb; haired = flat_ ? 0.3 : 1.0;
-    float turn = lock ? vMapUv.x * 64.0 : under ? mix(vRest.y * 0.8 + vRest.z * 0.62, vRest.x * 0.62 - vRest.z * 0.72, smoothstep(1.685, 1.725, vRest.y)) * 45.0 : atan(abs(vRest.x) + 1e-5, vRest.z - 0.03) * 9.0, s = turn * (lock ? 9.0 : vPart > 11.5 ? 21.0 : 9.0) + (lock ? 0.0 : 0.35 * sin(vRest.y * 60.0 + turn));
+    bool under = vPart < 2.5, falls = vPart > 12.5, lock = vPart < 8.5 && !under, flat_ = vPart > 10.5 && vPart < 11.5; diffuseColor.rgb = lock || falls || vPart < 2.5 ? vColor.rgb : diffuseColor.rgb; haired = flat_ ? 0.3 : 1.0;
+    float turn = lock || falls ? vMapUv.x * 64.0 : under ? mix(vRest.y * 0.8 + vRest.z * 0.62, vRest.x * 0.62 - vRest.z * 0.72, smoothstep(1.685, 1.725, vRest.y)) * 45.0 : atan(abs(vRest.x) + 1e-5, vRest.z - 0.03) * 9.0, s = turn * (falls ? 13.0 : lock ? 9.0 : vPart > 11.5 ? 21.0 : 9.0) + (lock || falls ? 0.0 : 0.35 * sin(vRest.y * 60.0 + turn));
     vec3 t = vec3(0.0, -1.0, 0.0); if (lock || under) { float up = smoothstep(1.685, 1.725, vRest.y) * (1.0 - smoothstep(0.07, 0.115, vRest.z)), front = smoothstep(-0.03, -0.075, vRest.z); t = mix(vec3(sign(vRest.x) * 0.12, -0.62 - 0.5 * smoothstep(0.06, 0.1, vRest.z), 0.8 * (1.0 - smoothstep(0.07, 0.125, vRest.z)) + 0.05), vRest.x > -0.045 ? vec3(0.72 - 0.35 * front, 0.35 * front, 0.62 + 0.1 * front) : vec3(-0.55, -0.35, 0.75), up); t = mix(t, vec3(vRest.x > -0.045 ? 0.5 : -0.3, 1.0, 0.3), smoothstep(-0.04, -0.058, vRest.z) * smoothstep(1.672, 1.69, vRest.y)); } // as it is combed, the same as in tools/sculpt-man.mjs
-    vec3 out_ = normalize(vNormal); t = restX * t.x + restY * t.y + restZ * t.z; t -= out_ * dot(out_, t); along = normalize(t + 1e-4 * restZ);
+    if (falls) t = mix(vec3(sign(vRest.x), -0.35, 0.0), vec3(0.0, -1.0, 0.0), smoothstep(1.74, 1.68, vRest.y)); vec3 out_ = normalize(vNormal); t = restX * t.x + restY * t.y + restZ * t.z; t -= out_ * dot(out_, t); along = normalize(t + 1e-4 * restZ);
     float near = (1.0 - smoothstep(0.35, 1.0, fwidth(s))) * (flat_ ? 0.0 : 1.0); vec2 w = wave1(s), w2 = wave1(s * 2.7 + 9.0); strand = mix(0.0, (w.x - 0.5) + 0.5 * (w2.x - 0.5), near); slopeAcross = (w.y + 0.8 * w2.y) * near;
     float from = 1.0; if (lock) { float q = abs(fract(turn) - 0.5) * 2.0; from = (0.55 + 0.45 * smoothstep(0.0, 0.45, vMapUv.y)) * (1.0 - 0.5 * smoothstep(0.45, 0.95, q)) * (0.8 + 0.4 * hash1(floor(turn))); }
-    diffuseColor.rgb *= from * (1.0 + (vPart > 11.5 ? 0.4 : 0.7) * strand); sheen = (diffuseColor.rgb + 0.012) * from;
+    if (falls) { vec2 broad = wave1(turn * 2.3 + 5.0); from = (0.86 + 0.28 * broad.x) * (0.7 + 0.3 * smoothstep(0.0, 0.25, vMapUv.y)); }
+    diffuseColor.rgb *= from * (1.0 + (falls ? 0.34 : vPart > 11.5 ? 0.4 : 0.7) * strand); sheen = (diffuseColor.rgb + 0.012) * from;
   }
   float cover = 0.0;
   if (isHead) { float soft_ = max(fwidth(about.r) * 0.7, 0.012); cover = smoothstep(0.5 - soft_, 0.5 + soft_, about.r); }
@@ -68,7 +69,7 @@ const ROUGH = `
   if (vPart < 1.5 || skinned > 0.0) roughnessFactor = mix(0.8, about.g, bald) - touched.w * 0.35; if (haired > 0.0) roughnessFactor = 0.62; roughnessFactor = mix(roughnessFactor, 0.07, eyed);
 `;
 const NORMAL = `
-  { float a = faceDirection; normal = normalize(normal - (restX * touched.x + restY * touched.y + restZ * touched.z) * 0.42 * a); if (haired > 0.0) normal = normalize(normal - normalize(cross(normal, along) + 1e-6) * slopeAcross * (vPart > 11.5 ? 0.3 : 0.16)); if (eyed > 0.0) normal = normalize(mix(normal, eyeNormal, eyed)); }
+  { float a = faceDirection; normal = normalize(normal - (restX * touched.x + restY * touched.y + restZ * touched.z) * 0.42 * a); if (haired > 0.0) normal = normalize(normal - normalize(cross(normal, along) + 1e-6) * slopeAcross * (vPart > 12.5 ? 0.1 : vPart > 11.5 ? 0.3 : 0.16)); if (eyed > 0.0) normal = normalize(mix(normal, eyeNormal, eyed)); }
 `;
 const MATERIAL = `
   material.specularColor *= 1.0 - 0.3 * skinned - 0.55 * min(haired, 1.0); material.specularColorBlended *= 1.0 - 0.3 * skinned - 0.55 * min(haired, 1.0);

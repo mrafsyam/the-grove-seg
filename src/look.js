@@ -43,7 +43,7 @@ export const idOf = (look, part) => FIELDS[part][look[part]][0];
 export const isChild = look => idOf(look, 'body') === 'kid'; // a boy or a girl, made from the son: no beard, no backpack, and one kind of face
 export const WRAPPED = new Set(['scarf', 'cap', 'beanie', 'bucket', 'bandana']); // what is on the head has the colour of cloth
 // The face and the hair that each starts with
-export const SUITS = [{ face: 0, hair: 0 }, { face: 1, hair: 5 }];
+export const SUITS = [{ face: 0, hair: 0, hairColour: 0 }, { face: 1, hair: 5, hairColour: 2 }];
 // Everything by chance, but male or female as asked, and the shirt and the trousers never in the same colour. rand: 0 to 1
 export function surprise(rand = Math.random, sex = +(rand() < 0.5)) {
   const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; if (sex || isChild(o)) o.beard = 0; if (isChild(o)) o.pack = 0;

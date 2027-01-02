@@ -24,11 +24,11 @@ const HIS = {
 };
 // The same figures as a woman
 const HERS = {
-  average: { chest: 0.86, waist: 0.76, hips: 0.98, arm: 0.76, leg: 0.91, neck: 0.8, head: 0.97, jaw: 0.16, bust: 0.026, out: 0.01, tall: 0.95 }, slim: { chest: 0.81, waist: 0.69, hips: 0.89, arm: 0.68, leg: 0.81, neck: 0.75, head: 0.97, jaw: 0.17, bust: 0.018, out: 0.008, tall: 0.96 },
+  average: { chest: 0.86, waist: 0.76, hips: 0.98, arm: 0.76, leg: 0.91, neck: 0.8, head: 0.97, jaw: 0.16, cheek: 0.1, bust: 0.026, out: 0.01, tall: 0.95 }, slim: { chest: 0.81, waist: 0.69, hips: 0.89, arm: 0.68, leg: 0.81, neck: 0.75, head: 0.97, jaw: 0.17, bust: 0.018, out: 0.008, tall: 0.96 },
   athletic: { chest: 0.92, waist: 0.78, hips: 0.98, arm: 0.88, leg: 0.97, neck: 0.85, head: 0.97, jaw: 0.14, bust: 0.022, out: 0.01, tall: 0.98 }, big: { chest: 1.02, waist: 1.06, hips: 1.16, arm: 1, leg: 1.1, neck: 0.93, head: 0.99, jaw: 0.06, bust: 0.036, belly: 0.024, out: 0.024, tall: 0.95 },
   curvy: BUILD.curvy, petite: BUILD.petite, teen: { chest: 0.78, waist: 0.72, hips: 0.86, arm: 0.68, leg: 0.81, neck: 0.74, head: 1.03, jaw: 0.1, bust: 0.01, out: 0.006, tall: 0.86 },
 };
-const PLAIN = { chest: 1, waist: 1, hips: 1, arm: 1, leg: 1, neck: 1, head: 1, jaw: 0, out: 0, belly: 0, bust: 0, legs: 1, tall: 1 }; // legs: how long they are
+const PLAIN = { chest: 1, waist: 1, hips: 1, arm: 1, leg: 1, neck: 1, head: 1, jaw: 0, cheek: 0, out: 0, belly: 0, bust: 0, legs: 1, tall: 1 }; // legs: how long they are
 export const buildOf = look => ({ ...PLAIN, ...(likeFather(look) ? HIS : HERS)[idOf(look, 'body')] });
 const mix = (a, b, t) => a + (b - a) * t, bell = (v, at, wide) => Math.exp(-(((v - at) / wide) ** 2));
 // Moves a point of the man to where it is on somebody of another build. arm: how much it belongs to an arm, 0 to 1. Joints go the same way.
@@ -40,7 +40,7 @@ export function reshape(b, J) {
     if (y < 0.93) { const c = legX(y), cz = legZ(y), k = y < 0.11 ? 1 : b.leg, leg = c * mix(1, b.hips, ease(0.05, 0.8, y)) + (X - c) * k, near = ease(0, 0.05, X), up = ease(0.76, 0.93, y); px = mix(mix(X * b.hips, leg, near), X * b.hips, up); pz = mix(cz + (z - cz) * k, 0.02 + (z - 0.02) * b.hips, up); }
     else { const k = trunk(y); px = X * k; pz = mix(0.02 + (z - 0.02) * k, 0.03 + (z - 0.03) * mix(1, k, 0.85), ease(0.93, 1.05, y)); } // no step at 0.93, or the light would show it
     if (z < 0.1) { const f = ease(0.03, -0.06, z); if (b.belly) pz -= (b.belly > 0 ? f : ease(0.1, -0.16, z)) * b.belly * bell(y, 1.07, 0.15) * bell(X, 0, 0.17); if (b.bust) pz -= f * b.bust * bell(X, 0.072, 0.056) * bell(y, 1.262, 0.066) * 1.15; }
-    if (y > 1.47) { const h = Math.max(ease(1.5, 1.55, y), ease(-0.02, -0.045, z) * ease(1.47, 1.498, y)), k = b.head * (1 - b.jaw * ease(1.625, 1.53, y)); px = mix(px, X * k, h); pz = mix(pz, 0.046 + (z - 0.046) * mix(b.head, k, 0.4), h); if (b.jaw && z < -0.06) { const n = bell(X, 0, 0.024) * bell(y, 1.592, 0.03) * ease(-0.064, -0.09, z); px *= 1 - 1.3 * b.jaw * n; pz += 0.03 * b.jaw * n; } py = mix(y, 1.51 + (y - 1.51) * b.head, h); }
+    if (y > 1.47) { const h = Math.max(ease(1.5, 1.55, y), ease(-0.02, -0.045, z) * ease(1.47, 1.498, y)), k = b.head * (1 - b.jaw * ease(1.625, 1.53, y)) * (1 - b.cheek * bell(y, 1.583, 0.04) * ease(0.062, 0.03, z)); px = mix(px, X * k, h); pz = mix(pz, 0.046 + (z - 0.046) * mix(b.head, k, 0.4), h); if (b.jaw && z < -0.06) { const n = bell(X, 0, 0.024) * bell(y, 1.592, 0.03) * ease(-0.064, -0.09, z); px *= 1 - 1.3 * b.jaw * n; pz += 0.03 * b.jaw * n; } py = mix(y, 1.51 + (y - 1.51) * b.head, h); }
     if (arm > 0) { // out from the line that runs through the arm
       const [A, B] = y > E.y ? [S, E] : [E, H], t = (y - A.y) / (B.y - A.y), cx = A.x + (B.x - A.x) * t, cz = A.z + (B.z - A.z) * t, k = mix(1 + (b.arm - 1) * 0.45, b.arm, ease(H.y - 0.02, H.y + 0.06, y)); px = mix(px, cx + away + (X - cx) * k, arm); pz = mix(pz, cz + (z - cz) * k, arm); py = mix(py, y, arm);
     }
@@ -51,12 +51,15 @@ export function reshape(b, J) {
 
 let shape, more, soft, wanted, base, extra, shoes;
 // The parts, fetched once, when somebody first needs them
-export const loadWardrobe = mine => wanted ??= (async () => { const [w, s, p] = await Promise.all([import('./man/wardrobe.js'), import('./man/shoes.js'), pictures({ map: new URL('./man/man-soft.webp', import.meta.url).href, roughnessMap: new URL('./man/man-soft-r.webp', import.meta.url).href })]); shape = mine; more = w.default; shoes = unpack(s.default); soft = p; base = geometryOf(shape); extra = geometryOf(more); learn(base, shape.bones); })().catch(e => { wanted = null; throw e; });
+export const loadWardrobe = mine => wanted ??= (async () => { const [w, s, p] = await Promise.all([import('./man/wardrobe.js'), import('./man/shoes.js'), pictures({ map: new URL('./man/her.webp', import.meta.url).href, roughnessMap: new URL('./man/her-r.webp', import.meta.url).href })]); shape = mine; more = w.default; shoes = unpack(s.default); soft = p; base = geometryOf(shape); extra = geometryOf(more); learn(base, shape.bones); })().catch(e => { wanted = null; throw e; });
 // Most haircuts are a file of their own, fetched when somebody wears them (tools/hairs.mjs)
 export const CUT = new Set(['fringe', 'curly', 'bob', 'long', 'pony', 'bun', 'undercut', 'pompadour', 'crew', 'slick', 'curlyfade', 'waves', 'dreads', 'pixie', 'braids', 'bangs', 'half', 'lob', 'beanie', 'bucket', 'bandana']);
 const cuts = {}, coming = {};
-export const loadHair = look => { const id = idOf(look, 'hair'); return !CUT.has(id) || cuts[id] ? Promise.resolve() : coming[id] ??= import(`./man/hair/${id}.js`).then(m => { cuts[id] = { ...m.default, base: geometryOf(m.default) }; }).catch(e => { delete coming[id]; throw e; }); };
-export const wardrobeReady = look => !!base && (!CUT.has(idOf(look, 'hair')) || !!cuts[idOf(look, 'hair')]);
+let bold, bolder; const heavy = look => !!look.sex && idOf(look, 'face') === 'bold'; // the face of the women is Aina's (tools/pack-woman.py); one with fuller brows is a picture of its own
+const loadBold = look => !heavy(look) || bold ? Promise.resolve() : bolder ??= pictures({ map: new URL('./man/her-bold.webp', import.meta.url).href }).then(p => { bold = p; });
+const loadCut = look => { const id = idOf(look, 'hair'); return !CUT.has(id) || cuts[id] ? Promise.resolve() : coming[id] ??= import(`./man/hair/${id}.js`).then(m => { cuts[id] = { ...m.default, base: geometryOf(m.default) }; }).catch(e => { delete coming[id]; throw e; }); };
+export const loadHair = look => Promise.all([loadCut(look), loadBold(look)]);
+export const wardrobeReady = look => !!base && (!heavy(look) || !!bold) && (!CUT.has(idOf(look, 'hair')) || !!cuts[idOf(look, 'hair')]);
 // The same points with fewer triangles: the head more simply, and hair without its locks
 export function lighter(g, o) {
   const I = [], x = g.index.array; let pack = 0; const { parts } = g.userData; parts.forEach(([name, , from], i) => { if (from === g.userData.pack) pack = I.length; const less = o.light[name]; if (less != null) for (const v of picked(less)) I.push(v); else for (let t = from, to = parts[i + 1]?.[2] ?? x.length; t < to; t++) I.push(x[t]); });
@@ -94,10 +97,10 @@ export function makeShape(look, full = true, how) {
   at.forEach((r, i) => {
     const move = r.near ? plain : r.id === 5 && how?.cloth || dressed; if (i === last) from = I.length; const a = r.g.attributes, x = r.g.index.array, d = v - r.v0; const less = full ? null : r.name === 'locks' ? '' : r.g === base ? shape.light[r.name] : null; if (less != null) for (const t of picked(less)) I.push(t + d); else for (let t = r.i0; t < r.i1; t++) I.push(x[t] + d);
     const paint = r.name === 'head' || r.name === 'nape' ? (c, j) => { const f = hair === 'bald' || hair === 'scarf' ? 0 : clamp((1 - c[0] / (r.name === 'nape' ? SKIN[0] : 1)) / (1 - OLD[0] / SKIN[0])); return j === undefined ? 0 : mix(r.name === 'nape' ? tone[j] : rate[j], locks[j] / (r.name === 'nape' ? 1 : SKIN[j]), f); }
-      : r.name === 'hair' || r.name === 'locks' ? (c, j) => locks[j] * c[0] / OLD[0] : r.name === 'shirt' ? (c, j) => shirt[j] * (c[0] < 0.018 ? 0.62 : 0.94 + 0.12 * clamp((c[0] - 0.034) / 0.02)) : r.name === 'skin' ? (c, j) => tone[j] 
+      : r.name === 'hair' || r.name === 'locks' || r.name === 'tress' ? (c, j) => locks[j] * c[0] / OLD[0] : r.name === 'shirt' ? (c, j) => shirt[j] * (c[0] < 0.018 ? 0.62 : 0.94 + 0.12 * clamp((c[0] - 0.034) / 0.02)) : r.name === 'skin' ? (c, j) => tone[j] 
       : r.name === 'below' ? r.dye === 'skin' ? (c, j) => tone[j] * c[j] : r.dye === 'shoe' ? (c, j) => shod[j] * c[j] / SHADED : r.dye === 'legs' ? denim && r.id === 5 ? (c, j) => legs[j] / DENIM[j] * 0.95 * c[j] : (c, j) => legs[j] * c[j] : (c, j) => c[j]
       : r.name === 'buzz' ? (c, j) => mix(tone[j], locks[j], 0.95) : r.name === 'top' ? (c, j, k) => (k < 3.9 ? shirt : tone)[j] : r.g !== base && r.name !== 'glasses' ? (c, j) => (WRAPPED.has(r.name) ? wrap : locks)[j] * c[0] / SHADED : (c, j) => c[j];
-    const picture = r.name === 'head' || r.name === 'beard' || r.name === 'locks' || r.id === 5 && denim, whole = r.id ?? partOf(r.name), tuck = r.near && r.id === 5;
+    const picture = r.name === 'head' || r.name === 'beard' || r.name === 'locks' || r.name === 'tress' || r.id === 5 && denim, whole = r.id ?? partOf(r.name), tuck = r.near && r.id === 5;
     for (let k = r.v0; k < r.v1; k++, v++) {
       const id = r.name === 'top' ? a.aPart.array[k] : whole; let px = a.position.getX(k), py = a.position.getY(k), pz = a.position.getZ(k), nx = a.normal.getX(k), ny = a.normal.getY(k), nz = a.normal.getZ(k), arm = 0; for (let j = 0; j < 4; j++) { SI[v * 4 + j] = a.skinIndex.array[k * 4 + j]; const w = SW[v * 4 + j] = a.skinWeight.array[k * 4 + j]; if (arms.has(SI[v * 4 + j])) arm += w / 255; } if (id >= 3 && id <= 4) { if (Math.abs(px) < 0.13) arm = 0; } else arm = 0;
       if (tuck) { const l = 0.012 * ease(0.826, 0.845, py); px -= nx * l; pz -= nz * l; } // under the shirt
@@ -122,7 +125,7 @@ export function makeLikeness(look, full = true, mine) {
 // What is too fine for the triangles: the edges of sleeves, and stripes. The whites of the eyes keep their colour.
 export function dye(m, look) {
   const u = { uTone: { value: new THREE.Color(SKINS[look.skin][1]) }, ...wearOf(look) }, before = m.onBeforeCompile, key = m.customProgramCacheKey?.() ?? '';
-  if (idOf(look, 'face') === 'soft' && soft?.map && soft.roughnessMap) Object.assign(m, soft);
+  if (soft?.map && soft.roughnessMap) Object.assign(m, soft, heavy(look) && bold?.map ? { map: bold.map } : {}); m.defines = { ...m.defines, IRIS: '0.6' }; // dark eyes, larger than his
   m.onBeforeCompile = (s, r) => {
     before.call(m, s, r); Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aWear; varying vec3 vWear;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWear = aWear;');
