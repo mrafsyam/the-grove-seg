@@ -9,7 +9,15 @@ export const HAIR = [['swept', 'Swept back'], ['buzz', 'Buzz cut'], ['fringe', '
 // Who is offered which hair, in the order in which it is shown: men or women, and what is for everybody. Somebody saved with other hair keeps it until they choose again
 export const MIXED = ['cap', 'beanie', 'scarf', 'bald', 'bucket', 'bandana'], CUTS = [['swept', 'buzz', 'undercut', 'pompadour', 'fringe', 'crew', 'slick', 'curlyfade', 'waves', 'dreads'], ['bob', 'long', 'pony', 'bun', 'pixie', 'braids', 'bangs', 'curly', 'half', 'lob']];
 export const hairIndex = id => HAIR.findIndex(h => h[0] === id), offers = (sex, id) => CUTS[sex].includes(id) || MIXED.includes(id);
-export const TOPS = [['tee', 'T-shirt'], ['stripes', 'Striped tee'], ['polo', 'Polo shirt'], ['sleeves', 'Long sleeves'], ['hoodie', 'Hoodie']];
+export const TOPS = [['tee', 'T-shirt'], ['stripes', 'Striped tee'], ['polo', 'Polo shirt'], ['sleeves', 'Long sleeves'], ['hoodie', 'Hoodie'], ['batik', 'Modern batik'], ['jersey', 'Futsal jersey'], ['oversized', 'Oversized tee'], ['denim', 'Denim jacket'], ['windbreaker', 'Windbreaker'],
+  ['flannel', 'Flannel shirt'], ['bomber', 'Bomber jacket'], ['graphic', 'Graphic tee'], ['vest', 'Utility vest'], ['henley', 'Henley shirt'], ['linen', 'Linen shirt'], ['sweatshirt', 'Sweatshirt'], ['floral', 'Floral shirt'], ['ziphoodie', 'Zip hoodie'], ['track', 'Track jacket'],
+  ['blouse', 'Casual blouse'], ['cardigan', 'Cardigan'], ['ribbed', 'Ribbed top'], ['kimono', 'Kimono wrap'], ['peplum', 'Peplum top'], ['singlet', 'Singlet'], ['tank', 'Tank top'], ['crop', 'Crop top'], ['vneck', 'V-neck tee'], ['sleeveless', 'Sleeveless top']];
+// The tops for men and those for women, in the order in which they are shown, and the two that women call something else
+export const RACKS = [['tee', 'stripes', 'polo', 'sleeves', 'hoodie', 'batik', 'jersey', 'oversized', 'denim', 'windbreaker', 'flannel', 'bomber', 'graphic', 'vest', 'henley', 'linen', 'sweatshirt', 'floral', 'ziphoodie', 'track'],
+  ['tee', 'stripes', 'polo', 'sleeves', 'hoodie', 'batik', 'jersey', 'oversized', 'denim', 'windbreaker', 'blouse', 'cardigan', 'ribbed', 'kimono', 'graphic', 'vest', 'peplum', 'bomber', 'floral', 'sweatshirt', 'singlet', 'tank', 'crop', 'vneck', 'sleeveless']];
+export const HER_NAMES = { jersey: 'Sports jersey', floral: 'Floral blouse' }, GROWN = new Set(['singlet', 'crop']); // GROWN: not for a teen or a child
+export const rackOf = look => RACKS[look.sex].filter(id => !GROWN.has(id) || !['teen', 'kid'].includes(idOf(look, 'body')));
+export const topIndex = id => TOPS.findIndex(t => t[0] === id);
 export const LEGS = [['jeans', 'Jeans'], ['trousers', 'Trousers'], ['track', 'Track pants'], ['shorts', 'Shorts']];
 export const SKINS = [['Porcelain', '#f3d3bb'], ['Fair', '#e6b994'], ['Honey', '#d39d72'], ['Tan', '#bd8259'], ['Brown', '#ab704d'], ['Deep brown', '#7d4c33'], ['Dark', '#54321f']];
 export const HAIRS = [['Black', '#15110f'], ['Dark brown', '#36231a'], ['Brown', '#5f3b24'], ['Copper', '#8f4522'], ['Blonde', '#c79a56'], ['Grey', '#8d8d8f'], ['Blue', '#26508f'], ['Pink', '#c4557f']];
@@ -27,7 +35,7 @@ export const WRAPPED = new Set(['scarf', 'cap', 'beanie', 'bucket', 'bandana']);
 export const SUITS = [{ face: 0, hair: 0 }, { face: 1, hair: 5 }];
 // Everything by chance, but male or female as asked, and the shirt and the trousers never in the same colour. rand: 0 to 1
 export function surprise(rand = Math.random, sex = +(rand() < 0.5)) {
-  const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; const any = [...CUTS[sex], ...MIXED].filter(id => sex || id !== 'scarf'); o.hair = hairIndex(any[Math.min(any.length - 1, Math.floor(rand() * any.length))]); if (sex || isChild(o)) o.beard = 0; return o;
+  const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; const any = [...CUTS[sex], ...MIXED].filter(id => sex || id !== 'scarf'); o.hair = hairIndex(any[Math.min(any.length - 1, Math.floor(rand() * any.length))]); const rack = rackOf(o); o.top = topIndex(rack[Math.min(rack.length - 1, Math.floor(rand() * rack.length))]); if (sex || isChild(o)) o.beard = 0; return o;
 }
 // The small pictures of these are beside each other in man/samples.webp, and as women in samples-f.webp, in this order (tools/shoot-samples.mjs)
 export const SAMPLE_COLUMNS = 8, SAMPLES = ['body', 'face', 'hair', 'top', 'legs'].flatMap(part => FIELDS[part].map(([id], i) => [part, i, id]));

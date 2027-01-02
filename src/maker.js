@@ -1,5 +1,5 @@
 // The character maker: a panel in the place of the menu, where a player puts their own character together while it stands live beside it.
-import { BODIES, CLOTH, CUTS, FIELDS, FIRST, HAIR, HAIRS, MIXED, SAMPLES, SAMPLE_COLUMNS, SEXES, SKINS, SUITS, WRAPPED, HERS, idOf, isChild, surprise, write } from './look.js';
+import { BODIES, CLOTH, CUTS, FIELDS, FIRST, HAIR, HAIRS, MIXED, SAMPLES, SAMPLE_COLUMNS, SEXES, SKINS, SUITS, WRAPPED, HERS, HER_NAMES, TOPS, idOf, isChild, rackOf, surprise, write } from './look.js';
 
 const sheet = [new URL('./man/samples.webp', import.meta.url).href, new URL('./man/samples-f.webp', import.meta.url).href], ROWS = Math.ceil(SAMPLES.length / SAMPLE_COLUMNS);
 // Each tab: what it is about, which part of the character the camera goes to, and its questions
@@ -14,7 +14,7 @@ const make = (tag, o = {}, ...inside) => { const e = Object.assign(document.crea
 // lobby: shows the character; saved(): { look } or null; done({ look } or null): saved, or left without saving
 export function makeMaker($, lobby, { saved, done }) {
   const box = $('#maker'), state = $('#makerstate'), again = $('#makeragain'), undo = $('#makerundo'), tablist = $('#makertabs'), sheets = $('#makersheets'); box.style.setProperty('--sheet', `${SAMPLE_COLUMNS * 100}% ${ROWS * 100}%`);
-  let look = { ...FIRST }, before = null, kept = [], tab = 'body', open = false; const inputs = {}, chosen = {}, groups = {}, order = new Map(); let cutsOf = [];
+  let look = { ...FIRST }, before = null, kept = [], tab = 'body', open = false; const inputs = {}, chosen = {}, groups = {}, order = new Map(); let cutsOf = [], racked = '';
 
   for (const [id, title, questions] of TABS) {
     const b = make('button', { type: 'button', id: `tab-${id}`, textContent: title }), panel = make('div', { id: `sheet-${id}`, className: 'sheet' }); b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', panel.id); panel.setAttribute('role', 'tabpanel'); panel.setAttribute('aria-labelledby', b.id);
@@ -28,17 +28,21 @@ export function makeMaker($, lobby, { saved, done }) {
     }
   }
   function mark() {
-    box.style.setProperty('--samples', `url("${sheet[look.sex]}")`); BODIES.forEach(([id], i) => { inputs.body[i].parentElement.hidden = !look.sex && HERS.has(id); }); inputs.beard.parentElement.hidden = !!look.sex || isChild(look); groups.face.hidden = isChild(look); cutsOf.forEach(({ list, title }, sex) => { list.hidden = title.hidden = sex !== look.sex; }); // men and women each have their own cuts, and all have the mixed ones
+    box.style.setProperty('--samples', `url("${sheet[look.sex]}")`); BODIES.forEach(([id], i) => { inputs.body[i].parentElement.hidden = !look.sex && HERS.has(id); }); inputs.beard.parentElement.hidden = !!look.sex || isChild(look); groups.face.hidden = isChild(look); rack(); cutsOf.forEach(({ list, title }, sex) => { list.hidden = title.hidden = sex !== look.sex; }); // men and women each have their own cuts, and all have the mixed ones
     for (const part in inputs) { const i = inputs[part]; if (Array.isArray(i)) i[look[part]].checked = true; else i.checked = !!look[part]; }
     for (const [part, colours] of [['skin', SKINS], ['hairColour', HAIRS], ['wrapColour', CLOTH], ['topColour', CLOTH], ['legsColour', CLOTH], ['shoeColour', CLOTH]]) chosen[part].textContent = colours[look[part]][0];
     const head = idOf(look, 'hair'), wrapped = WRAPPED.has(head); groups.wrapColour.hidden = !wrapped; groups.wrapColour.querySelector('legend').firstChild.data = (HAIR[look.hair][1] + ' colour '); groups.hairColour.hidden = head === 'bald' || head === 'scarf'; undo.hidden = !before; more();
   }
+  function rack() { // only the tops for men or those for women, each in their own order
+    const offered = rackOf(look); if (racked === offered.join()) return; racked = offered.join(); const all = TOPS.map(([id, name], i) => { const label = inputs.top[i].parentElement, at = offered.indexOf(id); label.hidden = at < 0; label.lastChild.textContent = look.sex && HER_NAMES[id] || name; return [at, label]; }); all[0][1].parentElement.append(...all.sort((a, b) => a[0] - b[0]).map(q => q[1]));
+  }
+  const fits = l => rackOf(l).includes(idOf(l, 'top')) ? l : { ...l, top: 0 }; // what is not offered any more becomes a T-shirt
   const say = (text, retry = false) => { state.textContent = text; again.hidden = !retry; state.parentElement.hidden = !text; };
   function wear() { // the clothes are fetched the first time; until then the panel says so
     const slow = setTimeout(() => say('Getting the clothes ready…'), 250); lobby.dress(look, () => { clearTimeout(slow); say(''); }, () => { clearTimeout(slow); say('The clothes did not load. Check your connection.', true); });
   }
-  function set(part, v) { look = { ...look, [part]: v }; before = null; mark(); wear(); }
-  function turn(sex) { const { body, face, hair, beard } = look; kept[look.sex] = { body, face, hair, beard }; look = { ...look, ...(!sex && HERS.has(idOf(look, 'body')) ? { body: 0 } : {}), ...SUITS[sex], beard: 0, ...kept[sex], sex }; before = null; mark(); wear(); } // what you had chosen comes back when you turn back
+  function set(part, v) { look = fits({ ...look, [part]: v }); before = null; mark(); wear(); }
+  function turn(sex) { const { body, face, hair, beard, top } = look; kept[look.sex] = { body, face, hair, beard, top }; look = { ...look, ...(!sex && HERS.has(idOf(look, 'body')) ? { body: 0 } : {}), ...SUITS[sex], beard: 0, ...kept[sex], sex }; look = fits(look); before = null; mark(); wear(); } // what you had chosen comes back when you turn back
   function turnTo(id, focus) { tab = id; for (const [t] of TABS) { const b = $(`#tab-${t}`), on = t === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(`#sheet-${t}`).hidden = !on; if (on && focus) b.focus(); } sheets.scrollTop = 0; more(); lobby.near(id); }
   const more = () => sheets.classList.toggle('more', sheets.scrollHeight - sheets.clientHeight - sheets.scrollTop > 6); sheets.addEventListener('scroll', more, { passive: true }); addEventListener('resize', () => { if (open) more(); }); // the last row fades while there is more below
   function close(result) { open = false; before = null; box.hidden = true; document.body.classList.remove('making'); lobby.near(null); done(result); }
