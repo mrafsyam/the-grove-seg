@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { CLOTH, HAIRS, SKINS, WRAPPED, idOf } from './look.js';
 import { geometryOf, pictures } from './person.js';
 import { partOf } from './skin.js';
+import { colours, learn, likeFather, placing, shapeOf } from './likeness.js';
+import { jointsOf, ownSkin } from './father.js';
 import { clamp, ease } from './sculpt.js';
 
 // How each build differs from the man's own. Across and to the front, 1 being his: chest, waist, hips, arms, legs, neck, head.
@@ -13,14 +15,20 @@ const BUILD = {
   big: { chest: 1.13, waist: 1.22, hips: 1.13, arm: 1.16, leg: 1.12, neck: 1.1, out: 0.022, belly: 0.045 }, curvy: { chest: 0.87, waist: 0.76, hips: 1.03, arm: 0.78, leg: 0.96, neck: 0.82, head: 0.97, jaw: 0.14, bust: 0.03, out: 0.012, tall: 0.95 },
   petite: { chest: 0.82, waist: 0.74, hips: 0.92, arm: 0.74, leg: 0.84, neck: 0.78, head: 0.98, jaw: 0.14, bust: 0.018, out: 0.008, tall: 0.91 }, teen: { chest: 0.83, waist: 0.82, hips: 0.87, arm: 0.78, leg: 0.84, neck: 0.8, head: 1.05, jaw: 0.05, tall: 0.86 },
 };
+// The men and the children are made from the Father (likeness.js), and he is heavy already: 1 is his
+const KID = { chest: 0.72, waist: 0.72, hips: 0.76, arm: 0.72, leg: 0.74, neck: 0.76, head: 1.28, belly: -0.03, legs: 0.9, tall: 0.7 };
+const HIS = {
+  average: {}, slim: { chest: 0.86, waist: 0.76, hips: 0.86, arm: 0.8, leg: 0.84, neck: 0.86, jaw: 0.07, belly: -0.03 }, athletic: { chest: 1.03, waist: 0.84, hips: 0.92, arm: 1.06, leg: 0.97, neck: 0.98, jaw: 0.03, belly: -0.035, tall: 1.03 },
+  big: { chest: 1.1, waist: 1.17, hips: 1.1, arm: 1.12, leg: 1.1, neck: 1.08, out: 0.02, belly: 0.04 }, teen: { chest: 0.78, waist: 0.72, hips: 0.8, arm: 0.72, leg: 0.78, neck: 0.74, head: 1.04, jaw: 0.07, belly: -0.03, tall: 0.87 }, kid: KID,
+};
 // The same figures as a woman
 const HERS = {
   average: { chest: 0.86, waist: 0.76, hips: 0.98, arm: 0.76, leg: 0.91, neck: 0.8, head: 0.97, jaw: 0.16, bust: 0.026, out: 0.01, tall: 0.95 }, slim: { chest: 0.81, waist: 0.69, hips: 0.89, arm: 0.68, leg: 0.81, neck: 0.75, head: 0.97, jaw: 0.17, bust: 0.018, out: 0.008, tall: 0.96 },
   athletic: { chest: 0.92, waist: 0.78, hips: 0.98, arm: 0.88, leg: 0.97, neck: 0.85, head: 0.97, jaw: 0.14, bust: 0.022, out: 0.01, tall: 0.98 }, big: { chest: 1.02, waist: 1.06, hips: 1.16, arm: 1, leg: 1.1, neck: 0.93, head: 0.99, jaw: 0.06, bust: 0.036, belly: 0.024, out: 0.024, tall: 0.95 },
   curvy: BUILD.curvy, petite: BUILD.petite, teen: { chest: 0.78, waist: 0.72, hips: 0.86, arm: 0.68, leg: 0.81, neck: 0.74, head: 1.03, jaw: 0.1, bust: 0.01, out: 0.006, tall: 0.86 },
 };
-const PLAIN = { chest: 1, waist: 1, hips: 1, arm: 1, leg: 1, neck: 1, head: 1, jaw: 0, out: 0, belly: 0, bust: 0, tall: 1 };
-export const buildOf = look => ({ ...PLAIN, ...(look.sex ? HERS : BUILD)[idOf(look, 'body')] });
+const PLAIN = { chest: 1, waist: 1, hips: 1, arm: 1, leg: 1, neck: 1, head: 1, jaw: 0, out: 0, belly: 0, bust: 0, legs: 1, tall: 1 }; // legs: how long they are
+export const buildOf = look => ({ ...PLAIN, ...(likeFather(look) ? HIS : HERS)[idOf(look, 'body')] });
 const mix = (a, b, t) => a + (b - a) * t, bell = (v, at, wide) => Math.exp(-(((v - at) / wide) ** 2));
 // Moves a point of the man to where it is on somebody of another build. arm: how much it belongs to an arm, 0 to 1. Joints go the same way.
 export function reshape(b, J) {
@@ -30,18 +38,19 @@ export function reshape(b, J) {
     const s = x < 0 ? -1 : 1, X = x * s; let px, py = y, pz;
     if (y < 0.93) { const c = legX(y), cz = legZ(y), k = y < 0.11 ? 1 : b.leg, leg = c * mix(1, b.hips, ease(0.05, 0.8, y)) + (X - c) * k, near = ease(0, 0.05, X), up = ease(0.76, 0.93, y); px = mix(mix(X * b.hips, leg, near), X * b.hips, up); pz = mix(cz + (z - cz) * k, 0.02 + (z - 0.02) * b.hips, up); }
     else { const k = trunk(y); px = X * k; pz = 0.03 + (z - 0.03) * mix(1, k, 0.85); }
-    if (z < 0.03) { const f = ease(0.03, -0.06, z); if (b.belly) pz -= f * b.belly * bell(y, 1.07, 0.15) * bell(X, 0, 0.17); if (b.bust) pz -= f * b.bust * bell(X, 0.072, 0.056) * bell(y, 1.262, 0.066) * 1.15; }
+    if (z < 0.1) { const f = ease(0.03, -0.06, z); if (b.belly) pz -= (b.belly > 0 ? f : ease(0.1, -0.16, z)) * b.belly * bell(y, 1.07, 0.15) * bell(X, 0, 0.17); if (b.bust) pz -= f * b.bust * bell(X, 0.072, 0.056) * bell(y, 1.262, 0.066) * 1.15; }
     if (y > 1.47) { const h = Math.max(ease(1.5, 1.55, y), ease(-0.02, -0.045, z) * ease(1.47, 1.498, y)), k = b.head * (1 - b.jaw * ease(1.625, 1.53, y)); px = mix(px, X * k, h); pz = mix(pz, 0.046 + (z - 0.046) * mix(b.head, k, 0.4), h); if (b.jaw && z < -0.06) { const n = bell(X, 0, 0.024) * bell(y, 1.592, 0.03) * ease(-0.064, -0.09, z); px *= 1 - 1.3 * b.jaw * n; pz += 0.03 * b.jaw * n; } py = mix(y, 1.51 + (y - 1.51) * b.head, h); }
     if (arm > 0) { // out from the line that runs through the arm
       const [A, B] = y > E.y ? [S, E] : [E, H], t = (y - A.y) / (B.y - A.y), cx = A.x + (B.x - A.x) * t, cz = A.z + (B.z - A.z) * t, k = mix(1 + (b.arm - 1) * 0.45, b.arm, ease(H.y - 0.02, H.y + 0.06, y)); px = mix(px, cx + away + (X - cx) * k, arm); pz = mix(pz, cz + (z - cz) * k, arm); py = mix(py, y, arm);
     }
+    if (b.legs !== 1) py = py > 0.9 ? py - 0.8 * (1 - b.legs) : py > 0.1 ? 0.1 + (py - 0.1) * (1 - (1 - b.legs)) : py;
     out[0] = px * s; out[1] = py; out[2] = pz; return out;
   };
 }
 
 let shape, more, soft, wanted, base, extra;
 // The parts, fetched once, when somebody first needs them
-export const loadWardrobe = mine => wanted ??= (async () => { const [w, p] = await Promise.all([import('./man/wardrobe.js'), pictures({ map: new URL('./man/man-soft.webp', import.meta.url).href, roughnessMap: new URL('./man/man-soft-r.webp', import.meta.url).href })]); shape = mine; more = w.default; soft = p; base = geometryOf(shape); extra = geometryOf(more); })().catch(e => { wanted = null; throw e; });
+export const loadWardrobe = mine => wanted ??= (async () => { const [w, p] = await Promise.all([import('./man/wardrobe.js'), pictures({ map: new URL('./man/man-soft.webp', import.meta.url).href, roughnessMap: new URL('./man/man-soft-r.webp', import.meta.url).href })]); shape = mine; more = w.default; soft = p; base = geometryOf(shape); extra = geometryOf(more); learn(base, shape.bones); })().catch(e => { wanted = null; throw e; });
 export const wardrobeReady = () => !!base;
 // The same points with fewer triangles: the head more simply, and hair without its locks
 export function lighter(g, o) {
@@ -53,13 +62,14 @@ const lin = hex => new THREE.Color(hex).toArray(), SKIN = lin('#ab704d'), OLD = 
 export const SHADED = 0.67; // how the plain colour is written in wardrobe.js
 const range = (g, name) => { const { parts } = g.userData, i = parts.findIndex(p => p[0] === name), a = parts[i], b = parts[i + 1]; return { v0: a[1], i0: a[2], v1: b ? b[1] : Infinity, i1: b ? b[2] : Infinity }; };
 export function wearing(look) { // the parts this look is made of, the backpack last
+  if (likeFather(look)) { const hair = idOf(look, 'hair'), top = idOf(look, 'top'), list = []; if (!['swept', 'bald', 'buzz'].includes(hair)) list.push([more, hair]); if (top === 'hoodie') list.push([more, 'pocket'], ...(hair === 'scarf' ? [] : [[more, 'hood']])); if (look.glasses) list.push([more, 'glasses']); return { list, pack: list.length }; } // what the Father does not have himself
   const hair = idOf(look, 'hair'), top = idOf(look, 'top'), list = [[shape, 'head'], [shape, 'nape'], [shape, 'shirt'], [shape, 'skin'], [shape, 'jeans'], [shape, 'shoe'], [shape, 'sock']];
   if (hair === 'swept') list.push([shape, 'hair'], [shape, 'locks']); else if (hair !== 'bald') list.push([more, hair]); if (hair === 'cap') list.push([more, 'buzz']);
   if (top === 'polo') list.push([more, 'collar']); if (top === 'hoodie') list.push([more, 'pocket'], ...(hair === 'scarf' ? [] : [[more, 'hood']])); // a headscarf covers it
   if (look.beard && !look.sex) list.push([more, 'beard']); if (look.glasses) list.push([more, 'glasses']); const n = list.length; if (look.pack) list.push([shape, 'pack'], [shape, 'strap']); return { list, pack: n };
 }
 export function makeShape(look, full = true) {
-  const J = Object.fromEntries(shape.bones.map(b => [b, new THREE.Vector3(...shape.joints[b])])), b = buildOf(look), move = reshape(b, J), { list, pack } = wearing(look), arms = new Set(shape.bones.map((n, i) => /^(arm|fore|hand|grip)/.test(n) ? i : -1));
+  const J = Object.fromEntries(shape.bones.map(b => [b, new THREE.Vector3(...shape.joints[b])])), b = buildOf(look), move = likeFather(look) ? placing(look, reshape(b, jointsOf())) : reshape(b, J), { list, pack } = wearing(look), arms = new Set(shape.bones.map((n, i) => /^(arm|fore|hand|grip)/.test(n) ? i : -1));
   const hair = idOf(look, 'hair'), top = idOf(look, 'top'), sleeves = top === 'sleeves' || top === 'hoodie', short = idOf(look, 'legs') === 'shorts', cloth = i => lin(CLOTH[i][1]), tone = lin(SKINS[look.skin][1]), locks = lin(HAIRS[look.hairColour][1]), wrap = cloth(look.wrapColour), shirt = cloth(look.topColour), legs = cloth(look.legsColour), shoes = cloth(look.shoeColour), rate = tone.map((v, i) => v / SKIN[i]);
   const at = list.map(([o, name]) => { const g = o === shape ? base : extra, r = range(g, name); r.v1 = Math.min(r.v1, g.attributes.position.count); r.i1 = Math.min(r.i1, g.index.count); return { ...r, g, name }; }), n = at.reduce((q, r) => q + r.v1 - r.v0, 0);
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3), U = new Uint16Array(n * 2), K = new Uint8Array(n), D = new Uint8Array(n), SI = new Uint8Array(n * 4), SW = new Uint8Array(n * 4), I = []; let v = 0, from = 0; const o = [0, 0, 0], q = [0, 0, 0], e = 1e-3, blank = [Math.round((460 / 2048) * 65535), Math.round((1920 / 2048) * 65535)]; // a white place in the picture
@@ -83,6 +93,12 @@ export function makeShape(look, full = true) {
   const joints = {}; for (const k in J) { const p = J[k], arm = /^(arm|fore|hand|grip)/.test(k) ? 1 : 0; joints[k] = new THREE.Vector3(...move(p.x, p.y, p.z, arm, [0, 0, 0])); }
   const [ex, ey, ez, er] = shape.eye, eye = [...move(ex, ey, ez, 0, [0, 0, 0]), er * b.head];
   return { geometry: g, joints, eye, pack: pack < list.length ? from : Infinity, tall: b.tall };
+}
+
+// Somebody made from the Father: his body and head in this look, and apart from them what he does not have himself (null if that is nothing)
+export function makeLikeness(look, full = true, mine) {
+  const J = jointsOf(), b = buildOf(look), move = reshape(b, J), joints = {}; for (const k in J) { const p = J[k]; joints[k] = new THREE.Vector3(...move(p.x, p.y, p.z, /^(arm|fore|hand|grip)/.test(k) ? 1 : 0, [0, 0, 0])); }
+  return { ...shapeOf(look, move, J, full), skin: ownSkin(mine, full, colours(look)), joints, more: wearing(look).list.length ? makeShape(look, full).geometry : null, tall: b.tall };
 }
 
 const HEM = 0.52;

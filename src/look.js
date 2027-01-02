@@ -1,7 +1,7 @@
 // A character of your own: what can be chosen, and how a choice is written down in a few characters, for this device and for
 // the other players. No rendering and no page here, so it can be tested in Node. Each list only ever grows at its end: a look
 // that was saved before keeps its meaning.
-export const BODIES = [['average', 'Average'], ['slim', 'Slim'], ['athletic', 'Athletic'], ['big', 'Big'], ['curvy', 'Curvy'], ['petite', 'Petite'], ['teen', 'Teen']];
+export const BODIES = [['average', 'Average'], ['slim', 'Slim'], ['athletic', 'Athletic'], ['big', 'Big'], ['curvy', 'Curvy'], ['petite', 'Petite'], ['teen', 'Teen'], ['kid', 'Kid']];
 export const SEXES = [['male', 'Male'], ['female', 'Female']], HERS = new Set(['curvy', 'petite']); // HERS: the figures that only women have
 export const FACES = [['bold', 'Bold'], ['soft', 'Soft']];
 export const HAIR = [['swept', 'Swept back'], ['buzz', 'Buzz cut'], ['fringe', 'Fringe'], ['curly', 'Curly'], ['bob', 'Bob'], ['long', 'Long'], ['pony', 'Ponytail'], ['bun', 'Top bun'], ['bald', 'Bald'], ['scarf', 'Headscarf'], ['cap', 'Cap']];
