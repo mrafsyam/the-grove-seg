@@ -13,7 +13,8 @@ export function girlGeometry(name, look, bones) {
   for (let i = 0; i < n; i++) { const d = dyes[kind[i]]; part[i] = kind[i] === 1 ? 13 : 9; if (kind[i] !== 1) uv.set(BLANK, i * 2); for (let k = 0; k < 3; k++) C[i * 3 + k] = 1.5 * (own[i * 3 + k] / 255) ** 2 * (d ? d[k] : 1); }
   const set = (k, a, size, whole) => g.setAttribute(k, new THREE.BufferAttribute(a, size, whole)); set('position', Float32Array.from(raw(o.p, Int16Array), v => v / 30000), 3); set('normal', Float32Array.from(raw(o.nor, Int8Array), v => v / 127), 3); set('color', C, 3); set('uv', uv, 2, true); set('aPart', part, 1); set('aWear', new Float32Array(n * 3).fill(1), 3); set('aShade', new Uint8Array(n).fill(255), 1, true); set('aGlow', new Float32Array(n), 1);
   if (bones) { const w = raw(o.w, Uint8Array), J = new Uint8Array(n * 4), W = new Float32Array(n * 4); for (let i = 0; i < n; i++) { J.set(bones, i * 4); const l = w[i * 3] / 255, r = w[i * 3 + 1] / 255; W.set([1 - l - r, l, r, 0], i * 4); } set('skinIndex', J, 4); set('skinWeight', W, 4); }
-  g.setIndex(new THREE.BufferAttribute(raw(o.i, Uint16Array), 1)); return g;
+  let index = raw(o.i, Uint16Array); if (bones && idOf(look, 'hair') === 'scarf') { const high = i => g.attributes.position.getY(i) > (g.attributes.position.getZ(i) > 0.03 ? 0.63 : 0.665); index = new Uint16Array(Array.from({ length: index.length / 3 }, (_, t) => [...index.subarray(t * 3, t * 3 + 3)]).filter(t => !t.every(high)).flat()); } // her straps and their frills lie under the scarf
+  g.setIndex(new THREE.BufferAttribute(index, 1)); return g;
 }
 // Her face is that of the son made rounder: larger eyes a little further apart, a smaller nose, fuller cheeks, a short chin and the corners of the mouth up. In the place of younger() of kidface.js; E: [x, y, z] of an eye there
 export const girlish = E => (x, y, z) => {

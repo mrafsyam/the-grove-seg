@@ -79,7 +79,7 @@ for (const s of [1, -1]) {
 
 // ---- the dress ----
 const dress = new Part(), CZ = 0.029, STAND = { shoulder: [0.08, 0.704, 0.045], cuff: [0.1319, 0.627, 0.0471] }, shirt = shirtShape(STAND.shoulder, STAND.cuff, true).shape;
-const WAIST = 0.548, HEMLINE = 0.284, FRILL = 0.326, hold = ([x, y]) => { const t = 0.62 * ease(0.47, 0.30, y), k = ease(-0.07, 0.07, x); return [t * (1 - k), t * k, 0]; }; // how much of a point goes with her left and right thigh
+const WAIST = 0.548, HEMLINE = 0.284, FRILL = 0.326, hold = ([x, y]) => { const t = 0.8 * ease(0.47, 0.32, y), k = ease(-0.07, 0.07, x); return [t * (1 - k), t * k, 0]; }; // how much of a point goes with her left and right thigh
 const round = (a, y, lift) => { const X = sin(a), Z = -cos(a); let r = 0.2; for (let i = 0; i < 40; i++) r -= (shirtBody(X * r, y, CZ + Z * r) - lift) * 0.8; return r; }, spot = (a, y, r) => [sin(a) * r, y, CZ - cos(a) * r];
 const edge = a => { const A = abs(a > PI ? a - 2 * PI : a), front = 0.665, side = 0.598, back = 0.645; return A < PI / 2 ? mix(front, side, ease(0.62, 1.12, A)) : mix(side, back, ease(2.0, 2.5, A)); }, grey = v => [v, v, v];
 const bib = (a, t) => mix(WAIST - 0.004, edge(a), t);

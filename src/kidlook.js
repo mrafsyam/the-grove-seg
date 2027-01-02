@@ -24,6 +24,7 @@ function coloured(g, look, mats, hair) {
     const mat = mats[q.materialIndex]; if (mat === 'lock' && head !== 'swept' || mat === 'hair' && bare) continue; /* the locks are his own haircut */ out.addGroup(q.start, q.count, q.materialIndex);
     for (let t = q.start; t < q.start + q.count; t++) { const i = I[t]; if (done[i]) continue; done[i] = 1; if (mat === 'cloth' && Math.round(a.uv.getX(i)) === 1) shirts[i] = 1; const by = mat === 'skin' ? skin : mat === 'cloth' ? pieces[Math.round(a.uv.getX(i))] : null; if (mat === 'hair') for (let k = 0; k < 3; k++) C[i * 3 + k] = locks[k] * 1.1; else if (by) for (let k = 0; k < 3; k++) C[i * 3 + k] *= by[k]; }
   }
+  if (idOf(look, 'top') === 'pinafore') { const P = a.position.clone(); for (const i of done.keys()) if (done[i] && shirts[i] && P.getY(i) < 0.53 && Math.abs(P.getX(i)) < 0.13) P.setY(i, 0.53); out.setAttribute('position', P); return out; } // tucked in under the dress
   const { out: far, down, open, bare: vest } = smallOf(idOf(look, 'top')); if (down || far(1.1, 0) > 0.001) { // thicker and longer clothes stand further out
     const P = a.position.clone(), N = a.normal; for (const i of done.keys()) { const u = a.uv.getX(i), x = P.getX(i), y = P.getY(i); if (!done[i] || !shirts[i] || open && u < 0.98) continue; const arm = ease(0.09, 0.115, Math.abs(x)); if (vest && arm > 0.4) continue; const d = far(manly(y), arm); P.setXYZ(i, x + N.getX(i) * d, y + N.getY(i) * d * 0.5 - down * ease(0.6, 0.45, y) * (1 - arm), P.getZ(i) + N.getZ(i) * d); } out.setAttribute('position', P);
   }
