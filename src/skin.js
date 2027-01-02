@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 // What each part of a person is, as the shaders know it (aPart). dye() in wardrobe.js uses the first ones too
-export const PART = { head: 0, nape: 1, hair: 2, shirt: 3, skin: 4, jeans: 5, shoe: 6, sock: 7, locks: 8, buzz: 11, curly: 11, fringe: 10, bob: 10, long: 10, pony: 10, bun: 10, beard: 12 }, OTHER = 9;
+export const PART = { head: 0, nape: 1, hair: 2, shirt: 3, skin: 4, jeans: 5, shoe: 6, sock: 7, locks: 8, buzz: 11, curly: 11, fringe: 10, bob: 10, long: 10, pony: 10, bun: 10, beard: 12, undercut: 10, pompadour: 10, crew: 11, slick: 10, curlyfade: 11, waves: 10, dreads: 11, pixie: 10, braids: 11, bangs: 10, half: 10, lob: 10 }, OTHER = 9;
 export const partOf = name => PART[name] ?? OTHER;
 
 // A small piece of skin that repeats: the slope of its surface (r, g) and how light it is (b). Made here, so there is nothing to download
