@@ -5,6 +5,7 @@ A task is ticked only after it has been tested and is in the game.
 
 ## Doing now
 
+- [ ] Moves menu: the nine moves Raf crossed out are gone (Sniping, Block, Throw, Charleston, Take cover, Search, Climb, Swim, Take damage) (built and tested, not live yet)
 - [ ] The woman in the character maker is made from Aina's model
 - [ ] The street sweeper is called En. Bakar instead of Kak Rohana, and the guard Encik Rahman (changed and tested, not live yet)
 - [ ] Character maker, tops: men see 20 tops for men and women 25 for women, as on Raf's two pictures; the 25 that were missing are made, and the Kid has them too, apart from a few (built and tested, not live yet)
