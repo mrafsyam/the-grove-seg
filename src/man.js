@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { assemble, clothes, pictures } from './person.js';
 import { asDrawn, bind, bodyOf, headOf, jointsOf, loadFather, skinOf } from './father.js';
 import { alive } from './skin.js';
-import { dye, loadWardrobe, makeLikeness, makeShape, wardrobeReady } from './wardrobe.js';
+import { dye, loadHair, loadWardrobe, makeLikeness, makeShape, wardrobeReady } from './wardrobe.js';
 import { likeFather } from './likeness.js';
 import { another, buildOf, herStance } from './herstance.js';
 import { FIST } from './man/stand.js';
@@ -84,7 +84,7 @@ export function makeMan(mat, apart = false, full = !apart, choose = another) {
   // k: how much of a pose he takes; fist: how far his fingers close
   function take({ q, hips }, k, fist) { for (const b in q) bones[b].quaternion.slerp(q[b], k); bones.hips.position.lerp(low.copy(J.hips).add(hips), k); for (const [s, d] of [['L', -1], ['R', 1]]) bones['grip' + s].quaternion.slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -d * fist)), k); }
   function sole() { let y = 9; settle('hips'); for (const s of 'LR') { settle('thigh' + s); settle('shin' + s); settle('foot' + s); for (const z of [rig.toe, rig.heel]) y = Math.min(y, low.set(0, -rig.ground, z).applyQuaternion(Q['foot' + s]).add(at['foot' + s]).y); } return y; } // the lowest point under his feet
-  const rig = { bones, J, hips: 'hips', chest: 'chest', head: 'head', foot: 'foot', ankle: s => J['foot' + s], ground: J.footL.y, toe: -0.2, heel: 0.07, loose, leg: J.thighL.distanceTo(J.shinL) + J.shinL.distanceTo(J.footL), cradle: CRADLE };
+  const rig = { bones, J, hips: 'hips', chest: 'chest', head: 'head', foot: 'foot', ankle: s => J['foot' + s], ground: J.footL.y, toe: -0.2, heel: 0.07, loose, leg: J.thighL.distanceTo(J.shinL) + J.shinL.distanceTo(J.footL), cradle: CRADLE, scale: () => tall };
   // Another look (see look.js), or null for the man himself. It may take a moment the first time; `then` is called once it is on.
   // own: his head in that look, and what is worn besides (makeLikeness of src/wardrobe.js)
   function fit(joints, geometry, material, pack, size, other, own = null) {
@@ -97,7 +97,7 @@ export function makeMan(mat, apart = false, full = !apart, choose = another) {
     const key = to ? write(to) : ''; if (key === asked && key === worn) return then?.(); asked = key;
     if (!to) { if (look) fit(jointsOf(), g, mat, load, 1, false); look = null; worn = ''; return then?.(); }
     const on = () => { if (asked !== key) return; if (worn === key) return then?.(); if (likeFather(to)) { const m = makeLikeness(to, full, mine); fit(m.joints, m.body, m.skin, m.pack, m.tall, true, m); look = to; worn = key; return then?.(); } const m = makeShape(to, full); mine.eye.value.set(...m.eye); fit(m.joints, m.geometry, dye(hang(clothes(pics), mine, to.legs === BARE, full), to), m.pack, m.tall, true); look = to; worn = key; then?.(); };
-    if (shape && wardrobeReady()) on(); else loadParts().then(on, () => { if (asked === key) asked = worn; if (asked === worn) failed?.(); }); // no connection: he stays as he is, and the next call tries again
+    if (shape && wardrobeReady(to)) on(); else Promise.all([loadParts(), loadHair(to)]).then(on, () => { if (asked === key) asked = worn; if (asked === worn) failed?.(); }); // no connection: he stays as he is, and the next call tries again
   }
   walk(0, 0); return { asDrawn: () => asDrawn(bones), dress, get look() { return look; }, get tall() { return tall; }, get woman() { return woman(); }, wear: face => wear(face, mine), pack(on) { mesh.geometry.setDrawRange(0, on ? Infinity : bag); }, root, mesh, head, bones, rig, sit, walk, hers, take, sole, joint: b => at[b] };
 }

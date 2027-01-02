@@ -4,7 +4,11 @@
 export const BODIES = [['average', 'Average'], ['slim', 'Slim'], ['athletic', 'Athletic'], ['big', 'Big'], ['curvy', 'Curvy'], ['petite', 'Petite'], ['teen', 'Teen'], ['kid', 'Kid']];
 export const SEXES = [['male', 'Male'], ['female', 'Female']], HERS = new Set(['curvy', 'petite']); // HERS: the figures that only women have
 export const FACES = [['bold', 'Bold'], ['soft', 'Soft']];
-export const HAIR = [['swept', 'Swept back'], ['buzz', 'Buzz cut'], ['fringe', 'Fringe'], ['curly', 'Curly'], ['bob', 'Bob'], ['long', 'Long'], ['pony', 'Ponytail'], ['bun', 'Top bun'], ['bald', 'Bald'], ['scarf', 'Headscarf'], ['cap', 'Cap']];
+export const HAIR = [['swept', 'Swept back'], ['buzz', 'Buzz cut'], ['fringe', 'Textured crop'], ['curly', 'Curly afro'], ['bob', 'Bob'], ['long', 'Long wavy'], ['pony', 'Ponytail'], ['bun', 'Top bun'], ['bald', 'Bald'], ['scarf', 'Headscarf'], ['cap', 'Cap'],
+  ['undercut', 'Undercut fade'], ['pompadour', 'Pompadour'], ['crew', 'Crew cut'], ['slick', 'Slick back'], ['curlyfade', 'Curly fade'], ['waves', 'Messy waves'], ['dreads', 'Dreadlocks'], ['pixie', 'Pixie cut'], ['braids', 'Braids'], ['bangs', 'Fringe / Bangs'], ['half', 'Half up'], ['lob', 'Shoulder lob'], ['beanie', 'Beanie'], ['bucket', 'Bucket hat'], ['bandana', 'Bandana']];
+// Who is offered which hair, in the order in which it is shown: men or women, and what is for everybody. Somebody saved with other hair keeps it until they choose again
+export const MIXED = ['cap', 'beanie', 'scarf', 'bald', 'bucket', 'bandana'], CUTS = [['swept', 'buzz', 'undercut', 'pompadour', 'fringe', 'crew', 'slick', 'curlyfade', 'waves', 'dreads'], ['bob', 'long', 'pony', 'bun', 'pixie', 'braids', 'bangs', 'curly', 'half', 'lob']];
+export const hairIndex = id => HAIR.findIndex(h => h[0] === id), offers = (sex, id) => CUTS[sex].includes(id) || MIXED.includes(id);
 export const TOPS = [['tee', 'T-shirt'], ['stripes', 'Striped tee'], ['polo', 'Polo shirt'], ['sleeves', 'Long sleeves'], ['hoodie', 'Hoodie']];
 export const LEGS = [['jeans', 'Jeans'], ['trousers', 'Trousers'], ['track', 'Track pants'], ['shorts', 'Shorts']];
 export const SKINS = [['Porcelain', '#f3d3bb'], ['Fair', '#e6b994'], ['Honey', '#d39d72'], ['Tan', '#bd8259'], ['Brown', '#ab704d'], ['Deep brown', '#7d4c33'], ['Dark', '#54321f']];
@@ -18,12 +22,12 @@ export const write = look => PARTS.map(([k]) => look[k]).join('.');
 export function read(text) { if (typeof text !== 'string' || !/^\d{1,2}(\.\d{1,2}){12,23}$/.test(text)) return null; const n = text.split('.').map(Number); const o = Object.fromEntries(PARTS.map(([k, list], i) => [k, n[i] < list.length ? n[i] : FIRST[k]])); if (HERS.has(idOf(o, 'body')) || n.length < 14 && o.face === 1) o.sex = 1; return o; } // one saved before there was a choice of male or female: by its figure and face
 export const idOf = (look, part) => FIELDS[part][look[part]][0];
 export const isChild = look => idOf(look, 'body') === 'kid'; // a boy or a girl: no beard, and one kind of face
-export const WRAPPED = new Set(['scarf', 'cap']); // what is on the head has the colour of cloth
-// Which hair suits whom at first; anybody can choose any of them
+export const WRAPPED = new Set(['scarf', 'cap', 'beanie', 'bucket', 'bandana']); // what is on the head has the colour of cloth
+// The face and the hair that each starts with
 export const SUITS = [{ face: 0, hair: 0 }, { face: 1, hair: 5 }];
 // Everything by chance, but male or female as asked, and the shirt and the trousers never in the same colour. rand: 0 to 1
 export function surprise(rand = Math.random, sex = +(rand() < 0.5)) {
-  const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; if (!sex && idOf(o, 'hair') === 'scarf') o.hair = 10; if (sex || isChild(o)) o.beard = 0; return o;
+  const o = Object.fromEntries(PARTS.map(([k, list]) => [k, Math.min(list.length - 1, Math.floor(rand() * list.length))])); if (o.legsColour === o.topColour) o.legsColour = (o.topColour + 5) % CLOTH.length; if (rand() < 0.75) o.hairColour %= 4; o.sex = sex; o.face = SUITS[sex].face; if (!sex && HERS.has(idOf(o, 'body'))) o.body = 0; const any = [...CUTS[sex], ...MIXED].filter(id => sex || id !== 'scarf'); o.hair = hairIndex(any[Math.min(any.length - 1, Math.floor(rand() * any.length))]); if (sex || isChild(o)) o.beard = 0; return o;
 }
 // The small pictures of these are beside each other in man/samples.webp, and as women in samples-f.webp, in this order (tools/shoot-samples.mjs)
 export const SAMPLE_COLUMNS = 8, SAMPLES = ['body', 'face', 'hair', 'top', 'legs'].flatMap(part => FIELDS[part].map(([id], i) => [part, i, id]));
