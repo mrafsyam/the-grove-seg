@@ -5,6 +5,7 @@ import { strength } from './greet.js';
 import { WALK_SPEED } from './ride.js';
 import { makeMan } from './man.js';
 import { strideOf } from './motion.js';
+const LEAN = 1.1, OPEN = new THREE.Quaternion(); // LEAN: how far the grown-up bends forward when running, against the others: 13 degrees
 import { glance, runPose, strideLength, trail } from './run.js';
 import { Blend, has } from './moves.js';
 import { manKit, seatedKit } from './manmoves.js';
@@ -22,8 +23,10 @@ function onLegs(who, body, step, kid, kit) { // you, off the scooter: standing, 
   return { root, person: body.root, bones, rig, kit, kind: 'walk', dress: body.dress, setPaint() {}, setSky() {}, setLight() {},
     pose(s, dt) {
       const v = Math.abs(s.v), ease = q => 1 - Math.exp(-dt * q); root.position.set(s.x, s.y, s.z); root.rotation.set(0, -s.h, -s.lean, 'YXZ'); t += dt; run += (runniness(v, WALK_SPEED) - run) * ease(7); much += (Math.min(1, v / (kid ? 2.2 : 2)) - much) * ease(10); look += ((s.steer ?? 0) * 0.3 + (run > 0.4 ? glance(t) : 0) - look) * ease(6);
-      const k = Math.min(1, run * 2.2), r = Math.max(0, run * 2 - 1), pace = kid ? 0.45 + v * 0.36 : 0.75 + v * 0.36, long = Math.max(kid ? 0.87 : 1.37, pace + (strideLength(v, rig.leg) - pace) * k); far = (far + s.v * dt * TAU / (kid ? long : strideOf(much, run, body.look?.sex === 1) * (body.tall ?? 1))) % TAU;
-      step(far, much, kid ? 0 : run, t); if (kid && k > 0.001) runPose(rig, far, long, r, k * much, { side: PLACE.side[who], look }); else if (kid) bones.head.rotation.y -= look; else bones.head.quaternion.premultiply(GLANCE.setFromAxisAngle(UP, -look)); if (kit) { const aim = !s.move && v < 0.1 && has(kit, s.stance) ? s.stance : undefined; if (s.move) kit.pose(body, s.move.id, s.move.t, 1); else if (aim) kit.pose(body, aim, t, 1); blend.step(s.move?.id ?? aim, dt); kit.wear?.(body, moodOf(s), dt); } feet.update(body, root); if (rig.loose && dt > 0) ['shinL', 'shinR', 'hips'].forEach((n, i) => { body.root.worldToLocal(bones[n].localToWorld(at.set(0, i < 2 ? -0.3 : 0, 0))); const z = i < 2 ? at.z : at.y; rig.loose.value.setComponent(i, trail(cloth[i], was[i] === undefined ? 0 : (was[i] - z) / dt, dt)); was[i] = z; });
+      const k = Math.min(1, run * 2.2), r = Math.max(0, run * 2 - 1), pace = kid ? 0.45 + v * 0.36 : 0.75 + v * 0.36, long = Math.max(kid ? 0.87 : 1.37, pace + (strideLength(v, rig.leg) - pace) * k), tall = body.tall ?? 1, own = { ...rig, leg: rig.leg / tall }, two = kid ? long : strideOf(much, Math.min(run, 0.5), body.look?.sex === 1) * tall * (1 - r) + strideLength(v / tall, own.leg) * tall * r; far = (far + s.v * dt * TAU / two) % TAU;
+      step(far, much, kid ? 0 : Math.min(run, 0.5), t); // the grown-up walks and jogs as recorded, and runs upright with his arms swinging, as the kid does (src/run.js)
+      if (!kid && r > 0.001) { runPose(own, far, two / tall, 1, r * much, { side: PLACE.side[who], lean: LEAN }); for (const h of ['handL', 'handR']) bones[h].quaternion.slerp(OPEN, r * much); }
+      if (kid && k > 0.001) runPose(rig, far, long, r, k * much, { side: PLACE.side[who], look }); else if (kid) bones.head.rotation.y -= look; else bones.head.quaternion.premultiply(GLANCE.setFromAxisAngle(UP, -look)); if (kit) { const aim = !s.move && v < 0.1 && has(kit, s.stance) ? s.stance : undefined; if (s.move) kit.pose(body, s.move.id, s.move.t, 1); else if (aim) kit.pose(body, aim, t, 1); blend.step(s.move?.id ?? aim, dt); kit.wear?.(body, moodOf(s), dt); } feet.update(body, root); if (rig.loose && dt > 0) ['shinL', 'shinR', 'hips'].forEach((n, i) => { body.root.worldToLocal(bones[n].localToWorld(at.set(0, i < 2 ? -0.3 : 0, 0))); const z = i < 2 ? at.z : at.y; rig.loose.value.setComponent(i, trail(cloth[i], was[i] === undefined ? 0 : (was[i] - z) / dt, dt)); was[i] = z; });
       const g = strength(s.act); if (g > 0 && s.act.wave) wave(bones, 'R', g, t, s.act.high);
     } };
 }
