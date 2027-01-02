@@ -60,7 +60,7 @@ export function cameraUnder(V, s, eye) {
 const CONC = '#b7b2a8', CAP = '#55565a', IRON = '#1d2024', STEEL = '#2f343b', OAK = ['#8f6549', '#82593f', '#98704f', '#885f44'], STONE = ['#8f8a80', '#a29c90', '#7c7871', '#b0a999', '#96877a'], CREAM = '#e4ddd0', GLASS = '#33434f', PALE = '#c9c2b2';
 const CEILING = ['#c39a74', '#b88d66', '#cba37c'], spots = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * (i + 0.5) / n), rnd = i => { const v = Math.sin(i * 91.7 + 3.1) * 43758.5; return v - Math.floor(v); };
 // The wall on the line of the old fence. Every run: [from, to, its bays], a bay being 'rail' (open over its whole width), 'slot' (a short opening) or 'plain'; 'start' and 'end' are open on one side.
-export const GATE_END = -4.02; // the narrow gate, between the meter pillar and the first pillar of the wall
+export const GATE_END = -4.25, ARCH = { u: -3.615, r: 0.615, out: 0.84, y: 1.87, z: -8.13 }; // the small gate, between the porch and the first pillar of the wall, and the arch over it
 export function runs(p) { const [a, b, c, d, e, f] = p; return [[[GATE_END - 0.2, a[1]], b, ['start', 'rail', 'end']], [b, c, ['slot']], [c, d, ['slot', 'slot']], [d, e, ['slot', 'slot', 'slot']], [e, f, ['rail', 'rail', 'rail', 'rail']]]; }
 function wall(m, iron, p) {
   const LOW = 1.0, HIGH = 1.62, T = 0.22;
@@ -76,7 +76,9 @@ function wall(m, iron, p) {
     });
     if (n === 1 || n === 2) m.box(u0, 0, z0, 0.3, HIGH, 0.3, CONC, { ry: ry + 0.4 }); if (n >= 3) pillar(u0, z0, ry, true);
   });
-  const z = p[0][1], g0 = -3.03, g1 = GATE_END; for (const y of [0.12, 1.0, 1.66]) iron.box((g0 + g1) / 2, y, z, g0 - g1, 0.06, 0.05, IRON); for (const u of spots(g1, g0, 9)) iron.box(u, 0.1, z, 0.03, 1.6, 0.03, IRON); iron.box(g1 + 0.12, 0.92, z, 0.1, 0.18, 0.09, '#6f757a'); // the narrow gate
+  const A = ARCH, ring = (r0, r1, deep, c, z = A.z) => { const s = new THREE.Shape(); s.absarc(0, 0, r1, 0, Math.PI, false); s.absarc(0, 0, r0, Math.PI, 0, true); m.add(new THREE.ExtrudeGeometry(s, { depth: deep, bevelEnabled: false, curveSegments: 28 }), c, { x: A.u, y: A.y, z: z - deep / 2 }); };
+  ring(A.r, A.out, 0.36, CONC); ring(A.out - 0.005, A.out + 0.045, 0.46, CAP); ring(A.r - 0.02, A.r + 0.035, 0.4, '#8f8a80'); ring(A.r + 0.1, A.r + 0.112, 0.368, '#7f7b73'); // the arch of concrete: a dark cap that follows its curve, a raised inner edge and a fine groove
+  m.box(-3.06, 1.78, A.z, 0.2, 0.09, 0.5, CAP); m.box(A.u, A.y + A.r - 0.01, A.z, 0.16, A.out - A.r + 0.08, 0.43, '#cbc5b8'); m.box(A.u, A.y + A.r - 0.055, A.z, 0.13, 0.04, 0.13, IRON); m.box(A.u, A.y + A.r - 0.075, A.z, 0.1, 0.022, 0.1, '#ffe2ad', { glow: 2 }); // where it starts, its keystone, and a lamp
 }
 function court(iron) { // a black post with a bent arm, a white frame round a clear board, a red ring
   const { post: u, mid: z, ring } = COURT, B = ring - 0.42, K = '#17191c'; iron.box(u, 0, z, 0.6, 0.05, 0.6, '#6d6f71'); iron.box(u, 0.05, z, 0.24, 2.75, 0.24, K); for (const s of [-1, 1]) { iron.limb([u, 2.72, z + s * 0.07], [B - 0.1, 3.42, z + s * 0.2], 0.05, 0.045, K, 6); iron.limb([u, 2.1, z + s * 0.07], [B - 0.1, 2.98, z + s * 0.2], 0.04, 0.035, K, 6); } iron.box(B - 0.1, 2.95, z, 0.06, 0.55, 0.55, K);
@@ -169,10 +171,25 @@ export function parts(fence) { // [plaster and stone, timber and steel] of every
 export const timber = () => townMaterial(THREE.MeshStandardMaterial, { roughness: 0.72, metalness: 0 });
 
 // ---- what lies on the ground ----
+// The apron in front of the gate: patterned tiles in two bands, the wider one at the road, and three steps to the small gate. [u0, u1, z0, z1], in tiles of 0.6 m
+const PATTERN = 0.6; export const APRON = [[-3.0, 3.0, -10.24, -8.44], [-4.2, 3.6, -12.64, -10.24]], PADS = [-8.74, -9.34, -9.94].map(z => [-4.095, -3.135, z - 0.24, z + 0.24]);
+function apron(quad, at, ground) {
+  const S = PATTERN, cream = [], teal = [], ink = [], gold = [], joint = [], tri = (c, z, ...p) => p.map(([a, b]) => at(c + a, z + b)), g = 0.004, B = 0.1;
+  const petal = (c, z, su, sz) => { const n = 7, L = S / 2 * 0.94, e = i => { const t = i / n, w = Math.sin(Math.PI * t) * 0.07, a = 0.02 + t * (L - 0.02); return [[su * (a + w), sz * (a - w)], [su * (a - w), sz * (a + w)]]; }, out = []; for (let i = 0; i < n; i++) { const [a, b] = e(i), [d, f] = e(i + 1); out.push(...tri(c, z, a, b, f), ...tri(c, z, a, f, d)); } return out; };
+  const gem = (c, z, r) => [...tri(c, z, [-r, 0], [0, -r], [r, 0]), ...tri(c, z, [-r, 0], [r, 0], [0, r])];
+  APRON.forEach(([u0, u1, z0, z1], n) => {
+    cream.push(...quad(u0, z0, u1, z1)); const nu = Math.round((u1 - u0) / S), nz = Math.round((z1 - z0) / S);
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nz; j++) { const c = u0 + (i + 0.5) * S, z = z0 + (j + 0.5) * S, to = (i + j + n) % 2 ? teal : ink; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) to.push(...petal(c, z, a, b)); gold.push(...gem(c, z, 0.055)); if (i) gold.push(...gem(c - S / 2, z, 0.034)); if (j) gold.push(...gem(c, z - S / 2, 0.034)); }
+    for (let i = 1; i < nu; i++) joint.push(...quad(u0 + i * S - g, z0, u0 + i * S + g, z1)); for (let j = 1; j < nz; j++) joint.push(...quad(u0, z0 + j * S - g, u1, z0 + j * S + g));
+  });
+  const edge = []; for (const [u0, u1, z0, z1] of APRON) edge.push(...quad(u0 - B, z0, u0, z1), ...quad(u1, z0, u1 + B, z1), ...quad(u0 - B, z0 - B, u1 + B, z0)); { const [[a, b, , z1], [c, d, , z]] = APRON; edge.push(...quad(a - B, z1, b + B, z1 + 0.2), ...quad(c - B, z, a - B, z + B), ...quad(b + B, z, d + B, z + B), ...quad(c - B, -12.86, d + B, -12.64)); }
+  for (const [u0, u1, z0, z1] of PADS) { cream.push(...quad(u0, z0, u1, z1)); edge.push(...quad(u0 - 0.05, z0 - 0.05, u1 + 0.05, z0), ...quad(u0 - 0.05, z1, u1 + 0.05, z1 + 0.05), ...quad(u0 - 0.05, z0, u0, z1), ...quad(u1, z0, u1 + 0.05, z1)); for (const s of [-1, 1]) { const c = (u0 + u1) / 2 + s * 0.24, z = (z0 + z1) / 2; for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) teal.push(...petal(c, z, a * 0.8, b * 0.8)); gold.push(...gem(c, z, 0.05)); } }
+  ground(cream, '#d9cfbc', 'slab'); ground(teal, '#4c7479', 'slab'); ground([...ink, ...edge], '#3b3e43', 'slab'); ground(gold, '#b98a4c', 'slab'); ground(joint, '#a39a8a', 'slab');
+}
 export function lay(V, fence, ground, dress) { // ground(triangles, colour, kind): one layer over another
   const at = V.at, quad = (u0, z0, u1, z1) => { const [a, b, c, d] = [at(u0, z0), at(u1, z0), at(u1, z1), at(u0, z1)]; return [a, b, c, a, c, d]; }, fan = p => p.slice(2).flatMap((q, i) => [at(...p[0]), at(...p[i + 1]), at(...q)]), rect = (r, e = 0) => quad(r.u0 - e, r.z0 - e, r.u1 + e, r.z1 + e);
   const arc = (u, z, r, a0, a1, w = 0.05, n = 28) => Array.from({ length: n }, (_, i) => { const p = k => a0 + (a1 - a0) * k / n, q = (k, e) => at(u + Math.cos(p(k)) * (r + e), z + Math.sin(p(k)) * (r + e)), [a, b, c, d] = [q(i, -w / 2), q(i, w / 2), q(i + 1, w / 2), q(i + 1, -w / 2)]; return [a, b, c, a, c, d]; }).flat(), sector = (u, z, r, a0, a1, n = 28) => Array.from({ length: n }, (_, i) => [at(u, z), ...[i, i + 1].map(k => { const a = a0 + (a1 - a0) * k / n; return at(u + Math.cos(a) * r, z + Math.sin(a) * r); })]).flat();
-  const yard = [...fence, [FACE, 9.83], [FACE, -8.1]]; ground(fan(yard), '#aaa59b', 'slab');
+  apron(quad, at, ground); const yard = [...fence, [FACE, 9.83], [FACE, -8.1]]; ground(fan(yard), '#aaa59b', 'slab');
   { const t = [], cut = (k, v) => { const q = yard.flatMap((a, i) => { const b = yard[(i + 1) % yard.length], d = b[k] - a[k]; return (a[k] - v) * (b[k] - v) < 0 ? [a[1 - k] + (b[1 - k] - a[1 - k]) * (v - a[k]) / d] : []; }); return q.length > 1 && [Math.min(...q), Math.max(...q)]; }, g = 0.008; // where a straight joint meets the walls
     for (let u = FACE - TILE; u > -22; u -= TILE) { const q = cut(0, u); if (q) t.push(...quad(u - g, q[0], u + g, q[1])); } for (let z = -9.9 + TILE; z < 9.9; z += TILE) { const q = cut(1, z); if (q) t.push(...quad(q[0], z - g, q[1], z + g)); } ground(t, '#6f6b65', 'slab'); ground(fan(BED), '#6a4b33', 'dirt'); const e = COPING + 0.32, w = 0.05, p = POOL; ground([quad(p.u0 - e, p.z0 - e, p.u1 + e, p.z0 - e + w), quad(p.u0 - e, p.z1 + e - w, p.u1 + e, p.z1 + e), quad(p.u0 - e, p.z0 - e, p.u0 - e + w, p.z1 + e), quad(p.u1 + e - w, p.z0 - e, p.u1 + e, p.z1 + e)].flat(), '#3a3836', 'slab'); } // joints, and the drain round the pool
   const C = COURT, H = 3.3, GREEN = '#587553', BLUE = '#3b5472', K = 1.3, FREE = C.ring + 2.5, BASE = C.u0 + 0.35, r = 5.1, turn = Math.asin(H / r), from = C.ring + Math.cos(turn) * r;
@@ -200,4 +217,4 @@ export function clear(V, mesh) {
     ${at}`); }; mat.customProgramCacheKey = () => 'ground-pool'; mat.needsUpdate = true; mesh.name = 'pool'; return mesh;
 }
 // Where wild grass does not grow, and where it is mown. For scatter.js
-export const cover = (V, fence) => { const a = p => p.map(q => V.at(...q)); return ['#000', [{ area: a([...fence, [FACE, 9.83], [FACE, -8.1]]) }, { line: a(fence), width: 0.7 }]]; }; // nothing grows between the tiles
+export const cover = (V, fence) => { const a = p => p.map(q => V.at(...q)); return ['#000', [{ area: a([...fence, [FACE, 9.83], [FACE, -8.1]]) }, { line: a(fence), width: 0.7 }, ...[...APRON, ...PADS].map(([u0, u1, z0, z1]) => ({ area: a([[u0 - 0.15, z0], [u1 + 0.15, z0], [u1 + 0.15, z1], [u0 - 0.15, z1]]) }))]]; }; // nothing grows between the tiles

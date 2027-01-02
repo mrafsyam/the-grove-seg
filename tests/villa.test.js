@@ -31,9 +31,12 @@ test('the kitchen runs on to where the back gate was, and its back door opens to
 test('there is room to walk between the pool and the loft', () => { assert.ok(V.PAD.u0 - V.POOL.u1 > 1.8); there(walk([[-9.6, 0.8], [-9.6, 8.9]]), [-9.6, 8.9], 0); });
 test('the porch is free from the door to the gate on the side of the garden, and its roof stands on pillars at the gate', () => {
   const k = home.k, at = (x, z) => home.rects.some(r => !r.shut && !r.ridden && r.y0 < 1 && r.y1 > 0.5 && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
-  for (let z = -7.3; z < -3; z += 0.2) assert.ok(!at(-3.3 * k, z), 'free at ' + z); assert.ok(at(-3.31 * k, EAVES.near)); assert.ok(at(3.3 * k, EAVES.far));
+  for (let z = -7.3; z < -3; z += 0.2) assert.ok(!at(-3.3 * k, z), 'free at ' + z); assert.ok(at(-3.31 * k, EAVES.post)); assert.ok(at(3.3 * k, EAVES.post)); for (let x = -3; x < 2.4; x += 0.2) assert.ok(!at(x * k, -7.95), 'wide gate at ' + x); assert.ok(at(2.6 * k, -7.95));
 });
 test('the pool runs to the back wall, and its waterfall is solid and ends over the water', () => {
   assert.ok(9.83 - V.POOL.z1 < 0.8); const c = V.curve(); assert.ok(c.every(([z, y]) => z < 9.52 && y > V.RIM.h)); assert.ok(V.FALL.lands < V.POOL.z1 - 0.5 && V.FALL.lip[0] < V.POOL.z1);
   there(walk([[-12.2, 5], [V.FALL.u, 8.6]], { y: -1.1 }), [V.FALL.u, 8.6], -1.1); const w = walk([[V.FALL.u - 1.5, 9.4], [V.FALL.u, 9.35]]); assert.ok(w.u < V.FALL.u - 0.5, JSON.stringify(w)); assert.ok(Math.abs(w.y - V.RIM.h) < 0.01);
+});
+test('the small gate under the arch opens: shut it holds you, open you walk through', () => {
+  const q = home.rects.filter(r => r.shut === 'wicket'); assert.equal(q.length, 1); assert.ok(home.leaves.some(l => l.kind === 'wicket')); assert.ok(Math.abs(q[0].x0 - V.GATE_END) < 0.06 && Math.abs(q[0].x1 - -3) < 0.06); there(walk([[-3.62, -10], [-3.62, -6]]), [-3.62, -6], 0);
 });
