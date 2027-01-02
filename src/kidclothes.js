@@ -3,7 +3,7 @@
 // carries its distance to the nearest seams (aSeam), and uv holds [which cloth, how much of the fourth seam to show].
 import * as THREE from 'three';
 import { townMaterial } from './build.js';
-import { WEAR } from './garments.js';
+import { WEAR, is as near } from './garments.js';
 import { poreTexture } from './skin.js';
 import { clamp, column, ease, limb, soft } from './sculpt.js';
 
@@ -93,7 +93,7 @@ export function clothMaterial() {
           else if (trim) { layer = 0.2; w = vec3(0.0, 0.03, 7.0); } else if (band) { if (open) layer = 0.0; else w.y = 0.005; }
           if (open && !arm && !trim && !band && vRest.z < 0.02) { float t = clamp((high - 0.85) / 0.2, 0.0, 2.999), a = t < 1.0 ? mix(uOpen.x, uOpen.y, t) : t < 2.0 ? mix(uOpen.y, uOpen.z, t - 1.0) : mix(uOpen.z, uOpen.w, t - 2.0); w.y = abs(r.x) - a; if (w.y < 0.0) layer = 0.0; else diffuseColor.rgb *= 1.0 - 0.35 * exp(-w.y * 260.0); }
           if (uWear.y > 2.5 && arm) layer = 0.0; // a vest has no sleeves: those are of the T-shirt under it
-          float shade = layer < 0.05 && !arm && !band ? 1.0 - 0.3 * exp(w.y * 160.0) : 1.0; vec3 plain = diffuseColor.rgb; diffuseColor.rgb = dressed(plain, shade, layer, r, w).rgb; if (!band && !trim && abs(past) < 1.6 * fwidth(past)) diffuseColor.rgb = (layer < 0.05 ? vec3(0.8, 0.79, 0.76) : plain) * 0.8; } // the seam at the armhole
+          float shade = layer < 0.05 && !arm && !band ? 1.0 - 0.3 * exp(w.y * 160.0) : 1.0; vec3 plain = diffuseColor.rgb; diffuseColor.rgb = dressed(plain, shade, layer, r, w).rgb; if (!band && !trim && abs(past) < 1.6 * fwidth(past)) diffuseColor.rgb = (layer < 0.05 ? vec3(0.8, 0.79, 0.76) : ${near('stripes', 'linen')} ? diffuseColor.rgb : plain) * 0.8; } // the seam at the armhole
         #endif
         if (uStyle.y > 0.5 && vPiece.x > 1.9 && vPiece.x < 2.1 && abs(vRest.x) > 0.07) { float at = abs(vRest.z - 0.032); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.8, 0.75), smoothstep(0.008, 0.007, at) * (1.0 - smoothstep(0.0018, 0.001, at))); }
         if (uStyle.x < 0.5 && isShirt && vRest.z < 0.01) { vec2 at = (vRest.xy - vec2(${MAP.x}, ${MAP.y})) / vec2(${MAP.w}, ${MAP.h}); if (all(greaterThan(at, vec2(0.0))) && all(lessThan(at, vec2(1.0)))) { float d = texture2D(uSpots, at).r - 0.5, px = fwidth(d) + 0.02; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.44, 0.35), smoothstep(px, -px, d)); } }`)

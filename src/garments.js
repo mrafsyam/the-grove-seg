@@ -226,7 +226,8 @@ export function smallOf(top) {
 }
 
 // ---- what is drawn on it ----
-const at = id => TOPS.findIndex(t => t[0] === id), is = (...ids) => '(' + ids.map(id => `abs(uWear.x - ${at(id)}.0) < 0.5`).join(' || ') + ')';
+const at = id => TOPS.findIndex(t => t[0] === id);
+export const is = (...ids) => '(' + ids.map(id => `abs(uWear.x - ${at(id)}.0) < 0.5`).join(' || ') + ')';
 // Denim stays denim: the usual colours give it a blue wash, and only the others dye it
 const WASH = { Teal: '#4a73a3', Blue: '#3c67a6', Navy: '#273b5e', Charcoal: '#33363c', White: '#d5d6d3' };
 // uWear: which top, what shows where it is open (0 nothing, 1 a white T-shirt, 2 skin). uCloth: its colour
