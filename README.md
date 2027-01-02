@@ -164,7 +164,7 @@ The way people run was studied from Anime Boy Running Pose, from the same librar
 
 The stun blaster is built in code (`src/stormgun.js`), no model file.
 
-The cars are CC0 models from the same library, packed by `tools/pack-cars.py`.
+The cars are CC0 models from the same library, packed by `tools/pack-cars.py`. The police car is our own, made in Blender from a picture Raf gave: `tools/police/paint.py` paints it, `tools/police/model.py` builds it, and `tools/police/export.py` and `tools/police/pictures.py` write `src/cars/police*`.
 
 The cats are from there too, all CC0: Abyssinian Cat, Bengal Cat, Tuxedo Cat and Calico Cat.
 

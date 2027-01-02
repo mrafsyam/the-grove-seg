@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { KINDS } from './cars.js';
 
+const LAMPS = { police: [0.38, 0.78, 0.33, 1.03] }; // where the lamps are, front and rear: share of the width, and height
 export function makeCar(carpark) {
   const root = new THREE.Group(), tipped = new THREE.Group(), person = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); person.castShadow = person.receiveShadow = true; root.add(tipped); tipped.add(person);
   const glow = (color, r) => new THREE.Mesh(new THREE.SphereGeometry(r, 10, 6), new THREE.MeshBasicMaterial({ color })), front = [-1, 1].map(() => glow('#fff6dc', 0.07)), rear = [-1, 1].map(() => glow('#ff2a1c', 0.055)), all = [...front, ...rear]; for (const m of all) { m.scale.set(1.5, 0.8, 0.45); m.visible = false; tipped.add(m); }
@@ -11,7 +12,7 @@ export function makeCar(carpark) {
   const lit = () => { for (const m of front) m.visible = night; for (const m of rear) m.visible = night || braking; pool.visible = night; };
   return {
     root, person, kind: 'car', setPaint() {}, setSky() {}, park() {}, setLight(t) { night = t === 'night'; lit(); },
-    set(k) { kind = k; const [g, m] = carpark.body(k) ?? []; if (g) { person.geometry = g; person.material = m; } const { w, d } = KINDS[k]; for (const [list, u, y, to] of [[front, 0.35, 0.66, 1], [rear, 0.36, 0.84, -1]]) list.forEach((m, i) => { const x = (i ? 1 : -1) * w * u; ray.set(at.set(x, y, -to * (d / 2 + 1)), way.set(0, 0, to)); const hit = g && ray.intersectObject(probe(g), false)[0]; m.position.set(x, y, hit ? hit.point.z : -to * (d / 2 - 0.2)); }); pool.position.set(0, 0.06, -d / 2 - 8); },
+    set(k) { kind = k; const [g, m] = carpark.body(k) ?? []; if (g) { person.geometry = g; person.material = m; } const { w, d } = KINDS[k], [fu, fy, ru, ry] = LAMPS[k] ?? [0.35, 0.66, 0.36, 0.84]; for (const [list, u, y, to] of [[front, fu, fy, 1], [rear, ru, ry, -1]]) list.forEach((m, i) => { const x = (i ? 1 : -1) * w * u; ray.set(at.set(x, y, -to * (d / 2 + 1)), way.set(0, 0, to)); const hit = g && ray.intersectObject(probe(g), false)[0]; m.position.set(x, y, hit ? hit.point.z : -to * (d / 2 - 0.2)); }); pool.position.set(0, 0.06, -d / 2 - 8); },
     get type() { return kind; },
     pose(s, dt) { root.position.set(s.x, s.y, s.z); root.rotation.set(s.climb, -s.h, -s.tilt, 'YXZ'); tipped.rotation.z = -s.lean; const dip = (s.braking ? 0.018 : -s.throttle * 0.012 * Math.max(0, 1 - s.v / 12)); tipped.rotation.x += (-dip - tipped.rotation.x) * Math.min(1, dt * 7); if (braking !== s.braking) { braking = s.braking; lit(); } },
   };

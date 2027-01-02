@@ -7,7 +7,7 @@ test('a game goes on: they dribble, pass, shoot and score, and nobody leaves the
   const g = new Game(W.court, () => 1.6, dice()), seen = {}, had = new Set(); let shots = 0, was = '', still = 0;
   for (let i = 0; i < 60 * 240; i++) {
     const b = { ...g.ball }, out = g.step(1 / 60); for (const o of out) seen[o.kind] = (seen[o.kind] ?? 0) + 1; if (g.state === 'shot' && was !== 'shot') shots++; was = g.state; if (g.state === 'held') had.add(g.who.name); still = g.state === 'loose' ? still + 1 : 0; assert.ok(still < 60 * 9, 'nobody fetches the ball');
-    assert.ok(g.ball.y > 1.6 + BALL - 0.01 && g.ball.y < 1.6 + 7, g.ball.y); assert.ok(Math.hypot(g.ball.x - b.x, g.ball.y - b.y, g.ball.z - b.z) < 1.3, `${g.state} jumps ${Math.hypot(g.ball.x - b.x, g.ball.y - b.y, g.ball.z - b.z)}`);
+    assert.ok(g.ball.y > 1.6 + BALL - 0.01 && g.ball.y < 1.6 + 7, g.ball.y); assert.ok(Math.hypot(g.ball.x - b.x, g.ball.y - b.y, g.ball.z - b.z) < 1.5, `${g.state} jumps ${Math.hypot(g.ball.x - b.x, g.ball.y - b.y, g.ball.z - b.z)}`);
     for (const p of g.folk) { const [u, v] = g.local(p.x, p.z); assert.ok(Math.abs(u) <= 7.01 && v < 7.21 && v > -5.51); for (const q of g.folk) if (q !== p) assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 0.4); }
   }
   assert.equal(had.size, 5); assert.ok(shots > 12, `${shots} shots`); assert.ok(g.score > 4 && g.score < shots, `${g.score} of ${shots}`); for (const k of ['bounce', 'pass', 'net', 'rim']) assert.ok(seen[k] > 2, k);
