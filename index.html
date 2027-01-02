@@ -75,9 +75,12 @@
   <p id="byline">Built by Raf, a newb game developer. Any bugs you meet are residents too. Be patient, and do report them.</p>
   <p id="credit">Roads and places © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
 </main>
+<div id="back" role="status"><p>Back to where you were…</p></div>
 <script>
 /* Somebody who has played before is greeted at once, not only when the game has loaded. main.js (hello) takes over from here. */
-try { const a = JSON.parse(localStorage.getItem('ride-gp'))?.account, $ = q => document.querySelector(q); if (a?.key && a.who) { const who = { dad: 'Father', son: 'Son' }[a.who], img = $('#hello img'); document.body.classList.add('lobby', 'returning'); if (who) { document.body.classList.add('pictured'); document.body.classList.toggle('kid', a.who === 'son'); img.src = $(`[data-who=${a.who}] img`).getAttribute('src'); img.hidden = false; } else $('#hello canvas').hidden = false; $('#helloname span').textContent = a.name; $('#helloas').textContent = `Playing as ${who ?? 'your own character'}`; $('#hello').hidden = false; $('#free span').textContent = 'Continue'; } } catch { /* nothing kept, or not readable: the first-visit menu */ }
+try { const a = JSON.parse(localStorage.getItem('ride-gp'))?.account, $ = q => document.querySelector(q); if (a?.key && a.who) { const who = { dad: 'Father', son: 'Son' }[a.who], img = $('#hello img'); document.body.classList.add('lobby', 'returning'); if (who) { document.body.classList.add('pictured'); document.body.classList.toggle('kid', a.who === 'son'); img.src = $(`[data-who=${a.who}] img`).getAttribute('src'); img.hidden = false; } else $('#hello canvas').hidden = false; $('#helloname span').textContent = a.name; $('#helloas').textContent = `Playing as ${who ?? 'your own character'}`; $('#hello').hidden = false; $('#free span').textContent = 'Continue';
+  /* After a refresh in the middle of the game there is no start page: main.js (again) brings them back to where they were. */
+  if ((performance.getEntriesByType('navigation')[0]?.type === 'reload' || document.wasDiscarded) && JSON.parse(sessionStorage.getItem('grove-here'))?.name === a.name) document.body.classList.add('back'); } } catch { /* nothing kept, or not readable: the first-visit menu */ }
 </script>
 <form id="maker" aria-labelledby="makertitle" autocomplete="off" novalidate hidden>
   <header><button type="button" id="makerback" aria-label="Back to the menu without saving" title="Back without saving"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.500 5-7 7 7 7"/></svg></button><h2 id="makertitle" tabindex="-1">Create your character</h2></header>

@@ -47,7 +47,7 @@ import { read, write } from './look.js';
 import { makeMaker } from './maker.js';
 import { makeOnline } from './online.js';
 import { makeOthers } from './others.js';
-import { IN } from './ride.js'; import { makeRules } from './rules.js'; import { makePlayers } from './hereby.js';
+import { IN } from './ride.js'; import { makeRules } from './rules.js'; import { forget, keep, recall } from './place.js'; import { makePlayers } from './hereby.js';
 import { makeAccount } from './account.js';
 import { accountsAt } from './username.js';
 import { makeShared } from './shared.js';
@@ -81,7 +81,8 @@ const tooYoung = () => who !== 'adult', gap = b => { const [u, v] = toLocal(s.x,
 const bikeHere = () => { const b = bikeBy(), c = b && tooYoung() && carHere(); return c && gap(c) < gap(b) ? null : b; }; // beside both, a child is told about the nearer one
 const bikeBy = () => homes.inside ? null : motos.near(s, (x, z) => homes.floor({ x, z, y: s.y }) ?? world.hill.at(x, z));
 function leaveBike() { motos.leave(s); garage.refresh(); }
-function leaveCar() { const c = cars.leave(s); if (c) world.carpark.put(c.i, s); return c; }
+const leftCars = new Map(); // car: where you left it
+function leaveCar() { const c = cars.leave(s); if (c) { world.carpark.put(c.i, s); leftCars.set(c, { ...s }); } return c; }
 const refuse = what => { sound.tone([330, 247], 0.14, 'square', 0.05); toast(`You're too young to ${what}!`, 3000, true); };
 function hop() { // off the scooter, or back on
   if (held) return toast('Put the cat down first', 1400);
@@ -170,9 +171,26 @@ function toRoad() {
   const n = openRoads.nearest(s.x, s.z, 400) ?? lastRoad; if (!n) return atGrove();
   let h = n.h; if (!n.road.o && Math.cos(angleDiff(s.h, h)) < 0) h += Math.PI; placeAt(n.x, n.z, h);
 }
-function ride() {
+// Where you are is kept while you play, so that after a refresh you go on from there.
+const nearby = (() => { try { return sessionStorage; } catch { return null; } })(); // of this tab only
+function remember() {
+  if (mode === 'menu' || !account || !nearby) return; const on = kind === 'car' ? cars.driven : kind === 'bike' ? motos.ridden : null, list = (all, at) => all.filter(c => c !== on).map(c => ({ i: c.i, model: c.kind, ...at(c) }));
+  keep(nearby, { name: account.name, kind, i: on?.i, model: on?.kind, at: s, camH, yaw: view.yaw, pitch: view.pitch, cam, parked, home: homes.kept, cars: list([...leftCars.keys()], c => leftCars.get(c)), bikes: list(motos.all.filter(b => b.moved && !b.by), b => ({ ...b, model: b.kind, y: b.y ?? world.hill.at(b.x, b.z) })) });
+}
+addEventListener('pagehide', remember);
+function goBack(o) { // false: there is no way back to it
+  if (solids.inWater(o.at.x, o.at.z)) return false; const same = (all, c) => all[c.i]?.kind === c.model ? all[c.i] : null, put = p => { s = Object.assign(newRide(p.x, p.z, p.h), { y: p.y }); };
+  for (const p of o.cars) { const c = same(cars.all, p); if (!c?.mine) continue; cars.take(c); world.carpark.take(c.i); s = Object.assign(newRide(p.x, p.z, p.h), p); leaveCar(); }
+  for (const p of o.bikes) { const b = same(motos.all, p); if (b) { motos.take(b); motos.put(b, p); } } garage.refresh();
+  const car = o.kind === 'car' && who === 'adult' ? same(cars.all, o) : null, moto = o.kind === 'bike' && who === 'adult' ? same(motos.all, o) : null;
+  if (car) { leftCars.delete(car); cars.take(car); world.carpark.take(car.i); } else if (moto) { motos.take(moto); garage.refresh(); }
+  if (o.home) homes.again(o.home); put(o.at); if (o.parked) leave(chosen, o.parked);
+  if (car) { kind = 'car'; s.long = car.d; const set = () => { if (kind === 'car' && cars.driven === car) build('car').set(car.kind); }; set(); world.carpark.ready.then(set); } else if (moto) { kind = 'bike'; build('bike').set(bikeWord(moto.i)); } else if (o.parked || ['walk', 'car', 'bike'].includes(o.kind)) { kind = 'walk'; settle(s); } // its shape may still be on its way
+  stand(); camH = o.camH; view.yaw = o.yaw; view.pitch = o.pitch; cam = o.cam; return true;
+}
+function ride(back = null) {
   if (kind === 'car') { stand(); leaveCar(); } else if (kind === 'bike') { stand(); leaveBike(); }
-  kind = chosen; who = PERSON[kind] ?? 'kid'; parked = null; build(who === 'adult' ? who : 'walk'); mode = 'free'; paused = false; atGrove(); if (!hint('ride', touch ? 'Hold Go. Slide your left thumb to steer.' : 'W to go, A and D to steer. Drag to look around.')) toast('Welcome to The Grove', 3000);
+  kind = chosen; who = PERSON[kind] ?? 'kid'; parked = null; build(who === 'adult' ? who : 'walk'); mode = 'free'; paused = false; const there = back && goBack(back); if (there) rules.skip(); else atGrove(); if (there) toast('Welcome back', 1800); else if (!hint('ride', touch ? 'Hold Go. Slide your left thumb to steer.' : 'W to go, A and D to steer. Drag to look around.')) toast('Welcome to The Grove', 3000);
   useBike(); if (!shared?.on) settleIn();
   sound.start(); resume(); rules.show();
 }
@@ -181,7 +199,7 @@ function settleIn() { // everybody takes their place: the guard at the gate, the
   blaster.clear(); extras.jump(); town.jump(hour, today, s, s.h, true); if (wants(her.name, hour, today) === 'out') { her.n = appear(newCompany(), s, s.h, ground, true); her.phase = 'out'; }
 }
 const hintWalk = () => hint('walk', touch ? 'Slide your left thumb to walk. Tap Walk to jog or run.' : 'W to walk, A and D to turn. Q changes pace, hold Shift to run.');
-function openLobby() { mode = 'menu'; if (kind === 'car' || kind === 'bike') { stand(); kind === 'car' ? leaveCar() : leaveBike(); kind = chosen; } openMenu(); lobby.resize(); }
+function openLobby() { mode = 'menu'; forget(nearby); if (kind === 'car' || kind === 'bike') { stand(); kind === 'car' ? leaveCar() : leaveBike(); kind = chosen; } openMenu(); lobby.resize(); }
 const resume = () => { paused = false; document.body.classList.remove('menu', 'lobby'); lobby.active(false); document.activeElement?.blur?.(); };
 function openMenu(title = 'Paused', lead) {
   if (bigMap.isOpen) bigMap.close();
@@ -267,6 +285,11 @@ function showChanges() {
   const left = account?.left ?? 3, inLobby = mode === 'menu', spent = !!account?.who && !left, b = $('#change'), note = $('#changenote'); b.querySelector('small').textContent = online ? `(${left}x left)` : ''; b.disabled = !!online && spent;
   hello(); $('#asname').textContent = account?.name ?? ''; for (const c of document.querySelectorAll('[data-who]')) c.disabled = !!online && spent && !(account.who === c.dataset.who || account.who.startsWith('me:') && c.dataset.who === 'me'); $('#edit').disabled = !!online && spent;
   const t = !online || !account?.who || !inLobby ? '' : spent ? 'You have used all 3 character changes.' : changing() ? `Starting as ${mine ? 'your own character' : CALLED[ME()]} uses 1 of your ${left} ${left === 1 ? 'change' : 'changes'}.` : ''; note.textContent = t; note.hidden = !t;
+}
+async function again() { // the page was refreshed while you played: no start page, straight on from where you were
+  const b = document.body.classList, o = b.contains('back') && account?.who && !changing() ? recall(nearby, account.name) : null; if (!o) return b.remove('back');
+  try { ride(o); online.join(account); } catch (e) { console.error(e); forget(nearby); openLobby(); } await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); b.remove('back');
+  const loud = () => { sound.start(); for (const t of ['pointerdown', 'keydown']) removeEventListener(t, loud, true); }; for (const t of ['pointerdown', 'keydown']) addEventListener(t, loud, true); // a page makes no sound before you touch it
 }
 async function start() { // the one button: into the world, where everybody is
   if (starting) return; sound.start(); if (!online) return ride(); if (!account) return panelOf.open('name');
@@ -441,7 +464,7 @@ let last = 0, acc = 0, n = 0, slow = 0;
 function frame(ms) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (ms - last) / 1000 || 0.016); last = ms; n++; if (toastLeft > 0 && (toastLeft -= dt) <= 0) $('#toast').classList.remove('on');
   if (mode === 'menu') { if (online) meet(dt); sound.update(s, false); if (pictured()) return lobby.still(); lobby.render(dt); return overlay(ms); }
-  gamepad(dt); company(dt); const alive = shared?.on ? dt : paused ? 0 : dt; if (!paused) { acc += dt; while (acc >= 1 / 120 && !paused) { sim(1 / 120); acc -= 1 / 120; } hud(n); if (n % 2 && !bigMap.isOpen) drawMap(); bigMap.step();
+  if (n % 60 === 0) remember(); gamepad(dt); company(dt); const alive = shared?.on ? dt : paused ? 0 : dt; if (!paused) { acc += dt; while (acc >= 1 / 120 && !paused) { sim(1 / 120); acc -= 1 / 120; } hud(n); if (n % 2 && !bigMap.isOpen) drawMap(); bigMap.step();
     slow += ((dt > 1 / 42 ? 1 : 0) - slow) * 0.02; if (slow > 0.6 && easier.length) { easier.shift()(); slow = 0; } else if (slow > 0.6 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; size(); } } // drop resolution if the device struggles
   passTime(dt); if (!paused) chat(dt); const still = n => n.act?.stop && n.act.t > 0 && !homes.inside && !sidestep(n, s);
   const roam = p => { if (still(p.n)) attend(p.n, s, dt, ground); else if (p.company) stroll(p.n, s, facing(), ground, dt, homes.inside); else if (p.pace) onStreet(p.n, p.pace, streets, s, facing(), ground, dt, homes.inside, Math.random, FIT[p.name]); else keepPost(p.n, s, dt, ground, homes.inside); };
@@ -462,5 +485,5 @@ const manReady = Promise.all([loadMan(), loadKid()]); // starts now, awaited bel
 // the lettering on the scooters is drawn with the web font, so give it a moment to arrive
 await manReady; loadNeighbour().then(() => { her.body = Object.assign(makeNeighbour(), { tall: 1.6 }); her.body.root.visible = false; scene.add(her.body.root); }).catch(() => console.warn('The neighbour could not come today.')).then(async () => { for (const p of passers) try { p.body = makeWalkerBody(await loadWalker(p), p.swing, p.pace || 1, p.long, p.name === 'knit' ? '' : p.swing, ['jeans', 'tracksuit', 'turban'].includes(p.name)); p.body.root.visible = false; scene.add(p.body.root); } catch { console.warn(`${p.name} could not come today.`); } }); // the game does not wait for her
 await Promise.race([Promise.allSettled(['800 90px', 'italic 800 90px', '600 44px'].map(f => document.fonts.load(`${f} "Barlow Condensed"`))), new Promise(r => setTimeout(r, 1800))]);
-pick(kind, mine); showMine(); wearKept(); document.body.classList.add('ready'); refresh(); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
+pick(kind, mine); showMine(); wearKept(); document.body.classList.add('ready'); again(); refresh(); setTimeout(nextAnimal, 600); setTimeout(() => { laser.load(); extras.load(); }, 1500); requestAnimationFrame(frame);
 if (import.meta.env.DEV) window.game = { maker, online, others, mates, flock, cats, extras, sights, aiming, aimOn, aimOff, aimedShot, look3: look, cross, facing, view, get parked() { return parked; }, everybody, blaster, laser, shoot, shots, cars, motos, garage, get kind() { return kind; }, get s() { return s; }, set s(v) { s = v; }, get mode() { return mode; }, shared, start, get account() { return account; }, W, renderer, keys, ride, setTime, placeAt, sim, solids, set cam(c) { cam = c; }, cam3: camera, setCam(h) { camH = h; }, fx, world, scene, lobby, pick, get bike() { return bike; }, get pal() { return her.n; }, town, flock, cats, names, DOit: DO, get held() { return held; }, get crows() { return crows; }, get hour() { return hour; }, social, DO, get pace() { return pace; }, get neighbour() { return her.body; }, passers, streets, ground, get kind() { return kind; }, get parked() { return parked; }, hop, pushing: push, look: view };
